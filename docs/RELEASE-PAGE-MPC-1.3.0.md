@@ -10,14 +10,14 @@
 - **Frost Fang** (*Croc Glacé*) — the psy wavetable synth with the ORB and the LFO sequencer; 44 factory sounds as programs.
 - Both are **heavy**: one instance at a time on a 32-bit Force.
 
-### The Orbitorium on every instrument
+### The Orbitorium on every synth and drum machine
 
 Every synth and every drum machine gets an **ORBI** key: the Orbitorium of GOLEM — orbits turning around a centre, each at its own speed, playing notes of the scale or the sounds of the kit. It plays **while the machine plays**, in time with its tempo and loop. There is no animated diagram on the machine; the screens are:
 - **ORBI 1**: on / off, **ORBI preset** — the style presets of GOLEM (37 for synths: trance, psytrance, techno, drum & bass, dubstep, hardcore, free party; 58 for drum machines: also breakbeat, big beat, electro, build-ups and breaks), scale (33, including 18 world scales: slendro, pelog, kumoi, ragas…), tonic, octave, swing, progression, evolution, circle of fifths. Drum machines: the ensemble variation (fills, breaks, final roll) and the downbeat.
 - **ORBI 2**: **Orbit** chooses the orbit (Centre, Orbit 1…), and the other controls set that orbit: note or sound, hits, cycle, start, grid, motif, range, velocity, length, probability, accents, variation, phrase, follows chord, mute.
 - **ORBI 3** (when there is room): the rest of the orbit (free cycle, direction, solo, motif length, step, shift) and the **key order** (up to 5 keys played in turn).
 
-When the track arpeggio is on, the orbits play through it, as in GOLEM. A project saved with 1.2.0 opens with the Orbitorium off.
+When the track arpeggio is on, the orbits play through it, as in GOLEM. A project saved with 1.2.0 opens with the Orbitorium off. As in GOLEM, the three samplers (Cutsample, Vinyl Dust, Octopus 8) have no Orbitorium.
 
 ### Also new
 
@@ -70,7 +70,7 @@ When the track arpeggio is on, the orbits play through it, as in GOLEM. A projec
 - **Mycélium** arrive : l'instrument inventé pour GOLEM (une étincelle traverse trois chambres de délais imbriquées, le son mute à chaque tour). Écrans rangés à la main : la première touche, **GESTES**, met les **16 gestes sur les 16 Q-Links** ; puis SON, CHAMBRES, RÉSEAU (le réseau vivant, son autorythme et ses 16 pas), SORTIE, ORB, MOUV, MATRICE, ARP et ORBI. 88 sons d'usine en programmes, dont la nouvelle banque gamelan. Les liens des gestes, les couloirs 3-4, les LFO 5 à 8 et les emplacements 9 à 16 de la matrice restent réglables dans GOLEM.
 - **Croc Glacé** arrive : le synthé psy à tables d'ondes, à l'ORB et au séquenceur de LFO ; 44 sons d'usine.
 - Ces deux instruments sont **lourds** : un seul à la fois sur une Force 32 bits.
-- **L'Orbitorium sur tous les instruments** : une touche **ORBI** sur tous les synthés et toutes les boîtes à rythmes. Les orbites jouent pendant la lecture de la machine, à son tempo et dans sa boucle (sans le schéma animé de GOLEM). ORBI 1 : marche, **ORBI préréglage** (les préréglages par style de GOLEM), gamme (33, dont 18 gammes du monde), tonique, progression, évolution, cycle des quintes ; batteries : variation d'ensemble et premier temps. ORBI 2 : **Orbite** choisit l'orbite, les autres réglages sont ceux de cette orbite (note ou son, coups, cycle, départ, grille, motif…). ORBI 3 (quand il y a la place) : la suite de l'orbite et l'**ordre des tonalités**.
+- **L'Orbitorium sur tous les synthés et toutes les boîtes à rythmes** : une touche **ORBI**. Comme dans GOLEM, les trois samplers (Cutsample, Poussière de vinyle, Pieuvre 8) n'en ont pas. Les orbites jouent pendant la lecture de la machine, à son tempo et dans sa boucle (sans le schéma animé de GOLEM). ORBI 1 : marche, **ORBI préréglage** (les préréglages par style de GOLEM), gamme (33, dont 18 gammes du monde), tonique, progression, évolution, cycle des quintes ; batteries : variation d'ensemble et premier temps. ORBI 2 : **Orbite** choisit l'orbite, les autres réglages sont ceux de cette orbite (note ou son, coups, cycle, départ, grille, motif…). ORBI 3 (quand il y a la place) : la suite de l'orbite et l'**ordre des tonalités**.
 - **Pédale de maintien** (CC 64) sur tous les instruments.
 - **Arpèges** : l'arpège ne s'arrête plus quand la boucle de la machine revient au début ; il continue son motif.
 - **Good Doctor 2** : plus de claquement sur les notes rejouées ; les transpositions 9 à 16 de l'arpège quittent l'écran pour laisser la place à la touche ORBI (elles restent réglables dans GOLEM).

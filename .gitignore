@@ -18,6 +18,7 @@ __pycache__/
 keystore.properties
 # greffons MPC : constructions locales
 mpc/out/
+mpc/out_en/
 
 # documents de travail internes (citent des marques) : jamais publiés (voir scripts/exporter-public.sh)
 docs/CORRESPONDANCES-NOMS.*

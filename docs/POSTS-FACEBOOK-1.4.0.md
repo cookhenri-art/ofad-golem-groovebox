@@ -67,7 +67,7 @@ sequencers, scenes, song mode, MIDI track, phone remote. Windows, Mac, Android, 
 needed. Plug in a MIDI keyboard or an external sequencer and play anywhere.
 
 🎛️ Got an Akai MPC or Force? New plugin release too: Mycelium and Frost Fang arrive, the Orbitorium is on every
-instrument, and the sustain pedal works everywhere.
+synth and drum machine, and the sustain pedal works everywhere.
 
 👉 What's new in 1.4 + downloads: https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/v1.4.0
 👉 Akai MPC / Force plugins: https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.3.0
@@ -175,7 +175,7 @@ the machine (Q-Links on every page). New plugin release, 1.3.0:
 🆕 **Mycelium** — the invented instrument where the sound grows through three nested delay chambers, with its 16
 gestures on the Q-Links.
 🆕 **Frost Fang** — the psy synth with the ORB and the LFO sequencer.
-🆕 **The Orbitorium on every instrument** — an ORBI key with the style presets of GOLEM and an orbit editor: the
+🆕 **The Orbitorium on every synth and drum machine** — an ORBI key with the style presets of GOLEM and an orbit editor: the
 orbits play while the Force plays.
 🆕 **Sustain pedal** on every instrument, and the arpeggio no longer stops when the loop goes back.
 
