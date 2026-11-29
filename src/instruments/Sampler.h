@@ -357,6 +357,7 @@ namespace keys
                 { "Nappe en boucle", { { "loop", 2 }, { "loopstart", 30 }, { "loopend", 70 }, { "aa", 600 }, { "ar", 1500 } } },
                 { "Pluck filtr\xC3\xA9", { { "cutoff", 800 }, { "envamt", 70 }, { "fd", 250 }, { "as", 0 }, { "ad", 400 }, { "ar", 300 } } },
             };
+            orbi::addMelodicAll (m); // 29 nov. 2026 : Orbitorium mélodique (réglages à la fin : projets plus anciens à l'arrêt)
             return m;
         }();
         return d;

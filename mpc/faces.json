@@ -699,6 +699,20 @@
       }
      ]
     ]
+   },
+   {
+    "id": "orbi",
+    "label": "Orbitorium",
+    "rows": [
+     [
+      {
+       "title": "Orbitorium · chaque son tourne sur son orbite, à sa vitesse, autour du centre",
+       "ctl": [],
+       "custom": "orbitorium",
+       "grow": 1
+      }
+     ]
+    ]
    }
   ]
  },
@@ -12861,6 +12875,20 @@
       }
      ]
     ]
+   },
+   {
+    "id": "orbi",
+    "label": "Orbitorium",
+    "rows": [
+     [
+      {
+       "title": "Orbitorium · chaque orbite joue une note de la gamme, à sa vitesse, autour de la tonique",
+       "ctl": [],
+       "custom": "orbitorium",
+       "grow": 1
+      }
+     ]
+    ]
    }
   ]
  },
@@ -13393,6 +13421,3347 @@
        "ctl": [],
        "custom": "kfdisplay",
        "grow": 1
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ "gamer": {
+  "theme": "cartouche",
+  "phonePages": [
+   {
+    "id": "screen",
+    "label": "Écran",
+    "rows": [
+     [
+      {
+       "title": "",
+       "ctl": [],
+       "custom": "gamerakai",
+       "grow": 1
+      }
+     ]
+    ]
+   }
+  ],
+  "pages": [
+   {
+    "id": "sound",
+    "label": "Son",
+    "rows": [
+     [
+      {
+       "title": "Écran · la puce choisie",
+       "ctl": [],
+       "custom": "gamertv",
+       "grow": 1.5
+      },
+      {
+       "title": "Puce",
+       "cols": 3,
+       "grow": 1.2,
+       "ctl": [
+        {
+         "id": "level",
+         "k": "big",
+         "label": "Niveau"
+        },
+        {
+         "id": "voices",
+         "label": "Voix"
+        },
+        {
+         "id": "tune",
+         "label": "Accord"
+        },
+        {
+         "id": "glide",
+         "label": "Glisse"
+        },
+        {
+         "id": "tick",
+         "k": "vswitch",
+         "label": "Cadence",
+         "short": [
+          "60 Hz",
+          "50 Hz"
+         ]
+        }
+       ]
+      },
+      {
+       "title": "Volume · table d'enveloppe",
+       "cols": 2,
+       "grow": 0.9,
+       "ctl": [
+        {
+         "id": "vatk",
+         "label": "Attaque"
+        },
+        {
+         "id": "vdec",
+         "label": "Déclin"
+        },
+        {
+         "id": "vsus",
+         "label": "Maintien"
+        },
+        {
+         "id": "vrel",
+         "label": "Relâchement"
+        }
+       ]
+      }
+     ],
+     [
+      {
+       "title": "Ondes 8 bits et portable",
+       "cols": 5,
+       "grow": 1.6,
+       "tone": "oklch(0.86 0.2 145)",
+       "ctl": [
+        {
+         "id": "wave8",
+         "k": "vswitch",
+         "label": "Onde",
+         "short": [
+          "Carré",
+          "Tri./table",
+          "Bruit"
+         ]
+        },
+        {
+         "id": "duty",
+         "k": "vswitch",
+         "label": "Largeur",
+         "short": [
+          "12,5",
+          "25",
+          "50",
+          "75"
+         ]
+        },
+        {
+         "id": "dutymove",
+         "k": "menu",
+         "label": "Largeur animée"
+        },
+        {
+         "id": "gbwave",
+         "k": "menu",
+         "label": "Table 4 bits"
+        },
+        {
+         "id": "noisemode",
+         "k": "toggle",
+         "label": "Bruit court",
+         "on": 1
+        }
+       ]
+      },
+      {
+       "title": "FM 16 bits · opérateurs",
+       "banks": [
+        {
+         "label": "1",
+         "value": "1"
+        },
+        {
+         "label": "2",
+         "value": "2"
+        },
+        {
+         "label": "3",
+         "value": "3"
+        },
+        {
+         "label": "4",
+         "value": "4"
+        }
+       ],
+       "cols": 6,
+       "grow": 2,
+       "tone": "oklch(0.8 0.15 235)",
+       "ctl": [
+        {
+         "id": "fmalgo",
+         "k": "big",
+         "label": "Algorithme"
+        },
+        {
+         "id": "fmfb",
+         "label": "Rétroaction"
+        },
+        {
+         "id": "fmmul{b}",
+         "label": "Rapport"
+        },
+        {
+         "id": "fmlev{b}",
+         "label": "Niveau"
+        },
+        {
+         "id": "fmdec",
+         "label": "Déclin mod."
+        },
+        {
+         "id": "fmgrain",
+         "k": "small",
+         "label": "Grain"
+        }
+       ]
+      },
+      {
+       "title": "Échantillons 16 bits",
+       "cols": 2,
+       "grow": 0.9,
+       "tone": "oklch(0.85 0.15 75)",
+       "ctl": [
+        {
+         "id": "smpl",
+         "k": "menu",
+         "label": "Échantillon"
+        },
+        {
+         "id": "smplsmooth",
+         "k": "vswitch",
+         "label": "Lecture",
+         "short": [
+          "Douce",
+          "Dure"
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "id": "tables",
+    "label": "Tables et sortie",
+    "rows": [
+     [
+      {
+       "title": "Écran · la puce choisie",
+       "ctl": [],
+       "custom": "gamertv",
+       "grow": 1.3
+      },
+      {
+       "title": "Tables · arpège",
+       "cols": 2,
+       "grow": 0.8,
+       "ctl": [
+        {
+         "id": "arp",
+         "k": "menu",
+         "label": "Arpège"
+        },
+        {
+         "id": "arpspeed",
+         "k": "big",
+         "label": "Vitesse"
+        }
+       ]
+      },
+      {
+       "title": "Tables · hauteur",
+       "cols": 3,
+       "grow": 1.3,
+       "ctl": [
+        {
+         "id": "sweep",
+         "k": "big",
+         "label": "Chute"
+        },
+        {
+         "id": "sweeptime",
+         "label": "Durée"
+        },
+        {
+         "id": "vibdepth",
+         "label": "Vibrato"
+        },
+        {
+         "id": "vibrate",
+         "label": "Vitesse"
+        },
+        {
+         "id": "vibdelay",
+         "label": "Retard"
+        }
+       ]
+      }
+     ],
+     [
+      {
+       "title": "Batterie · 16 pads",
+       "cols": 3,
+       "grow": 1,
+       "tone": "oklch(0.75 0.2 25)",
+       "ctl": [
+        {
+         "id": "drtune",
+         "label": "Accord"
+        },
+        {
+         "id": "drdecay",
+         "label": "Déclin"
+        },
+        {
+         "id": "drtone",
+         "label": "Timbre"
+        }
+       ]
+      },
+      {
+       "title": "Sortie console",
+       "cols": 4,
+       "grow": 1.5,
+       "ctl": [
+        {
+         "id": "bits",
+         "k": "big",
+         "label": "Résolution"
+        },
+        {
+         "id": "rate",
+         "k": "vswitch",
+         "label": "Fréquence",
+         "short": [
+          "Pleine",
+          "32 k",
+          "22 k",
+          "16 k",
+          "11 k"
+         ]
+        },
+        {
+         "id": "tone",
+         "k": "vswitch",
+         "label": "Filtre",
+         "short": [
+          "Ouvert",
+          "Salon",
+          "Portable",
+          "Télé"
+         ]
+        },
+        {
+         "id": "width",
+         "label": "Stéréo"
+        }
+       ]
+      },
+      {
+       "title": "Écho à 8 prises",
+       "cols": 4,
+       "grow": 1.4,
+       "ctl": [
+        {
+         "id": "echomix",
+         "k": "big",
+         "label": "Écho"
+        },
+        {
+         "id": "echotime",
+         "label": "Temps"
+        },
+        {
+         "id": "echofb",
+         "label": "Réinjection"
+        },
+        {
+         "id": "echofilter",
+         "k": "vswitch",
+         "label": "Filtre",
+         "short": [
+          "Clair",
+          "Doux",
+          "Sombre",
+          "Grotte"
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ "croc": {
+  "theme": "glace",
+  "wheels": true,
+  "pages": [
+   {
+    "id": "sound",
+    "label": "Son",
+    "rows": [
+     [
+      {
+       "title": "Porteuse",
+       "cols": 4,
+       "grow": 1.2,
+       "ctl": [
+        {
+         "id": "ctab",
+         "k": "menu",
+         "label": "Table",
+         "tip": "Tables propres, tables « Résonance », « Bruit », tables de Glutamake / Good Doctor / Good Doctor 2, et « Perso (WAV) »"
+        },
+        {
+         "id": "cpos",
+         "k": "big",
+         "label": "Position"
+        },
+        {
+         "id": "cpwm",
+         "label": "PWM"
+        },
+        {
+         "id": "cpwmrate",
+         "k": "small",
+         "label": "Vit. PWM"
+        },
+        {
+         "id": "cpd",
+         "label": "Dist. phase",
+         "tip": "Distorsion de phase : l'onde se tasse d'un côté du cycle (l'oscillateur fait de la FM tout seul)"
+        },
+        {
+         "id": "coct",
+         "k": "small",
+         "label": "Octave"
+        },
+        {
+         "id": "csemi",
+         "k": "small",
+         "label": "Demi-ton"
+        },
+        {
+         "id": "cfine",
+         "k": "small",
+         "label": "Fin"
+        }
+       ]
+      },
+      {
+       "title": "Modulateur",
+       "cols": 5,
+       "grow": 1.5,
+       "ctl": [
+        {
+         "id": "mtaba",
+         "k": "menu",
+         "label": "Onde A"
+        },
+        {
+         "id": "mtabb",
+         "k": "menu",
+         "label": "Onde B"
+        },
+        {
+         "id": "mpos",
+         "k": "big",
+         "label": "Position"
+        },
+        {
+         "id": "mab",
+         "label": "A/B"
+        },
+        {
+         "id": "mpd",
+         "label": "Dist. phase",
+         "tip": "Distorsion de phase du modulateur (plus de dents dans la FM)"
+        },
+        {
+         "id": "moct",
+         "k": "small",
+         "label": "Octave"
+        },
+        {
+         "id": "msemi",
+         "k": "small",
+         "label": "Demi-ton"
+        },
+        {
+         "id": "mfine",
+         "k": "small",
+         "label": "Fin"
+        },
+        {
+         "id": "mcrush",
+         "k": "small",
+         "label": "Crush"
+        },
+        {
+         "id": "mshape",
+         "k": "small",
+         "label": "Shape"
+        },
+        {
+         "id": "mfold",
+         "k": "small",
+         "label": "Fold"
+        }
+       ]
+      },
+      {
+       "title": "Bite!",
+       "cols": 3,
+       "grow": 1,
+       "tone": "oklch(0.72 0.2 330)",
+       "ctl": [
+        {
+         "id": "fm",
+         "k": "big",
+         "label": "FM"
+        },
+        {
+         "id": "fold",
+         "label": "Fold"
+        },
+        {
+         "id": "crush",
+         "label": "Crush"
+        },
+        {
+         "id": "soft",
+         "label": "Soft"
+        },
+        {
+         "id": "oscmix",
+         "label": "Porteuse ↔ mod.",
+         "tip": "Tout à droite : le modulateur seul (la FM ne s'entend plus)"
+        },
+        {
+         "id": "sub",
+         "k": "small",
+         "label": "Sous-osc."
+        }
+       ]
+      },
+      {
+       "title": "Bruit",
+       "cols": 1,
+       "grow": 0.45,
+       "ctl": [
+        {
+         "id": "noise",
+         "k": "big",
+         "label": "Niveau"
+        },
+        {
+         "id": "noisecol",
+         "label": "Couleur",
+         "tip": "0 : bruit blanc ; 50 : rose ; 100 : brun (sourd)"
+        }
+       ]
+      }
+     ],
+     [
+      {
+       "title": "Filtre",
+       "cols": 6,
+       "grow": 1.9,
+       "ctl": [
+        {
+         "id": "ftype",
+         "k": "menu",
+         "label": "Type"
+        },
+        {
+         "id": "cutoff",
+         "k": "big",
+         "label": "Coupure"
+        },
+        {
+         "id": "reso",
+         "label": "Résonance"
+        },
+        {
+         "id": "fdrive",
+         "label": "Drive"
+        },
+        {
+         "id": "fenv",
+         "label": "Enveloppe"
+        },
+        {
+         "id": "f2stage",
+         "k": "toggle",
+         "label": "2 étages",
+         "on": 1
+        },
+        {
+         "id": "fkey",
+         "k": "small",
+         "label": "Clavier"
+        },
+        {
+         "id": "fvel",
+         "k": "small",
+         "label": "Vélocité"
+        },
+        {
+         "id": "flsync",
+         "k": "menu",
+         "label": "LFO tempo"
+        },
+        {
+         "id": "flrate",
+         "k": "small",
+         "label": "LFO Hz",
+         "dimUnless": {
+          "id": "flsync",
+          "eq": 0
+         }
+        },
+        {
+         "id": "flamt",
+         "label": "LFO"
+        },
+        {
+         "id": "flshape",
+         "k": "menu",
+         "label": "LFO forme"
+        }
+       ]
+      },
+      {
+       "title": "Enveloppe",
+       "banks": [
+        {
+         "label": "Ampli",
+         "value": "a"
+        },
+        {
+         "label": "Filtre",
+         "value": "f"
+        },
+        {
+         "label": "Mod (zap)",
+         "value": "mod"
+        }
+       ],
+       "cols": 6,
+       "grow": 1.4,
+       "tone": "oklch(0.78 0.12 210)",
+       "ctl": [
+        {
+         "id": "{b}a",
+         "k": "fader",
+         "label": "A"
+        },
+        {
+         "id": "{b}d",
+         "k": "fader",
+         "label": "D"
+        },
+        {
+         "id": "{b}s",
+         "k": "fader",
+         "label": "S"
+        },
+        {
+         "id": "{b}r",
+         "k": "fader",
+         "label": "R"
+        },
+        {
+         "id": "velamp",
+         "k": "small",
+         "label": "Vél. ampli"
+        },
+        {
+         "stack": [
+          {
+           "id": "modfm",
+           "k": "small",
+           "label": "Env. → FM",
+           "tip": "Enveloppe de modulation vers la FM (zap)"
+          },
+          {
+           "id": "modpitch",
+           "k": "small",
+           "label": "Env. → hauteur",
+           "tip": "Enveloppe de modulation vers la hauteur, ±4 octaves (zap, laser)"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "title": "Voix et sortie",
+       "cols": 3,
+       "grow": 1,
+       "ctl": [
+        {
+         "id": "vmode",
+         "k": "vswitch",
+         "label": "Jeu",
+         "short": [
+          "Poly",
+          "Mono",
+          "Legato",
+          "Unisson"
+         ]
+        },
+        {
+         "id": "level",
+         "k": "big",
+         "label": "Volume"
+        },
+        {
+         "id": "glide",
+         "k": "small",
+         "label": "Glissé"
+        },
+        {
+         "id": "voices",
+         "k": "small",
+         "label": "Voix"
+        },
+        {
+         "id": "univoices",
+         "k": "small",
+         "label": "Unisson"
+        },
+        {
+         "id": "unidetune",
+         "k": "small",
+         "label": "Désacc."
+        },
+        {
+         "id": "spread",
+         "k": "small",
+         "label": "Largeur"
+        },
+        {
+         "id": "tune",
+         "k": "small",
+         "label": "Accord"
+        }
+       ]
+      },
+      {
+       "title": "Tables perso (WAV)",
+       "ctl": [],
+       "custom": "crocwav",
+       "grow": 0.9
+      }
+     ]
+    ]
+   },
+   {
+    "id": "seq",
+    "label": "SEQ",
+    "rows": [
+     [
+      {
+       "title": "Couloir · chaque pas joue l'un des 8 LFO (L1 à L8) ou un niveau fixe (F) — toucher L : suivant, glisser : niveau",
+       "banks": [
+        {
+         "label": "Couloir 1",
+         "value": "1"
+        },
+        {
+         "label": "Couloir 2",
+         "value": "2"
+        },
+        {
+         "label": "Couloir 3",
+         "value": "3"
+        },
+        {
+         "label": "Couloir 4",
+         "value": "4"
+        }
+       ],
+       "cols": 7,
+       "grow": 3,
+       "custom": "crocsteps:{b}",
+       "ctl": [
+        {
+         "id": "c{b}on",
+         "k": "toggle",
+         "label": "En marche",
+         "on": 1
+        },
+        {
+         "id": "c{b}len",
+         "label": "Longueur"
+        },
+        {
+         "id": "c{b}div",
+         "k": "menu",
+         "label": "Division"
+        },
+        {
+         "id": "c{b}dir",
+         "k": "menu",
+         "label": "Sens"
+        },
+        {
+         "id": "c{b}mode",
+         "k": "menu",
+         "label": "Mode",
+         "tip": "Grille du morceau : calé sur la mesure ; À chaque note : repart au début ; Libre : ne s'arrête jamais"
+        },
+        {
+         "id": "c{b}swing",
+         "label": "Swing"
+        },
+        {
+         "id": "c{b}dst",
+         "k": "menu",
+         "label": "Destination"
+        },
+        {
+         "id": "c{b}amt",
+         "k": "big",
+         "label": "Quantité"
+        },
+        {
+         "id": "c{b}smooth",
+         "k": "small",
+         "label": "Lissage",
+         "tip": "Adoucit le passage d'un pas au suivant (0 : marches franches)"
+        },
+        {
+         "id": "c{b}quant",
+         "k": "small",
+         "label": "Quantif.",
+         "tip": "Ramène la sortie sur n niveaux (réduction de bits) : 0 = libre"
+        },
+        {
+         "id": "c{b}curve",
+         "k": "small",
+         "label": "Courbe",
+         "tip": "Creuse (négatif) ou bombe (positif) la sortie du couloir"
+        },
+        {
+         "id": "c{b}fold",
+         "k": "small",
+         "label": "Repli",
+         "tip": "Repli (rebond aux bords) : ce qui dépasse le haut ou le bas repart dans l'autre sens au lieu d'être coupé — plus de mouvements, plus de dents"
+        },
+        {
+         "id": "c{b}jit",
+         "k": "small",
+         "label": "Hasard / pas",
+         "tip": "Hasard par pas : chaque pas reçoit un écart au hasard, jusqu'à ±100 % (glitch, instabilité)"
+        }
+       ]
+      }
+     ],
+     [
+      {
+       "title": "LFO",
+       "banks": [
+        {
+         "label": "1",
+         "value": "1"
+        },
+        {
+         "label": "2",
+         "value": "2"
+        },
+        {
+         "label": "3",
+         "value": "3"
+        },
+        {
+         "label": "4",
+         "value": "4"
+        },
+        {
+         "label": "5",
+         "value": "5"
+        },
+        {
+         "label": "6",
+         "value": "6"
+        },
+        {
+         "label": "7",
+         "value": "7"
+        },
+        {
+         "label": "8",
+         "value": "8"
+        }
+       ],
+       "cols": 7,
+       "grow": 2,
+       "tone": "oklch(0.72 0.2 330)",
+       "wideLabels": true,
+       "ctl": [
+        {
+         "id": "l{b}shape",
+         "k": "menu",
+         "label": "Forme",
+         "tip": "Sinus, triangle, scie, rampe, carré, hasard, chaos en sauts ou lissé, bruit blanc ou rose"
+        },
+        {
+         "id": "l{b}sync",
+         "k": "menu",
+         "label": "Tempo",
+         "tip": "« Libre » : la vitesse se règle en Hz (jusqu'à 1000 Hz) ; sinon calé sur le tempo"
+        },
+        {
+         "id": "l{b}rate",
+         "label": "Vitesse",
+         "dimUnless": {
+          "id": "l{b}sync",
+          "eq": 0
+         }
+        },
+        {
+         "id": "l{b}amt",
+         "label": "Quantité"
+        },
+        {
+         "id": "l{b}steps",
+         "k": "small",
+         "label": "Lisse → marches",
+         "tip": "Marches · lisse → numérique — 0 : LFO lisse ; plus haut : la courbe tombe en marches (2 marches = carré), jusqu'à un son numérique"
+        },
+        {
+         "id": "l{b}phase",
+         "k": "small",
+         "label": "Phase"
+        },
+        {
+         "id": "l{b}retrig",
+         "k": "toggle",
+         "label": "Repart",
+         "on": 1,
+         "tip": "Réenclenché à chaque note : le LFO repart de sa phase à chaque nouvelle note (sinon il tourne librement)"
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "id": "orb",
+    "label": "ORB",
+    "rows": [
+     [
+      {
+       "title": "ORB · un point fait muter tout le son",
+       "ctl": [],
+       "custom": "crocorbpage",
+       "grow": 1
+      }
+     ]
+    ]
+   },
+   {
+    "id": "matrix",
+    "label": "Matrice et arpège",
+    "rows": [
+     [
+      {
+       "title": "Matrice de modulation · 16 routages (LFO, couloirs, ORB X / Y et orbe 3 sont des sources)",
+       "ctl": [],
+       "custom": "matrix",
+       "grow": 2
+      }
+     ],
+     [
+      {
+       "title": "Env. 3",
+       "cols": 4,
+       "grow": 1.1,
+       "ctl": [
+        {
+         "id": "me1_att",
+         "label": "Attaque"
+        },
+        {
+         "id": "me1_dec",
+         "label": "Déclin"
+        },
+        {
+         "id": "me1_sus",
+         "label": "Niveau"
+        },
+        {
+         "id": "me1_rel",
+         "label": "Relâch."
+        },
+        {
+         "id": "me1_dly",
+         "k": "small",
+         "label": "Retard"
+        },
+        {
+         "id": "me1_hld",
+         "k": "small",
+         "label": "Tenue"
+        },
+        {
+         "stack": [
+          {
+           "id": "me1_loop",
+           "label": "Boucle"
+          },
+          {
+           "id": "me1_sync",
+           "label": "Tempo"
+          }
+         ]
+        },
+        {
+         "id": "me1_vel",
+         "k": "small",
+         "label": "Vélocité"
+        }
+       ]
+      },
+      {
+       "title": "Mod",
+       "cols": 2,
+       "grow": 0.6,
+       "ctl": [
+        {
+         "id": "macro1",
+         "label": "Mod 1"
+        },
+        {
+         "id": "macro2",
+         "label": "Mod 2"
+        },
+        {
+         "id": "macro3",
+         "label": "Mod 3"
+        },
+        {
+         "id": "macro4",
+         "label": "Mod 4"
+        }
+       ]
+      },
+      {
+       "title": "Arpège",
+       "cols": 4,
+       "grow": 1,
+       "ctl": [
+        {
+         "stack": [
+          {
+           "id": "arp_on",
+           "label": "En marche"
+          },
+          {
+           "id": "arp_mode",
+           "label": "Mode"
+          }
+         ]
+        },
+        {
+         "id": "arp_rate",
+         "label": "Division"
+        },
+        {
+         "id": "arp_gate",
+         "k": "small",
+         "label": "Durée"
+        },
+        {
+         "id": "arp_swing",
+         "k": "small",
+         "label": "Swing"
+        },
+        {
+         "id": "arp_hold",
+         "label": "Maintien"
+        },
+        {
+         "id": "arp_oct",
+         "k": "switch",
+         "label": "Octaves"
+        },
+        {
+         "id": "arp_steps",
+         "k": "small",
+         "label": "Pas"
+        }
+       ]
+      },
+      {
+       "title": "Pas de l'arpège",
+       "banks": [
+        {
+         "label": "Transposition",
+         "value": "t"
+        },
+        {
+         "label": "Vélocité",
+         "value": "v"
+        }
+       ],
+       "ctl": [],
+       "custom": "steps:arp_{b}:arp_steps",
+       "grow": 1.4
+      }
+     ]
+    ]
+   },
+   {
+    "id": "fx",
+    "label": "Effets",
+    "rows": [
+     [
+      {
+       "title": "Distorsion",
+       "cols": 3,
+       "grow": 0.9,
+       "tone": "oklch(0.72 0.2 30)",
+       "ctl": [
+        {
+         "id": "distmode",
+         "k": "vswitch",
+         "label": "Type",
+         "short": [
+          "Lampe",
+          "Écrêtage",
+          "Bitcrush",
+          "Repli"
+         ]
+        },
+        {
+         "id": "distdrive",
+         "k": "big",
+         "label": "Drive"
+        },
+        {
+         "id": "distmix",
+         "label": "Mélange"
+        }
+       ]
+      },
+      {
+       "title": "Flanger · très court et réinjecté : laser, métal",
+       "cols": 3,
+       "grow": 1.2,
+       "ctl": [
+        {
+         "id": "flgtime",
+         "k": "big",
+         "label": "Temps",
+         "tip": "De 0,05 à 10 ms : très court, il sonne comme un peigne métallique. Un couloir vers « Flanger temps » le fait balayer (laser)"
+        },
+        {
+         "id": "flgrate",
+         "label": "Vitesse"
+        },
+        {
+         "id": "flgdepth",
+         "label": "Profondeur"
+        },
+        {
+         "id": "flgfb",
+         "label": "Rétroaction",
+         "tip": "±99 % : négatif creuse, positif fait siffler"
+        },
+        {
+         "id": "flgmix",
+         "label": "Mélange"
+        }
+       ]
+      },
+      {
+       "title": "Phaser · 4 à 12 cellules, réinjecté : tourbillons, sons qui creusent",
+       "cols": 3,
+       "grow": 1.1,
+       "tone": "oklch(0.72 0.2 330)",
+       "ctl": [
+        {
+         "id": "phstages",
+         "k": "menu",
+         "label": "Cellules"
+        },
+        {
+         "id": "phfreq",
+         "k": "big",
+         "label": "Fréquence"
+        },
+        {
+         "id": "phrate",
+         "label": "Vitesse",
+         "tip": "Jusqu'à 40 Hz : au-delà de 10 Hz le phaser devient un grain métallique"
+        },
+        {
+         "id": "phdepth",
+         "label": "Profondeur"
+        },
+        {
+         "id": "phfb",
+         "label": "Rétroaction",
+         "tip": "±95 % : plus haut, les creux sifflent et sonnent métal"
+        },
+        {
+         "id": "phmix",
+         "label": "Mélange"
+        }
+       ]
+      }
+     ],
+     [
+      {
+       "title": "Écho · de 0,05 ms à 2 s ; au-delà de 100 % il s'emballe",
+       "cols": 4,
+       "grow": 1.6,
+       "ctl": [
+        {
+         "id": "dlmode",
+         "k": "menu",
+         "label": "Mode"
+        },
+        {
+         "id": "dlsync",
+         "k": "menu",
+         "label": "Synchro"
+        },
+        {
+         "id": "dltime",
+         "k": "big",
+         "label": "Temps",
+         "dimUnless": {
+          "id": "dlsync",
+          "eq": 0
+         },
+         "tip": "Quelques ms avec beaucoup de rétroaction : un peigne (sons métalliques, glitch)"
+        },
+        {
+         "id": "dldiv",
+         "k": "menu",
+         "label": "Division",
+         "dimUnless": {
+          "id": "dlsync",
+          "eq": 1
+         }
+        },
+        {
+         "id": "dlfb",
+         "label": "Rétroaction",
+         "tip": "Au-delà de 100 % l'écho s'entretient et sature"
+        },
+        {
+         "id": "dlglide",
+         "label": "Glissé",
+         "tip": "Temps pour rejoindre un nouveau temps d'écho : 0 = sauts nets (glitch), plus haut = l'écho glisse (bruit de bande)"
+        },
+        {
+         "id": "dltone",
+         "label": "Timbre"
+        },
+        {
+         "id": "dlmix",
+         "k": "big",
+         "label": "Mélange"
+        },
+        {
+         "id": "dlcomb",
+         "k": "toggle",
+         "label": "Peigne",
+         "on": 1,
+         "tip": "Le temps de l'écho suit la note jouée : avec beaucoup de rétroaction, un métal accordé (cloches, tuyaux, cordes de glace). Temps et division ne servent plus"
+        },
+        {
+         "id": "dlcombst",
+         "k": "small",
+         "label": "Hauteur",
+         "dimUnless": {
+          "id": "dlcomb",
+          "eq": 1
+         },
+         "tip": "Hauteur du peigne par rapport à la note, en demi-tons (±3 octaves). Un couloir vers « Peigne hauteur » le fait sauter"
+        },
+        {
+         "id": "dlcombfine",
+         "k": "small",
+         "label": "Fin",
+         "dimUnless": {
+          "id": "dlcomb",
+          "eq": 1
+         },
+         "tip": "Désaccord fin du peigne, en centièmes"
+        }
+       ]
+      },
+      {
+       "title": "Réverbération · diffusion faible : métallique",
+       "cols": 3,
+       "grow": 1.3,
+       "ctl": [
+        {
+         "id": "rvsize",
+         "label": "Taille"
+        },
+        {
+         "id": "rvwidth",
+         "label": "Largeur"
+        },
+        {
+         "id": "rvdamp",
+         "label": "Amortiss."
+        },
+        {
+         "id": "rvdiff",
+         "label": "Diffusion"
+        },
+        {
+         "id": "rvmix",
+         "k": "big",
+         "label": "Mélange"
+        },
+        {
+         "id": "rvfreeze",
+         "k": "toggle",
+         "label": "Gel",
+         "on": 1,
+         "tip": "Fige la queue de la réverbération (plus rien n'entre) : nappe infinie, à couper en jouant"
+        },
+        {
+         "id": "fxorder",
+         "k": "menu",
+         "label": "Ordre",
+         "tip": "Écho puis réverbération (classique) ou réverbération puis écho : les queues se répètent"
+        }
+       ]
+      },
+      {
+       "title": "Stéréo",
+       "cols": 1,
+       "grow": 0.5,
+       "ctl": [
+        {
+         "id": "stwidth",
+         "k": "big",
+         "label": "Largeur",
+         "tip": "0 : mono ; 100 % : tel quel ; 200 % : très large"
+        },
+        {
+         "id": "sthaas",
+         "label": "Décalage",
+         "tip": "Retarde la droite de 0 à 30 ms : écarte un son mono"
+        }
+       ]
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ "myc": {
+  "theme": "myc",
+  "wheels": true,
+  "pages": [
+   {
+    "id": "sound",
+    "label": "Accueil",
+    "rows": [
+     [
+      {
+       "title": "Mycélium · tout sur un seul écran (le réseau s'allume sur ce que vous touchez)",
+       "ctl": [],
+       "custom": "mychome",
+       "grow": 1
+      }
+     ]
+    ]
+   },
+   {
+    "id": "spark",
+    "label": "Son",
+    "rows": [
+     [
+      {
+       "title": "Étincelles · le son naît d'une étincelle, pas d'un oscillateur",
+       "cols": 4,
+       "grow": 1.5,
+       "tone": "#ffb02e",
+       "ctl": [
+        {
+         "id": "spa",
+         "k": "menu",
+         "label": "Étincelle A",
+         "tip": "Frappes (clic, frappe, pincé, goutte, zap), sons tenus (souffle, archet, grain), pluies (crépitement, rafale), sources vivantes (spores de la mémoire, échantillon ou piste précédente)"
+        },
+        {
+         "id": "spb",
+         "k": "menu",
+         "label": "Étincelle B",
+         "tip": "Une deuxième étincelle mêlée à la première (« Aucune » : A seule)"
+        },
+        {
+         "id": "spmix",
+         "k": "big",
+         "label": "A → B",
+         "tip": "Dosage entre l'étincelle A et l étincelle B"
+        },
+        {
+         "id": "spforce",
+         "label": "Force"
+        },
+        {
+         "id": "spcolor",
+         "label": "Couleur",
+         "tip": "Sombre → brillant"
+        },
+        {
+         "id": "sphard",
+         "label": "Dureté",
+         "tip": "Frappe : feutre → bois → métal ; archet : pression ; grain : table d'ondes"
+        },
+        {
+         "id": "splen",
+         "label": "Durée",
+         "tip": "Longueur des frappes, des gouttes, des zaps et des grains de spores"
+        },
+        {
+         "id": "spnoise",
+         "k": "menu",
+         "label": "Bruit",
+         "tip": "Couleur du souffle : blanc, rose, brun, bleu",
+         "dimUnless": {
+          "any": [
+           {
+            "id": "spa",
+            "in": [
+             5
+            ]
+           },
+           {
+            "id": "spb",
+            "in": [
+             6
+            ]
+           }
+          ],
+          "msg": "agit seulement avec l'étincelle Souffle"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Pluies, archet et source",
+       "cols": 3,
+       "grow": 1,
+       "tone": "#ffb02e",
+       "ctl": [
+        {
+         "id": "spdensity",
+         "label": "Densité",
+         "tip": "Crépitement et spores : nombre de grains par seconde",
+         "dimUnless": {
+          "any": [
+           {
+            "id": "spa",
+            "in": [
+             8,
+             10
+            ]
+           },
+           {
+            "id": "spb",
+            "in": [
+             9,
+             11
+            ]
+           }
+          ],
+          "msg": "agit seulement avec l'étincelle Crépitement ou Spores"
+         }
+        },
+        {
+         "id": "spsync",
+         "k": "menu",
+         "label": "Rafale",
+         "tip": "Écart entre deux pas de la rafale, au tempo",
+         "dimUnless": {
+          "any": [
+           {
+            "id": "spa",
+            "in": [
+             9
+            ]
+           },
+           {
+            "id": "spb",
+            "in": [
+             10
+            ]
+           }
+          ],
+          "msg": "agit seulement avec l'étincelle Rafale"
+         }
+        },
+        {
+         "id": "sprafmode",
+         "k": "menu",
+         "label": "Motif",
+         "tip": "Euclidienne : les coups répartis régulièrement ; Dessinée : les 16 pas allumés à la main",
+         "dimUnless": {
+          "any": [
+           {
+            "id": "spa",
+            "in": [
+             9
+            ]
+           },
+           {
+            "id": "spb",
+            "in": [
+             10
+            ]
+           }
+          ],
+          "msg": "agit seulement avec l'étincelle Rafale"
+         }
+        },
+        {
+         "id": "sppulses",
+         "label": "Coups / 16",
+         "tip": "Rafale euclidienne : coups répartis régulièrement sur 16 pas",
+         "dimUnless": {
+          "any": [
+           {
+            "id": "spa",
+            "in": [
+             9
+            ]
+           },
+           {
+            "id": "spb",
+            "in": [
+             10
+            ]
+           }
+          ],
+          "msg": "agit seulement avec l'étincelle Rafale, motif Euclidienne",
+          "all": [
+           {
+            "id": "sprafmode",
+            "eq": 0
+           }
+          ]
+         }
+        },
+        {
+         "id": "spbow",
+         "label": "Vitesse d'archet",
+         "tip": "Archet : plus vite, plus fort et plus brillant (la Dureté règle la pression)",
+         "dimUnless": {
+          "any": [
+           {
+            "id": "spa",
+            "in": [
+             6
+            ]
+           },
+           {
+            "id": "spb",
+            "in": [
+             7
+            ]
+           }
+          ],
+          "msg": "agit seulement avec l'étincelle Archet"
+         }
+        },
+        {
+         "id": "spsrc",
+         "k": "menu",
+         "label": "Source",
+         "tip": "Étincelle « Échantillon / piste » : l'échantillon chargé, ou le son de la piste précédente qui traverse les chambres",
+         "dimUnless": {
+          "any": [
+           {
+            "id": "spa",
+            "in": [
+             11
+            ]
+           },
+           {
+            "id": "spb",
+            "in": [
+             12
+            ]
+           }
+          ],
+          "msg": "agit seulement avec l'étincelle Échantillon / piste"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Enveloppes · Étincelle, Filtre, Hauteur",
+       "ctl": [],
+       "custom": "mycenv",
+       "grow": 1.1,
+       "tone": "#ffb02e"
+      }
+     ],
+     [
+      {
+       "title": "Rafale dessinée · 16 pas",
+       "ctl": [],
+       "custom": "mycpattern",
+       "grow": 1.4,
+       "tone": "#ffb02e"
+      },
+      {
+       "title": "Échantillon de l'étincelle",
+       "cols": 2,
+       "custom": "mycsample",
+       "grow": 1,
+       "tone": "#ffb02e",
+       "ctl": [
+        {
+         "id": "smpgain",
+         "label": "Gain",
+         "tip": "Monte ou baisse l'échantillon (ou la piste précédente) quand il est trop fort ou trop faible par rapport à l'autre étincelle",
+         "dimUnless": {
+          "any": [
+           {
+            "id": "spa",
+            "in": [
+             11
+            ]
+           },
+           {
+            "id": "spb",
+            "in": [
+             12
+            ]
+           }
+          ],
+          "msg": "agit seulement avec l'étincelle Échantillon / piste"
+         }
+        },
+        {
+         "id": "smpauto",
+         "k": "toggle",
+         "label": "Niveau auto",
+         "on": 1,
+         "tip": "Au chargement, le niveau de l'échantillon est ramené à une valeur moyenne ; le Gain affine",
+         "dimUnless": {
+          "any": [
+           {
+            "id": "spa",
+            "in": [
+             11
+            ]
+           },
+           {
+            "id": "spb",
+            "in": [
+             12
+            ]
+           }
+          ],
+          "msg": "agit seulement avec l'étincelle Échantillon / piste"
+         }
+        }
+       ]
+      }
+     ],
+     [
+      {
+       "title": "Le réseau · l'étincelle traverse les trois chambres",
+       "ctl": [],
+       "custom": "mycnet",
+       "grow": 1.7
+      },
+      {
+       "title": "Voix et sortie",
+       "cols": 3,
+       "grow": 1,
+       "ctl": [
+        {
+         "id": "vmode",
+         "k": "vswitch",
+         "label": "Jeu",
+         "short": [
+          "Poly",
+          "Mono",
+          "Legato",
+          "Unisson"
+         ]
+        },
+        {
+         "id": "level",
+         "k": "big",
+         "label": "Volume"
+        },
+        {
+         "id": "glide",
+         "k": "small",
+         "label": "Glissé"
+        },
+        {
+         "id": "voices",
+         "k": "small",
+         "label": "Voix"
+        },
+        {
+         "id": "univoices",
+         "k": "small",
+         "label": "Unisson"
+        },
+        {
+         "id": "unidetune",
+         "k": "small",
+         "label": "Désacc."
+        },
+        {
+         "id": "spread",
+         "k": "small",
+         "label": "Largeur"
+        },
+        {
+         "id": "tune",
+         "k": "small",
+         "label": "Accord"
+        },
+        {
+         "id": "tail",
+         "label": "Queue",
+         "tip": "Temps que met une note relâchée à s'éteindre complètement, échos et chambres gelées compris"
+        },
+        {
+         "id": "velamp",
+         "k": "small",
+         "label": "Vélocité"
+        }
+       ]
+      },
+      {
+       "title": "Accordage · le même motif, une autre gamme",
+       "cols": 1,
+       "grow": 0.7,
+       "tone": "#9b6bff",
+       "ctl": [
+        {
+         "id": "tunsys",
+         "k": "menu",
+         "label": "Accordage",
+         "tip": "Tempéraments historiques, divisions égales autres que 12, gamelan, maqam, série harmonique… Une touche = un degré de la gamme"
+        },
+        {
+         "id": "tunroot",
+         "k": "menu",
+         "label": "Tonique",
+         "tip": "La touche qui garde sa hauteur"
+        },
+        {
+         "id": "tunref",
+         "label": "Diapason",
+         "tip": "Hauteur du la (440 Hz d'habitude)"
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "id": "chambers",
+    "label": "Chambres",
+    "rows": [
+     [
+      {
+       "title": "Chambre · la 1 est dans la boucle de la 2, elle-même dans la boucle de la 3",
+       "banks": [
+        {
+         "label": "Chambre 1",
+         "value": "1"
+        },
+        {
+         "label": "Chambre 2",
+         "value": "2"
+        },
+        {
+         "label": "Chambre 3",
+         "value": "3"
+        }
+       ],
+       "bankGroup": "mycch",
+       "cols": 4,
+       "grow": 1.4,
+       "ctl": [
+        {
+         "id": "c{b}mode",
+         "k": "menu",
+         "label": "Temps sur",
+         "tip": "Libre (ms) ; Note jouée : la chambre chante la note (corde, résonateur) ; Tempo : écho calé"
+        },
+        {
+         "id": "c{b}time",
+         "k": "big",
+         "label": "Temps",
+         "dimUnless": {
+          "id": "c{b}mode",
+          "eq": 0
+         }
+        },
+        {
+         "id": "c{b}pitch",
+         "label": "Hauteur",
+         "dimUnless": {
+          "id": "c{b}mode",
+          "eq": 1
+         }
+        },
+        {
+         "id": "c{b}fine",
+         "k": "small",
+         "label": "Fin",
+         "dimUnless": {
+          "id": "c{b}mode",
+          "eq": 1
+         }
+        },
+        {
+         "id": "c{b}div",
+         "k": "menu",
+         "label": "Division",
+         "dimUnless": {
+          "id": "c{b}mode",
+          "eq": 2
+         }
+        },
+        {
+         "id": "c{b}fb",
+         "k": "big",
+         "label": "Réinjection",
+         "tip": "Chambre 1 : sa propre boucle (corde) ; chambres 2 et 3 : retour à l'entrée de la chambre 1 (imbrication). Au-delà de 100 % elle s'entretient"
+        },
+        {
+         "id": "c{b}level",
+         "label": "Niveau"
+        },
+        {
+         "id": "c{b}offset",
+         "label": "Gauche / droite",
+         "tip": "Décale la sortie de la chambre vers la gauche ou la droite (jusqu'à 20 ms)"
+        }
+       ]
+      },
+      {
+       "title": "Dans la boucle",
+       "banks": [
+        {
+         "label": "Chambre 1",
+         "value": "1"
+        },
+        {
+         "label": "Chambre 2",
+         "value": "2"
+        },
+        {
+         "label": "Chambre 3",
+         "value": "3"
+        }
+       ],
+       "bankGroup": "mycch",
+       "cols": 5,
+       "grow": 1.6,
+       "tone": "#22e6ff",
+       "ctl": [
+        {
+         "id": "c{b}ftype",
+         "k": "menu",
+         "label": "Filtre"
+        },
+        {
+         "id": "c{b}cut",
+         "k": "big",
+         "label": "Coupure"
+        },
+        {
+         "id": "c{b}res",
+         "label": "Résonance"
+        },
+        {
+         "id": "c{b}sat",
+         "label": "Saturation"
+        },
+        {
+         "id": "c{b}verb",
+         "label": "Flou",
+         "tip": "Diffusion dans la boucle : chaque passage devient plus flou. Ce n'est pas une réverbération de salle : la vraie est en page Sortie"
+        },
+        {
+         "id": "c{b}shift",
+         "label": "Transpo",
+         "tip": "Transposition à chaque passage (shimmer, spirale)"
+        },
+        {
+         "id": "c{b}phaser",
+         "label": "Phaser"
+        },
+        {
+         "id": "c{b}phrate",
+         "k": "small",
+         "label": "Vit. phaser"
+        },
+        {
+         "id": "c{b}stretch",
+         "label": "Étirer",
+         "tip": "La résonance dure plus longtemps, sans changer la hauteur"
+        },
+        {
+         "id": "c{b}freeze",
+         "k": "toggle",
+         "label": "Geler",
+         "on": 1,
+         "tip": "La boucle tourne seule, plus rien n'entre (la Queue l'éteint après le relâchement)"
+        }
+       ]
+      }
+     ],
+     [
+      {
+       "title": "FM entre chambres · facultative",
+       "cols": 4,
+       "grow": 1.3,
+       "tone": "#9b6bff",
+       "ctl": [
+        {
+         "id": "fmmode",
+         "k": "vswitch",
+         "label": "Mode",
+         "short": [
+          "Accordée",
+          "Sauvage"
+         ],
+         "tip": "Accordée : une vraie FM (onde pure au rapport choisi, sur une chambre qui chante la note) ; Sauvage : la sortie brute d'une chambre secoue l'autre (crachements, glitch)"
+        },
+        {
+         "id": "fm12",
+         "label": "1 → 2",
+         "dimUnless": {
+          "any": [
+           {
+            "id": "fmmode",
+            "eq": 1
+           },
+           {
+            "id": "c2mode",
+            "eq": 1
+           }
+          ],
+          "msg": "en FM accordée, la chambre modulée (2) doit chanter la note : Temps sur « Note jouée »"
+         }
+        },
+        {
+         "id": "fm23",
+         "label": "2 → 3",
+         "dimUnless": {
+          "any": [
+           {
+            "id": "fmmode",
+            "eq": 1
+           },
+           {
+            "id": "c3mode",
+            "eq": 1
+           }
+          ],
+          "msg": "en FM accordée, la chambre modulée (3) doit chanter la note : Temps sur « Note jouée »"
+         }
+        },
+        {
+         "id": "fm31",
+         "label": "3 → 1",
+         "dimUnless": {
+          "any": [
+           {
+            "id": "fmmode",
+            "eq": 1
+           },
+           {
+            "id": "c1mode",
+            "eq": 1
+           }
+          ],
+          "msg": "en FM accordée, la chambre modulée (1) doit chanter la note : Temps sur « Note jouée »"
+         }
+        },
+        {
+         "id": "fmr12",
+         "k": "menu",
+         "label": "Rapport 1 → 2",
+         "tip": "Rapport de la FM accordée : 1:1, 2:1… harmoniques ; √2, π : métal ; Chambres : la hauteur réelle de la chambre qui module",
+         "dimUnless": {
+          "id": "fmmode",
+          "eq": 0,
+          "msg": "seulement en FM accordée"
+         }
+        },
+        {
+         "id": "fmr23",
+         "k": "menu",
+         "label": "Rapport 2 → 3",
+         "dimUnless": {
+          "id": "fmmode",
+          "eq": 0,
+          "msg": "seulement en FM accordée"
+         }
+        },
+        {
+         "id": "fmr31",
+         "k": "menu",
+         "label": "Rapport 3 → 1",
+         "dimUnless": {
+          "id": "fmmode",
+          "eq": 0,
+          "msg": "seulement en FM accordée"
+         }
+        },
+        {
+         "id": "fmsoft",
+         "label": "Douceur",
+         "tip": "La chambre qui module est filtrée : FM ronde, pas de bouillie",
+         "dimUnless": {
+          "id": "fmmode",
+          "eq": 1,
+          "msg": "Douceur : seulement en mode Sauvage (en Accordée, le modulateur est déjà une onde pure)"
+         }
+        },
+        {
+         "id": "fmbreath",
+         "label": "Respire",
+         "tip": "L'indice suit l'énergie de la chambre qui module (fort à l'attaque, s'éteint avec la queue)"
+        },
+        {
+         "id": "fmgen",
+         "label": "Par génération",
+         "tip": "L'indice change à chaque passage dans la boucle, selon la loi des générations"
+        }
+       ]
+      },
+      {
+       "title": "Générations · le son mute à chaque tour",
+       "cols": 4,
+       "grow": 1.3,
+       "tone": "#b6ff3b",
+       "custom": "mycgenwarn",
+       "ctl": [
+        {
+         "id": "genon",
+         "k": "toggle",
+         "label": "Marche",
+         "on": 1
+        },
+        {
+         "id": "genlaw",
+         "k": "vswitch",
+         "label": "Loi",
+         "short": [
+          "Fougère",
+          "Lichen",
+          "Racines",
+          "Orage",
+          "Sentier"
+         ],
+         "tip": "Fougère : pousse en spirale, comme le vivant · Lichen : ne revient jamais au même endroit · Racines : mute en restant juste · Orage : du calme à la tempête · Sentier : pas à pas, régulier"
+        },
+        {
+         "id": "genmut",
+         "k": "menu",
+         "label": "Mutation"
+        },
+        {
+         "id": "genamt",
+         "k": "big",
+         "label": "Ampleur"
+        },
+        {
+         "id": "gench",
+         "k": "menu",
+         "label": "Boucle comptée",
+         "tip": "La chambre qui mute, et dont un tour fait une génération (une corde de quelques ms : un grain dans le timbre ; un écho : une évolution)"
+        },
+        {
+         "id": "genlen",
+         "k": "small",
+         "label": "Cycle",
+         "tip": "Nombre de générations avant de revenir au début",
+         "dimUnless": {
+          "id": "genlaw",
+          "in": [
+           0,
+           1,
+           2,
+           4
+          ],
+          "msg": "sans effet avec la loi Orage (elle ne revient jamais en arrière)"
+         }
+        },
+        {
+         "id": "genchaos",
+         "k": "small",
+         "label": "Vivacité",
+         "tip": "Orage : du calme (bas) à la tempête (haut)",
+         "dimUnless": {
+          "id": "genlaw",
+          "eq": 3,
+          "msg": "agit seulement avec la loi Orage"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Mémoire et intrication",
+       "cols": 3,
+       "grow": 1,
+       "tone": "#ff3df2",
+       "ctl": [
+        {
+         "id": "memamt",
+         "k": "big",
+         "label": "Mémoire",
+         "tip": "Les notes traversent la trace laissée par le son déjà joué"
+        },
+        {
+         "id": "memtrace",
+         "k": "menu",
+         "label": "Trace",
+         "tip": "Ce que la mémoire enregistre : rien, le son de Mycélium, ou la piste précédente (une batterie : vos notes en portent les fantômes, les spores en font des grains)"
+        },
+        {
+         "id": "memhold",
+         "k": "toggle",
+         "label": "Récolte",
+         "on": 1,
+         "tip": "Fige la mémoire"
+        },
+        {
+         "id": "memclear",
+         "k": "toggle",
+         "label": "Vider",
+         "on": 1
+        },
+        {
+         "id": "memlen",
+         "k": "small",
+         "label": "Fenêtre"
+        },
+        {
+         "id": "intric",
+         "label": "Intrication",
+         "tip": "Les notes d'un accord s'échangent de l'énergie (vibration par sympathie)",
+         "dimUnless": {
+          "id": "vmode",
+          "in": [
+           0,
+           3
+          ],
+          "msg": "agit seulement en Poly ou Unisson, entre plusieurs notes"
+         }
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "id": "net",
+    "label": "Réseau",
+    "rows": [
+     [
+      {
+       "title": "Réseau vivant · toutes les notes nourrissent le même écho, qui peut revenir dans leurs cordes",
+       "cols": 4,
+       "grow": 1.5,
+       "tone": "#b6ff3b",
+       "ctl": [
+        {
+         "id": "neton",
+         "k": "toggle",
+         "label": "Marche",
+         "on": 1
+        },
+        {
+         "id": "netsend",
+         "k": "big",
+         "label": "Envoi",
+         "tip": "Ce que les notes envoient dans le réseau"
+        },
+        {
+         "id": "netfb",
+         "k": "big",
+         "label": "Réinjection",
+         "tip": "Au-delà de 100 %, le réseau s'entretient seul : il enfle et se retient au rythme de la Respiration, puis s'éteint avec la Queue quand plus aucune touche n'est tenue"
+        },
+        {
+         "id": "netlevel",
+         "label": "Niveau"
+        },
+        {
+         "id": "netcross",
+         "label": "Croisement",
+         "tip": "La gauche et la droite s'échangent à chaque tour (ping-pong)"
+        },
+        {
+         "id": "netcolor",
+         "label": "Couleur",
+         "tip": "Sombre (le grave reste) ↔ brillant (le grave s'en va : la basse reste sèche)"
+        },
+        {
+         "id": "netdrive",
+         "label": "Morsure",
+         "tip": "Saturation dans la boucle : chaque tour mord un peu plus"
+        },
+        {
+         "id": "netback",
+         "label": "Retour aux cordes",
+         "tip": "Le réseau revient dans la chambre 1 de toutes les notes jouées : elles vibrent avec lui",
+         "dimUnless": {
+          "id": "neton",
+          "eq": 1,
+          "msg": "le réseau est à l'arrêt"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Temps et vie du réseau",
+       "cols": 4,
+       "grow": 1.3,
+       "tone": "#22e6ff",
+       "ctl": [
+        {
+         "id": "netsync",
+         "k": "vswitch",
+         "label": "Temps sur",
+         "short": [
+          "Libre",
+          "Tempo"
+         ]
+        },
+        {
+         "id": "nettime",
+         "k": "big",
+         "label": "Temps",
+         "dimUnless": {
+          "id": "netsync",
+          "eq": 0,
+          "msg": "temps au tempo : voir Division"
+         }
+        },
+        {
+         "id": "netdiv",
+         "k": "menu",
+         "label": "Division",
+         "dimUnless": {
+          "id": "netsync",
+          "eq": 1,
+          "msg": "temps libre : voir Temps"
+         }
+        },
+        {
+         "id": "netratio",
+         "k": "menu",
+         "label": "Droite",
+         "tip": "Temps de la ligne de droite par rapport à celle de gauche : les échos se croisent"
+        },
+        {
+         "id": "netshift",
+         "label": "Transpo",
+         "tip": "Chaque tour monte ou descend (12 : une spirale à l'octave)"
+        },
+        {
+         "id": "netwob",
+         "label": "Flottement",
+         "tip": "Le temps bouge doucement : une bande qui vit"
+        },
+        {
+         "id": "netbreath",
+         "label": "Respiration",
+         "tip": "Réinjection au-delà de 100 % : le réseau enfle et se retient sur deux mesures (0 : il reste au plus haut)"
+        },
+        {
+         "id": "netglitch",
+         "label": "Glitch",
+         "tip": "À chaque pas de l'autorythme, une chance qu'un morceau soit relu à l'envers, à double vitesse, à demi-vitesse ou broyé, puis réenregistré : le son se transforme tout seul"
+        }
+       ]
+      }
+     ],
+     [
+      {
+       "title": "Autorythme · une porte au tempo (le hasard vient de la graine : le même motif revient à chaque cycle)",
+       "cols": 6,
+       "grow": 1.7,
+       "tone": "#ff3df2",
+       "ctl": [
+        {
+         "id": "ngmode",
+         "k": "vswitch",
+         "label": "Motif",
+         "short": [
+          "Arrêt",
+          "Euclidien",
+          "Dessiné",
+          "Hasard"
+         ]
+        },
+        {
+         "id": "ngtarget",
+         "k": "menu",
+         "label": "Coupe",
+         "tip": "La réinjection : les échos s'arrêtent net puis repartent · Le retour : le réseau tourne, on l'entend en rythme · L'entrée : seuls les pas allumés entrent · Tout le son : les notes et le réseau hachés ensemble (sans réseau, la porte coupe toujours tout le son)"
+        },
+        {
+         "id": "ngdiv",
+         "k": "menu",
+         "label": "Pas"
+        },
+        {
+         "id": "nghits",
+         "label": "Coups",
+         "dimUnless": {
+          "id": "ngmode",
+          "eq": 1,
+          "msg": "seulement en Euclidien"
+         }
+        },
+        {
+         "id": "ngsteps",
+         "label": "Longueur",
+         "dimUnless": {
+          "id": "ngmode",
+          "in": [
+           1,
+           2
+          ],
+          "msg": "seulement en Euclidien ou Dessiné"
+         }
+        },
+        {
+         "id": "ngrot",
+         "label": "Décalage",
+         "dimUnless": {
+          "id": "ngmode",
+          "eq": 1,
+          "msg": "seulement en Euclidien"
+         }
+        },
+        {
+         "id": "ngprob",
+         "label": "Probabilité",
+         "tip": "Hasard : chance de chaque pas ; Euclidien et Dessiné : chance qu'un pas allumé joue"
+        },
+        {
+         "id": "ngdepth",
+         "label": "Profondeur",
+         "tip": "Ce que la porte enlève sur les pas éteints (100 % : tout)"
+        },
+        {
+         "id": "ngglide",
+         "k": "small",
+         "label": "Fondu",
+         "tip": "Ouverture et fermeture de la porte (court : ça claque, long : ça respire)"
+        },
+        {
+         "id": "ngcycle",
+         "k": "menu",
+         "label": "Le hasard revient"
+        },
+        {
+         "id": "netseed",
+         "k": "small",
+         "label": "Graine",
+         "tip": "Une autre graine : un autre motif, qui revient lui aussi à chaque cycle"
+        }
+       ]
+      },
+      {
+       "title": "Les 16 pas · le pas en cours s'allume",
+       "ctl": [],
+       "custom": "mycgate",
+       "grow": 1.1,
+       "tone": "#ff3df2"
+      }
+     ],
+     [
+      {
+       "title": "Événements au tempo · sur les pas de l'autorythme, même quand sa porte est à l'arrêt",
+       "cols": 3,
+       "grow": 1,
+       "tone": "#ffb02e",
+       "ctl": [
+        {
+         "id": "ngfreeze",
+         "k": "big",
+         "label": "Gel par à-coups",
+         "tip": "Chance qu'un pas gèle le réseau : il rejoue ce qu'il tient, plus rien n'entre",
+         "dimUnless": {
+          "id": "neton",
+          "eq": 1,
+          "msg": "le gel agit sur le réseau : mettez-le en marche"
+         }
+        },
+        {
+         "id": "ngstut",
+         "k": "big",
+         "label": "Bégaiement",
+         "tip": "Chance qu'un pas soit bégayé : son premier morceau est rejoué jusqu'au pas suivant"
+        },
+        {
+         "id": "ngstdiv",
+         "k": "menu",
+         "label": "Morceau"
+        }
+       ]
+      },
+      {
+       "title": "Vie des boucles",
+       "cols": 1,
+       "grow": 0.6,
+       "tone": "#b6ff3b",
+       "ctl": [
+        {
+         "id": "selfosc",
+         "k": "big",
+         "label": "Vie des boucles",
+         "tip": "Chambres réinjectées au-delà de 100 % : elles s'entretiennent et respirent au lieu d'être freinées (0 : comme avant)"
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "id": "gestes",
+    "label": "Gestes",
+    "rows": [
+     [
+      {
+       "title": "Les 16 gestes · chacun bouge plusieurs réglages à la fois (la jauge : sa valeur réelle, ORB compris)",
+       "ctl": [],
+       "custom": "mycgestes",
+       "grow": 1
+      }
+     ],
+     [
+      {
+       "title": "Intrication · les quatre liens du geste choisi",
+       "banks": [
+        {
+         "label": "Matière",
+         "value": "1"
+        },
+        {
+         "label": "Tension",
+         "value": "2"
+        },
+        {
+         "label": "Distance",
+         "value": "3"
+        },
+        {
+         "label": "Chaos",
+         "value": "4"
+        },
+        {
+         "label": "Respiration",
+         "value": "5"
+        },
+        {
+         "label": "Étirement",
+         "value": "6"
+        },
+        {
+         "label": "Liquide",
+         "value": "7"
+        },
+        {
+         "label": "Électrique",
+         "value": "8"
+        },
+        {
+         "label": "Organique",
+         "value": "9"
+        },
+        {
+         "label": "Squelch",
+         "value": "10"
+        },
+        {
+         "label": "Zap",
+         "value": "11"
+        },
+        {
+         "label": "Tourbillon",
+         "value": "12"
+        },
+        {
+         "label": "Cristal",
+         "value": "13"
+        },
+        {
+         "label": "Grondement",
+         "value": "14"
+        },
+        {
+         "label": "Glitch",
+         "value": "15"
+        },
+        {
+         "label": "Cloche",
+         "value": "16"
+        }
+       ],
+       "bankGroup": "mycg",
+       "cols": 8,
+       "grow": 2,
+       "wideLabels": true,
+       "ctl": [
+        {
+         "id": "g{b}l1dst",
+         "k": "menu",
+         "label": "Lien 1"
+        },
+        {
+         "id": "g{b}l1kind",
+         "k": "menu",
+         "label": "Sorte"
+        },
+        {
+         "id": "g{b}l1amt",
+         "label": "Quantité"
+        },
+        {
+         "id": "g{b}l1th",
+         "k": "small",
+         "label": "Seuil"
+        },
+        {
+         "id": "g{b}l2dst",
+         "k": "menu",
+         "label": "Lien 2"
+        },
+        {
+         "id": "g{b}l2kind",
+         "k": "menu",
+         "label": "Sorte"
+        },
+        {
+         "id": "g{b}l2amt",
+         "label": "Quantité"
+        },
+        {
+         "id": "g{b}l2th",
+         "k": "small",
+         "label": "Seuil"
+        },
+        {
+         "id": "g{b}l3dst",
+         "k": "menu",
+         "label": "Lien 3"
+        },
+        {
+         "id": "g{b}l3kind",
+         "k": "menu",
+         "label": "Sorte"
+        },
+        {
+         "id": "g{b}l3amt",
+         "label": "Quantité"
+        },
+        {
+         "id": "g{b}l3th",
+         "k": "small",
+         "label": "Seuil"
+        },
+        {
+         "id": "g{b}l4dst",
+         "k": "menu",
+         "label": "Lien 4"
+        },
+        {
+         "id": "g{b}l4kind",
+         "k": "menu",
+         "label": "Sorte"
+        },
+        {
+         "id": "g{b}l4amt",
+         "label": "Quantité"
+        },
+        {
+         "id": "g{b}l4th",
+         "k": "small",
+         "label": "Seuil"
+        }
+       ]
+      },
+      {
+       "title": "Réponse des liens",
+       "banks": [
+        {
+         "label": "Matière",
+         "value": "1"
+        },
+        {
+         "label": "Tension",
+         "value": "2"
+        },
+        {
+         "label": "Distance",
+         "value": "3"
+        },
+        {
+         "label": "Chaos",
+         "value": "4"
+        },
+        {
+         "label": "Respiration",
+         "value": "5"
+        },
+        {
+         "label": "Étirement",
+         "value": "6"
+        },
+        {
+         "label": "Liquide",
+         "value": "7"
+        },
+        {
+         "label": "Électrique",
+         "value": "8"
+        },
+        {
+         "label": "Organique",
+         "value": "9"
+        },
+        {
+         "label": "Squelch",
+         "value": "10"
+        },
+        {
+         "label": "Zap",
+         "value": "11"
+        },
+        {
+         "label": "Tourbillon",
+         "value": "12"
+        },
+        {
+         "label": "Cristal",
+         "value": "13"
+        },
+        {
+         "label": "Grondement",
+         "value": "14"
+        },
+        {
+         "label": "Glitch",
+         "value": "15"
+        },
+        {
+         "label": "Cloche",
+         "value": "16"
+        }
+       ],
+       "bankGroup": "mycg",
+       "ctl": [],
+       "custom": "myclinks:{b}",
+       "grow": 1
+      }
+     ]
+    ]
+   },
+   {
+    "id": "orb",
+    "label": "ORB",
+    "rows": [
+     [
+      {
+       "title": "ORB · le point pousse les gestes des quatre coins",
+       "ctl": [],
+       "custom": "mycorbpage",
+       "grow": 1
+      }
+     ]
+    ]
+   },
+   {
+    "id": "out",
+    "label": "Sortie",
+    "rows": [
+     [
+      {
+       "title": "Distorsion",
+       "cols": 2,
+       "grow": 1,
+       "tone": "#ff3df2",
+       "ctl": [
+        {
+         "id": "odtype",
+         "k": "vswitch",
+         "label": "Type",
+         "short": [
+          "Lampe",
+          "Écrêtage",
+          "Repli",
+          "Grain",
+          "Fuzz",
+          "Granulaire"
+         ],
+         "tip": "Grain : bits et échantillonnage réduits ; Granulaire : le son découpé en petits morceaux rejoués et mêlés"
+        },
+        {
+         "id": "oddrive",
+         "k": "big",
+         "label": "Drive"
+        },
+        {
+         "id": "odmix",
+         "label": "Mélange"
+        },
+        {
+         "id": "odplace",
+         "k": "menu",
+         "label": "Place"
+        }
+       ]
+      },
+      {
+       "title": "Double filtre",
+       "cols": 2,
+       "grow": 1,
+       "tone": "#22e6ff",
+       "ctl": [
+        {
+         "id": "ofroute",
+         "k": "vswitch",
+         "label": "Branchement",
+         "short": [
+          "Arrêt",
+          "Série",
+          "Parallèle",
+          "Stéréo",
+          "Morph"
+         ],
+         "tip": "Série : A puis B ; Parallèle : A et B ensemble (balance) ; Stéréo : A à gauche, B à droite ; Morph : même coupure, le type glisse de A vers B"
+        },
+        {
+         "id": "ofbal",
+         "k": "big",
+         "label": "A ↔ B",
+         "tip": "L'enveloppe des filtres est l'enveloppe Filtre (page Son, onglet Filtre)"
+        }
+       ]
+      },
+      {
+       "title": "Phaser et stéréo",
+       "cols": 3,
+       "grow": 1,
+       "tone": "#9b6bff",
+       "ctl": [
+        {
+         "id": "phmix",
+         "k": "big",
+         "label": "Phaser"
+        },
+        {
+         "id": "phrate",
+         "label": "Vitesse"
+        },
+        {
+         "id": "phdepth",
+         "label": "Profondeur"
+        },
+        {
+         "id": "phfb",
+         "label": "Rétroaction"
+        },
+        {
+         "id": "phfreq",
+         "label": "Fréquence"
+        },
+        {
+         "id": "stwidth",
+         "label": "Largeur"
+        }
+       ]
+      }
+     ],
+     [
+      {
+       "title": "Filtre A",
+       "cols": 4,
+       "grow": 1,
+       "tone": "#22e6ff",
+       "ctl": [
+        {
+         "id": "fatype",
+         "k": "menu",
+         "label": "Type"
+        },
+        {
+         "id": "facut",
+         "k": "big",
+         "label": "Coupure"
+        },
+        {
+         "id": "fares",
+         "label": "Résonance"
+        },
+        {
+         "id": "fadrive",
+         "label": "Drive",
+         "tip": "Saturation dans le filtre (le grain)"
+        },
+        {
+         "id": "faenv",
+         "label": "Enveloppe"
+        },
+        {
+         "id": "fakey",
+         "k": "small",
+         "label": "Clavier"
+        },
+        {
+         "id": "fafollow",
+         "k": "small",
+         "label": "Suiveur",
+         "tip": "La coupure suit le volume du son (vivant sur les échos)"
+        }
+       ]
+      },
+      {
+       "title": "Filtre B",
+       "cols": 4,
+       "grow": 1,
+       "tone": "#b6ff3b",
+       "ctl": [
+        {
+         "id": "fbtype",
+         "k": "menu",
+         "label": "Type"
+        },
+        {
+         "id": "fbcut",
+         "k": "big",
+         "label": "Coupure"
+        },
+        {
+         "id": "fbres",
+         "label": "Résonance"
+        },
+        {
+         "id": "fbdrive",
+         "label": "Drive"
+        },
+        {
+         "id": "fbenv",
+         "label": "Enveloppe"
+        },
+        {
+         "id": "fbkey",
+         "k": "small",
+         "label": "Clavier"
+        },
+        {
+         "id": "fbfollow",
+         "k": "small",
+         "label": "Suiveur"
+        }
+       ]
+      }
+     ],
+     [
+      {
+       "title": "Réverbération · la vraie, en sortie (le Flou des chambres n'en est pas une)",
+       "cols": 5,
+       "grow": 1.6,
+       "tone": "#9b6bff",
+       "ctl": [
+        {
+         "id": "rvmix",
+         "k": "big",
+         "label": "Réverb."
+        },
+        {
+         "id": "rvsize",
+         "label": "Espace"
+        },
+        {
+         "id": "rvdecay",
+         "label": "Durée"
+        },
+        {
+         "id": "rvpre",
+         "k": "menu",
+         "label": "Pré-délai",
+         "tip": "En millisecondes, ou au tempo : le son passe, puis la salle répond"
+        },
+        {
+         "id": "rvbright",
+         "label": "Brillance"
+        },
+        {
+         "id": "rvlow",
+         "k": "small",
+         "label": "Coupe-bas",
+         "tip": "Le grave reste sec : la basse ne bave pas"
+        },
+        {
+         "id": "rvhigh",
+         "k": "small",
+         "label": "Coupe-haut"
+        },
+        {
+         "id": "rvduck",
+         "label": "Effacement",
+         "tip": "La réverbération s'efface pendant que le son joue et revient dans les silences : de l'espace sans brouillard"
+        },
+        {
+         "id": "rvwidth",
+         "k": "small",
+         "label": "Largeur"
+        },
+        {
+         "id": "rvfreeze",
+         "k": "toggle",
+         "label": "Gel",
+         "on": 1
+        }
+       ]
+      },
+      {
+       "title": "Mordant et densité",
+       "cols": 2,
+       "grow": 0.8,
+       "tone": "#ff3df2",
+       "ctl": [
+        {
+         "id": "punch",
+         "k": "big",
+         "label": "Mordant",
+         "tip": "Les attaques ressortent : ça claque"
+        },
+        {
+         "id": "dense",
+         "k": "big",
+         "label": "Densité",
+         "tip": "Le corps du son monte et tient, les crêtes ne dépassent plus : plus fort, plus dense (après le Volume)"
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "id": "move",
+    "label": "Mouvement",
+    "rows": [
+     [
+      {
+       "title": "Couloir · chaque pas joue l'un des 8 LFO (L1 à L8) ou un niveau fixe (F) — toucher L : suivant, glisser : niveau",
+       "banks": [
+        {
+         "label": "Couloir 1",
+         "value": "1"
+        },
+        {
+         "label": "Couloir 2",
+         "value": "2"
+        },
+        {
+         "label": "Couloir 3",
+         "value": "3"
+        },
+        {
+         "label": "Couloir 4",
+         "value": "4"
+        }
+       ],
+       "cols": 7,
+       "grow": 3,
+       "custom": "mycsteps:{b}",
+       "tone": "#ff3df2",
+       "ctl": [
+        {
+         "id": "co{b}on",
+         "k": "toggle",
+         "label": "En marche",
+         "on": 1
+        },
+        {
+         "id": "co{b}len",
+         "label": "Longueur"
+        },
+        {
+         "id": "co{b}div",
+         "k": "menu",
+         "label": "Division"
+        },
+        {
+         "id": "co{b}dir",
+         "k": "menu",
+         "label": "Sens"
+        },
+        {
+         "id": "co{b}mode",
+         "k": "menu",
+         "label": "Mode",
+         "tip": "Grille du morceau : calé sur la mesure ; À chaque note : repart au début ; Libre : ne s'arrête jamais"
+        },
+        {
+         "id": "co{b}swing",
+         "label": "Swing"
+        },
+        {
+         "id": "co{b}dst",
+         "k": "menu",
+         "label": "Destination",
+         "tip": "La note (hauteur, chambre 1), l'étincelle, les chambres, la sortie… ou un geste entier (Squelch, Liquide…)"
+        },
+        {
+         "id": "co{b}amt",
+         "k": "big",
+         "label": "Quantité"
+        },
+        {
+         "id": "co{b}smooth",
+         "k": "small",
+         "label": "Lissage",
+         "tip": "Adoucit le passage d'un pas au suivant (0 : marches franches)"
+        },
+        {
+         "id": "co{b}quant",
+         "k": "small",
+         "label": "Quantif.",
+         "tip": "Ramène la sortie sur n niveaux : 0 = libre"
+        },
+        {
+         "id": "co{b}curve",
+         "k": "small",
+         "label": "Courbe"
+        },
+        {
+         "id": "co{b}fold",
+         "k": "small",
+         "label": "Repli"
+        },
+        {
+         "id": "co{b}jit",
+         "k": "small",
+         "label": "Hasard / pas",
+         "tip": "Chaque pas reçoit un écart au hasard, jusqu'à ±100 %"
+        }
+       ]
+      }
+     ],
+     [
+      {
+       "title": "LFO du mouvement",
+       "banks": [
+        {
+         "label": "1",
+         "value": "1"
+        },
+        {
+         "label": "2",
+         "value": "2"
+        },
+        {
+         "label": "3",
+         "value": "3"
+        },
+        {
+         "label": "4",
+         "value": "4"
+        },
+        {
+         "label": "5",
+         "value": "5"
+        },
+        {
+         "label": "6",
+         "value": "6"
+        },
+        {
+         "label": "7",
+         "value": "7"
+        },
+        {
+         "label": "8",
+         "value": "8"
+        }
+       ],
+       "cols": 7,
+       "grow": 2,
+       "tone": "#9b6bff",
+       "wideLabels": true,
+       "ctl": [
+        {
+         "id": "lf{b}shape",
+         "k": "menu",
+         "label": "Forme",
+         "tip": "Sinus, triangle, scie, rampe, carré, hasard, chaos en sauts ou lissé, bruit blanc ou rose"
+        },
+        {
+         "id": "lf{b}sync",
+         "k": "menu",
+         "label": "Tempo",
+         "tip": "« Libre » : la vitesse se règle en Hz ; sinon calé sur le tempo"
+        },
+        {
+         "id": "lf{b}rate",
+         "label": "Vitesse",
+         "dimUnless": {
+          "id": "lf{b}sync",
+          "eq": 0
+         }
+        },
+        {
+         "id": "lf{b}amt",
+         "label": "Quantité"
+        },
+        {
+         "id": "lf{b}steps",
+         "k": "small",
+         "label": "Lisse → marches"
+        },
+        {
+         "id": "lf{b}phase",
+         "k": "small",
+         "label": "Phase"
+        },
+        {
+         "id": "lf{b}retrig",
+         "k": "toggle",
+         "label": "Repart",
+         "on": 1,
+         "tip": "Repart de sa phase à chaque nouvelle note"
+        }
+       ]
+      },
+      {
+       "title": "Vie de la note",
+       "cols": 1,
+       "grow": 0.6,
+       "tone": "#ff3df2",
+       "ctl": [
+        {
+         "id": "vie",
+         "k": "big",
+         "label": "Vie",
+         "tip": "Défauts de la note : dérive lente de la hauteur, léger flottement, tension de la corde qui varie à chaque tour — une corde vivante plutôt que synthétique"
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "id": "matrix",
+    "label": "Matrice et arpège",
+    "rows": [
+     [
+      {
+       "title": "Matrice de modulation · 16 routages (ORB, énergie des chambres, génération, enveloppes Filtre et Hauteur, couloirs sont des sources)",
+       "ctl": [],
+       "custom": "matrix",
+       "grow": 2
+      }
+     ],
+     [
+      {
+       "title": "LFO 1 et 2",
+       "banks": [
+        {
+         "label": "LFO 1",
+         "value": "1"
+        },
+        {
+         "label": "LFO 2",
+         "value": "2"
+        }
+       ],
+       "cols": 4,
+       "grow": 1.1,
+       "ctl": [
+        {
+         "id": "lf{b}_shape",
+         "k": "menu",
+         "label": "Forme"
+        },
+        {
+         "id": "lf{b}_sync",
+         "k": "menu",
+         "label": "Tempo"
+        },
+        {
+         "id": "lf{b}_rate",
+         "label": "Vitesse",
+         "dimUnless": {
+          "id": "lf{b}_sync",
+          "eq": 0
+         }
+        },
+        {
+         "id": "lf{b}_mode",
+         "k": "menu",
+         "label": "Mode"
+        },
+        {
+         "id": "lf{b}_fade",
+         "k": "small",
+         "label": "Fondu"
+        },
+        {
+         "id": "lf{b}_phase",
+         "k": "small",
+         "label": "Phase"
+        }
+       ]
+      },
+      {
+       "title": "Enveloppes libres",
+       "banks": [
+        {
+         "label": "Env. libre 1",
+         "value": "1"
+        },
+        {
+         "label": "Env. libre 2",
+         "value": "2"
+        }
+       ],
+       "cols": 4,
+       "grow": 1.1,
+       "ctl": [
+        {
+         "id": "me{b}_att",
+         "label": "Attaque"
+        },
+        {
+         "id": "me{b}_dec",
+         "label": "Déclin"
+        },
+        {
+         "id": "me{b}_sus",
+         "label": "Niveau"
+        },
+        {
+         "id": "me{b}_rel",
+         "label": "Relâch."
+        },
+        {
+         "id": "me{b}_dly",
+         "k": "small",
+         "label": "Retard"
+        },
+        {
+         "id": "me{b}_hld",
+         "k": "small",
+         "label": "Tenue"
+        },
+        {
+         "id": "me{b}_vel",
+         "k": "small",
+         "label": "Vélocité"
+        }
+       ]
+      },
+      {
+       "title": "Mod",
+       "cols": 2,
+       "grow": 0.6,
+       "ctl": [
+        {
+         "id": "macro1",
+         "label": "Mod 1"
+        },
+        {
+         "id": "macro2",
+         "label": "Mod 2"
+        },
+        {
+         "id": "macro3",
+         "label": "Mod 3"
+        },
+        {
+         "id": "macro4",
+         "label": "Mod 4"
+        }
+       ]
+      },
+      {
+       "title": "Arpège",
+       "cols": 4,
+       "grow": 1,
+       "ctl": [
+        {
+         "stack": [
+          {
+           "id": "arp_on",
+           "label": "En marche"
+          },
+          {
+           "id": "arp_mode",
+           "label": "Mode"
+          }
+         ]
+        },
+        {
+         "id": "arp_rate",
+         "label": "Division"
+        },
+        {
+         "id": "arp_gate",
+         "k": "small",
+         "label": "Durée"
+        },
+        {
+         "id": "arp_swing",
+         "k": "small",
+         "label": "Swing"
+        },
+        {
+         "id": "arp_hold",
+         "label": "Maintien"
+        },
+        {
+         "id": "arp_oct",
+         "k": "switch",
+         "label": "Octaves"
+        },
+        {
+         "id": "arp_steps",
+         "k": "small",
+         "label": "Pas"
+        }
+       ]
+      },
+      {
+       "title": "Pas de l'arpège",
+       "banks": [
+        {
+         "label": "Transposition",
+         "value": "t"
+        },
+        {
+         "label": "Vélocité",
+         "value": "v"
+        }
+       ],
+       "ctl": [],
+       "custom": "steps:arp_{b}:arp_steps",
+       "grow": 1.4
       }
      ]
     ]

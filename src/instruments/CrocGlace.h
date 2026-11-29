@@ -915,6 +915,7 @@ namespace croc
                 for (auto& v : shape) v = std::round (v / pk * 1000.0f) / 1000.0f;
                 m.waveShapes.push_back (std::move (shape));
             }
+            orbi::addMelodicAll (m); // 29 nov. 2026 : Orbitorium mélodique (réglages à la fin : projets plus anciens à l'arrêt)
             return m;
         }();
         return d;
@@ -1006,7 +1007,9 @@ namespace croc
         }
 
         /** Avance de h secondes ; out : ORB X / Y (le point), orbite X / Y, orbe 3 X / Y, distance et angle point-3. */
-        void step (const float* p, double h, std::array<double, numOrbOuts>& out) noexcept
+        /** hPhys ≥ 0 : pas de la physique quand l'orbite est calée sur la grille (h = 0). 29 nov. 2026 : sans lui, l'horloge
+            commune (écran, morph sans note) restait figée en Élastique et en Gravité pendant la lecture au tempo. */
+        void step (const float* p, double h, std::array<double, numOrbOuts>& out, double hPhys = -1.0) noexcept
         {
             const bool on = p[orbOn] > 0.5f;
             const auto cx = std::clamp (p[morphX] / 100.0, -1.0, 1.0), cy = std::clamp (p[morphY] / 100.0, -1.0, 1.0);
@@ -1060,21 +1063,22 @@ namespace croc
             if (phys == 0 || ! init) { px = tx; py = ty; qx = t3x; qy = t3y; vx = vy = wx = wy = 0.0; init = true; }
             else
             {
+                const auto hp = hPhys >= 0.0 ? hPhys : h;
                 // ressort amorti vers l'orbite (élastique) ; l'orbe 3 attiré par le point, rebonds sur les bords (gravité)
                 const auto sp = p[orbSpring] / 100.0;
                 const auto w0 = kTwoPi * (60.0 * (1.0 - 0.95 * sp));
                 const auto k = w0 * w0, c = 2.0 * (0.05 + 0.9 * p[orbDamp] / 100.0) * w0;
-                vx += (k * (tx - px) - c * vx) * h; vy += (k * (ty - py) - c * vy) * h;
-                px += vx * h; py += vy * h;
+                vx += (k * (tx - px) - c * vx) * hp; vy += (k * (ty - py) - c * vy) * hp;
+                px += vx * hp; py += vy * hp;
                 if (phys == 2)
                 {
                     const auto dx = px - qx, dy = py - qy, d2 = dx * dx + dy * dy + 0.02;
                     const auto g = (30.0 + 600.0 * sp) / (d2 * std::sqrt (d2));
                     const auto k3 = k * 0.15;
-                    wx += (g * dx + k3 * (t3x - qx) - c * 0.5 * wx) * h; wy += (g * dy + k3 * (t3y - qy) - c * 0.5 * wy) * h;
+                    wx += (g * dx + k3 * (t3x - qx) - c * 0.5 * wx) * hp; wy += (g * dy + k3 * (t3y - qy) - c * 0.5 * wy) * hp;
                     const auto vm = std::hypot (wx, wy);
                     if (vm > 400.0) { wx *= 400.0 / vm; wy *= 400.0 / vm; }
-                    qx += wx * h; qy += wy * h;
+                    qx += wx * hp; qy += wy * hp;
                     const auto rest = p[orbBounce] / 100.0;
                     if (qx > 1.0) { qx = 1.0; wx = -std::abs (wx) * rest; } if (qx < -1.0) { qx = -1.0; wx = std::abs (wx) * rest; }
                     if (qy > 1.0) { qy = 1.0; wy = -std::abs (wy) * rest; } if (qy < -1.0) { qy = -1.0; wy = std::abs (wy) * rest; }
@@ -1659,7 +1663,7 @@ public:
         combNote = note; // le peigne de l'écho suit la dernière note jouée
     }
 
-    void setPosition (double ppq, bool playing) noexcept override { blockPpq = ppq; transport = playing; }
+    void positionChanged (double ppq, bool playing) noexcept override { blockPpq = ppq; transport = playing; } // 29 nov. 2026 : par SynthBase (Orbitorium)
 
     void setSample (int index, const SampleBuffer* s) noexcept override
     {
@@ -1671,7 +1675,7 @@ public:
 
     /** Écran : ORB X / Y (le point), orbite X / Y, orbe 3 X / Y ; pas joué de chaque couloir (−1 : arrêt) ;
         une voix sonne ; valeur de chaque couloir ; valeurs des 8 LFO ; morph en marche, poids des coins A à D. */
-    int status (float* out, int max) const noexcept override
+    int ownStatus (float* out, int max) const noexcept override // 29 nov. 2026 : l'Orbitorium suit à partir de 64
     {
         if (max < 32) return 0;
         for (int k = 0; k < 6; ++k) out[k] = shownOrb[(size_t) k].load (std::memory_order_relaxed);
@@ -1926,7 +1930,7 @@ protected:
                 globalOrb.ph3 += (target - globalOrb.cyc) * q[o3Ratio] * (q[o3Dir] > 0.5f ? 1.0 : -1.0);
                 globalOrb.ph2 -= std::floor (globalOrb.ph2); globalOrb.ph3 -= std::floor (globalOrb.ph3);
                 globalOrb.cyc = target;
-                globalOrb.step (q, 0.0, g);
+                globalOrb.step (q, 0.0, g, dtB); // la physique (élastique, gravité) avance quand même
             }
             else globalOrb.step (q, dtB, g);
             sh.orbCycles = globalOrb.cyc; sh.orbPh2 = globalOrb.ph2; sh.orbPh3 = globalOrb.ph3;

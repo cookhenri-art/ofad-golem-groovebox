@@ -61,6 +61,15 @@ INSTRUMENTS = {
     "gooddoc2": ("Good Doctor 2", "Flagship hybrid synth",
                  "Three hybrid oscillators (wavetable, granular, spectral) with double warp and unison, two filters, 4 curved envelopes, "
                  "LFOs, matrix and a 10-effect rack including a three-band compressor."),
+    "croc": ("Croc Glace", "Psy wavetable synth with the ORB",
+             "Carrier and modulator wavetables with FM, phase distortion and fold, a filter with 8 types, an LFO sequencer "
+             "(8 LFOs played by 4 lanes of 32 steps, 32 classic patterns) and the ORB: four sounds in the corners mixed by an "
+             "orbiting point. Comb echo that follows the note, phaser up to 12 stages, reverb freeze, stereo. Heavy: one or two at a time."),
+    "myc": ("Mycelium", "Invented instrument: sound that grows",
+            "A spark (strike, breath, bow, showers, spores) travels through three nested delay chambers that sing the note, "
+            "resonate or echo; the sound mutates on every pass following a growth law. 16 gestures on the 16 Q-Links, an ORB "
+            "of gestures, FM between the chambers, a living network echo with its auto-rhythm, dual filter, reverb, 16 tunings "
+            "(slendro and pelog included), 88 factory sounds. Heavy: one at a time on a 32-bit Force."),
     "microton": ("Micro Tonnerre", "Universal drum synth",
                  "8 channels of oscillator with pitch modulation and filtered noise, EQ and distortion: any drum from scratch."),
     "drumA": ("Machine electronique", "Analogue drum machine",
@@ -85,7 +94,7 @@ INSTRUMENTS = {
              "Content/Samples; the 'Piste clavier' (keyboard track) setting chooses the track played by the keys."),
     "fmplayer": ("FM Player", "Firmware player (experimental)",
                  "Runs community firmwares made for a small open-source FM synth platform. 15 free firmwares are included "
-                 "in Content/Firmwares (GPL-3.0 / MPL-2.0, sources in the OFAD GOLEM 1.2.0 release); add your own .fwsc files "
+                 "in Content/Firmwares (GPL-3.0 / MPL-2.0, sources in the OFAD GOLEM releases); add your own .fwsc files "
                  "there. The firmware's own screen is not shown, some firmwares need it to play. Heavy: one instance."),
     "voc16": ("Robot 78", "16-band vocoder",
               "Classic band vocoder with internal carrier, LFO, modulation matrix and arpeggiator. On MPC and Force it "

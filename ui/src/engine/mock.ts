@@ -478,6 +478,8 @@ export function installMockBackend() {
     seqSetNote: pattern((p, [l, s, v]) => { p.lanes[l].note[s] = v; }),
     seqSetLength8: pattern((p, [l, s, v]) => { p.lanes[l].len[s] = v; }),
     seqSetMicro: pattern((p, [l, s, v]) => { p.lanes[l].micro[s] = v; }),
+    seqSetNotes: pattern((p, a) => { for (let i = 0; i + 5 < a.length; i += 6) { const ln = p.lanes[a[i]]; ln.vel[a[i + 1]] = a[i + 2]; ln.micro[a[i + 1]] = a[i + 3]; ln.note[a[i + 1]] = a[i + 4]; ln.len[a[i + 1]] = a[i + 5]; } }),
+    seqSetSteps: pattern((p, a) => { for (let i = 0; i + 3 < a.length; i += 4) { p.lanes[a[i]].vel[a[i + 1]] = a[i + 2]; p.lanes[a[i]].micro[a[i + 1]] = a[i + 3]; } }),
     seqTrackLength: pattern((p, [n]) => { p.length = Math.max(1, Math.min(L.maxSteps, n)); }),
     seqTrackSpeed: pattern((p, [n]) => { p.speed = n; }),
     seqTrackMute: pattern((p, [b]) => { p.mute = !!b; }),

@@ -350,15 +350,18 @@ function LaneScope({ value, color }: { value: number; color: string }) {
 }
 
 /** Un couloir de 32 pas : motif (menu), source, LFO joué par chaque pas et son allure, niveau (glisser), sortie. */
-export function CrocSteps({ channel, module: m, lane }: { channel: number; module: ModuleDesc; lane: string }) {
+/** 28 nov. 2026 : aussi pour Mycélium (page Mouvement) — préfixe des couloirs (« c » : Croc Glacé, « co » : Mycélium),
+    des LFO (« l » / « lf ») et place du pas en cours et de la valeur du couloir dans l'état de l'instrument. */
+export function CrocSteps({ channel, module: m, lane, prefix = "c", lfoPrefix = "l", stepBase = 5, valueBase = 10 }:
+  { channel: number; module: ModuleDesc; lane: string; prefix?: string; lfoPrefix?: string; stepBase?: number; valueBase?: number }) {
   const { get, set } = useInst(channel, m);
   const status = useStore((s) => (s.focus === channel ? s.tick.inst : undefined)) ?? [];
   const l = Math.max(1, Math.min(4, Number(lane) || 1));
-  const c = `c${l}`;
+  const c = `${prefix}${l}`;
   const len = Math.round(get(`${c}len`)), on = get(`${c}on`) > 0.5;
   const motif = Math.round(get(`${c}motif`)), single = Math.round(get(`${c}src`));
   const mt = motif > 0 ? CROC_MOTIFS[motif - 1] : undefined;
-  const playing = status[5 + l] ?? -1;
+  const playing = status[stepBase + l] ?? -1;
   const drag = useRef(false);
   const stepOf = (i: number) => mt
     ? { lfo: mt.src[i % 16], lvl: mt.lvl[i % 16] }
@@ -375,7 +378,7 @@ export function CrocSteps({ channel, module: m, lane }: { channel: number; modul
     set(`${c}v${i + 1}`, Math.round(Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height)) * 100));
   };
   const cycle = (i: number, d: number) => { const cur = stepOf(i).lfo; toCustom(); set(`${c}l${i + 1}`, (cur + d + 9) % 9); };
-  const shapes = Array.from({ length: 8 }, (_, k) => Math.round(get(`l${k + 1}shape`)));
+  const shapes = Array.from({ length: 8 }, (_, k) => Math.round(get(`${lfoPrefix}${k + 1}shape`)));
   const lfoName = (k: number) => (k >= FIXED ? "F" : `L${k + 1}`);
   const hue = (k: number) => (k >= FIXED ? 230 : 300 + k * 8);
   return (
@@ -415,7 +418,7 @@ export function CrocSteps({ channel, module: m, lane }: { channel: number; modul
         })}
         {single > 0 && <div className="cg-steps-note">LFO {single} seul : les pas sont ignorés</div>}
       </div>
-      <LaneScope value={status[10 + l] ?? 0} color={`oklch(0.85 0.15 ${200 + l * 30})`} />
+      <LaneScope value={status[valueBase + l] ?? 0} color={`oklch(0.85 0.15 ${200 + l * 30})`} />
     </div>
   );
 }

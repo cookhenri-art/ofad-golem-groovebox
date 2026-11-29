@@ -1078,6 +1078,93 @@ few squelch sequences.
 
 <figure><img src="img/v130/en/pc-croc-fx.jpg" alt="Frost Fang, Effects page: distortion, flanger, phaser, echo with comb mode, reverb with freeze, stereo"><figcaption>Effects page: comb that follows the note, phaser, reverb freeze</figcaption></figure>
 
+### 20. Mycelium: the instrument that grows (1.4)
+
+**Mycelium** (**Pads** family) is an instrument invented for GOLEM: not subtractive, not FM, not wavetable. The
+sound is born from a **spark** that travels through **three nested chambers** — delays inside delays: chamber 1
+sits in the loop of chamber 2, which sits in the loop of chamber 3. A chamber can **sing the played note** (a few
+microseconds), **resonate**, or make an **echo** of several seconds, in time with the tempo. And the sound
+**mutates on every pass** of the loop: it is never the same twice, while staying under control.
+
+- **Home**: everything on one screen; the network diagram lights up on what you touch.
+- **Sound**: **12 sparks** in four families — strikes (click, strike from felt to metal, pluck, drop, zap),
+  continuous (breath, bow, grain), showers (crackle, burst in time, Euclidean or drawn on 16 steps), living (spores,
+  a sample or the sound of the previous track). Two sparks A and B are mixed. Envelopes, voices and **tuning**.
+- **Chambers**: time, feedback, reverb and left / right offset inside the loop, transposition, saturation, long
+  phaser, filter, **Stretch** and **Freeze**; **FM between the chambers** (three links, off by default, with
+  safeguards); **generations**: on every pass through the loop the sound is transposed, filtered, shortened,
+  reversed, saturated or modulated following a **growth law** — **Fern** (grows in a spiral, like living
+  things), **Lichen** (never comes back to the same place), **Roots** (mutates while staying in tune), **Storm**
+  (from calm to tempest), **Path** (step by step, steady); **memory** (every note leaves a trace the next ones pass through) and
+  **entanglement** (in a chord, the notes exchange energy).
+- **Network** (Mycelium 2): a **living network**, an echo fed by every note that can **flow back into their
+  strings**. Free or tempo-synced time, offset right line, cross-feed, colour, **bite**, transposition and drift;
+  **Life** up to 130 %: the network sustains itself without running away and **breathes** over two bars.
+  **Auto-rhythm** in time (Euclidean, 16 drawn steps or random, frozen by the seed): it cuts the feedback, the
+  return, the input or the whole sound; on the same steps, **stutter freeze**, **stutter** and **glitch** (reverse,
+  double or half speed, crushed playback): the sound transforms itself.
+- **Gestures**: **16 gestures**, one per Q-Link on the Force — Matter, Tension, Distance, Chaos, Breathing, Stretch,
+  Liquid, Electric, Organic, Squelch, Zap, Swirl, Crystal, Rumble, Glitch, Cowbell. Each gesture moves **several
+  settings at once** through four links (together, conservation, threshold, cycle), shown and editable on the page.
+- **ORB**: like Frost Fang's, with a **gesture in each corner**; orbits, sub-orbit, orb 3 and rigid, elastic or
+  gravity physics.
+- **Output**: distortion (tube, clipping, fold, grain, fuzz, granular) before, between or after **two filters**
+  (series, parallel, stereo or morph), long phaser, a **real reverb** (space, decay, tempo-synced pre-delay,
+  brightness, freeze, **ducking** under the sound), **Bite** (attacks stand out) and **Density** (the body of the
+  sound rises, note tails hold).
+- **Motion**, **Matrix and arpeggio**: LFO lanes, 16 routings (the ORB, each chamber's energy and the current
+  generation are sources), 16-step arpeggio — everything GOLEM's synths share.
+- **Tuning**: 16 tunings — 12-tone equal, just, Pythagorean, meantone, Werckmeister III, quarter tones, 19, 22, 31,
+  7 and 5 equal, **slendro** and **pelog** (gamelan), maqam Rast, harmonic series, 13 steps of the twelfth — with
+  the tonic and the reference pitch (415 to 466 Hz).
+- **88 factory sounds**: Acid, Basses, Leads, Pads, Plucks, Keys, Effects, Atmospheres, Glitch, Metal, Sequences,
+  Percussion, Organic and **Gamelan** (1.4): Bronze saron, Beating gender (two slightly detuned chambers that beat,
+  like the paired instruments of a gamelan), Root bonang, Gong ageng, Misty kempul and Balinese gamelan, tuned to
+  slendro or pelog.
+
+<figure><img src="img/v140/en/pc-myc.jpg" alt="Mycelium, Home page: the network diagram, sparks, chambers, gestures and output on one screen"><figcaption>Mycelium: everything on the home screen</figcaption></figure>
+
+<figure><img src="img/v140/en/pc-myc-reseau.jpg" alt="Mycelium, Network page: the living network, its life, the auto-rhythm and its 16 steps, stutter freeze, stutter and glitch"><figcaption>Network page: the echo fed by every note, and its auto-rhythm</figcaption></figure>
+
+### 21. The Orbitorium: orbits that play (1.4)
+
+The **Orbitorium** is on **every synth** and **every drum machine** in GOLEM (the **Orbitorium** page of the
+panel). **Orbits** turn around a **centre**; each one plays at its own speed, and their meeting makes the music:
+polyrhythms, melodies that never repeat, phrases that evolve. The orbits play during playback, together with the
+step sequencer and the keyboard.
+
+- **Synths**: the centre and **7 orbits**, each one plays a **note of the scale** (a degree) around the tonic.
+  **Drum machines**: the centre and **15 orbits**, each one plays a **sound of the kit**.
+- **Each orbit**: cycle (from ¼ beat to 16 bars, or free in seconds), **hits** spread over the turn, **start**,
+  **grid** (free, eighths, sixteenths, thirty-seconds, triplets), velocity, probability, length, direction,
+  **accents** (first hit, downbeats, offbeats, shaker, goa, gallop, ghost notes…), end-of-phrase **variation**, mute,
+  solo, lock. Synths: melodic **pattern** (a fixed note or 33 patterns: rises, arpeggios, pedals, cascades,
+  spirals…), range, step (second to fifth), shift (canon between orbits), **follows chord**. Drum machines:
+  **rhythm motif** (rolls, flam, gallop, drag, triplet, stutter…) and, for **the whole kit**, the **ensemble
+  variation** on the last bar of each phrase (fill, break, final roll) and the **downbeat** (accent, crash).
+- **Harmony**: **33 scales** — major, minors, modes, pentatonics, blues, whole-tone, chromatic, and **18 world
+  scales** (1.4): **slendro** and **pelog** (gamelan), kumoi, iwato, yo, ryūkyū, double harmonic (raga Bhairav),
+  raga Todi, Hungarian minor, Persian, Neapolitan minor, melodic minor, Locrian, enigmatic, diminished, bebop
+  dominant, Prometheus. **25 chord progressions** (trance, psytrance, Andalusian, goa…), **evolution** (an orbit
+  changes a little every 4 to 32 bars, always the same for a given seed).
+- **Circle of fifths**: the wheel (majors outside, relative minors inside); touching a box changes the key, the
+  orbits follow. Automatic change every 2 to 32 bars (fifths, relative, parallel, dominant, I-IV-V-I turn,
+  neighbouring keys…); **key order** (1.4): up to **5 boxes** filled by hand, played in order — the progressions keep
+  playing inside each key.
+- **On a tuned Mycelium** in slendro, pelog, 19-equal… (1.4): each orbit note is a **degree of the tuning** (a
+  real gamelan); the Orbitorium octave is one period and the chosen scale no longer counts (the orbits show
+  "d3 o4": degree 3, octave 4).
+- **Style presets** (the instrument's sound does not change): 37 for synths (trance, psytrance, techno, drum &
+  bass, dubstep, hardcore, free party), 58 for drum machines (trance, psytrance, techno, breakbeat, big beat,
+  electro, drum & bass, dubstep, hardcore, free party, build-ups and breaks). **Guided random** in the style (New,
+  Vary, Cancel), **Copy / Paste** an orbit (also to another instrument), and **Print**: 1 to 32 bars of the
+  Orbitorium copied into the track's pattern.
+- **Arpeggio**: when the track's arpeggio is on, the orbits play through the arpeggio.
+
+<figure><img src="img/v140/en/pc-orbi.jpg" alt="The Orbitorium on a synth: the orbit system, the circle of fifths, the selected orbit, the style presets"><figcaption>The Orbitorium on a synth: the orbits, the circle of fifths, the selected orbit</figcaption></figure>
+
+<figure><img src="img/v140/en/pc-orbi-batterie.jpg" alt="The Orbitorium on a drum machine: 16 orbits, the ensemble variation, the downbeat, the style presets"><figcaption>On a drum machine: each orbit plays a sound of the kit</figcaption></figure>
+
 ## MIDI controller
 
 ### Plugging in a controller: plug and play

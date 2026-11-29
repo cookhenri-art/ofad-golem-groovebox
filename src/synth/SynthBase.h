@@ -21,6 +21,7 @@
 #include "SynthCore.h"
 #include "ModHub.h"
 #include "../engine/Module.h"
+#include "../instruments/Orbitorium.h"
 
 #include <initializer_list>
 
@@ -41,6 +42,7 @@ public:
         for (auto& d : declick) d.prepare (sampleRate);
         hub.bind (desc());
         hub.prepare (sampleRate);
+        orbiHost.bind (desc()); // 29 nov. 2026 : Orbitorium mélodique (synthés dont la description a ses réglages)
         reset();
     }
 
@@ -51,6 +53,16 @@ public:
         hub.reset();
         alloc.clear();
         stack.clear();
+        orbiHost.reset();
+    }
+
+    /** 29 nov. 2026 : position du morceau (Orbitorium), puis l'instrument (positionChanged). */
+    void setPosition (double ppq, bool playing) noexcept override { orbiHost.setPosition (ppq, playing); positionChanged (ppq, playing); }
+    /** Écran : celui de l'instrument (ownStatus) au début, celui de l'Orbitorium à partir de la valeur 64. */
+    int status (float* out, int max) const noexcept override
+    {
+        using H = grv::instruments::orbi::MelodicHost;
+        return orbiHost.status (out, max, ownStatus (out, orbiHost.present() ? std::min (max, H::statusAt) : max));
     }
 
     void noteOn (int note, float velocity) noexcept override
@@ -127,6 +139,9 @@ public:
         hubParams = p;
         // modulation commune : pitch bend sur l'accord, puis réglages modulés voix par voix
         const auto* common = hub.beginBlock (p, n, bpm);
+        // 29 nov. 2026 : l'Orbitorium joue ses notes au début du bloc (par noteOn / noteOff de l'instrument)
+        if (orbiHost.needed (common))
+            orbiHost.run (common, n, sr, bpm, [this] (int note, float vel) { noteOn (note, vel); }, [this] (int note) { noteOff (note); });
         blockStart (common, n); // v0.47 : calculs propres à tout l'instrument (sources de la matrice)
         const auto count = mono ? std::max (1, unison) : polyphony;
         for (int i = 0; i < N; ++i)
@@ -156,6 +171,10 @@ public:
 protected:
     /** Lit le mode de jeu dans les réglages (appelé à chaque bloc). */
     virtual void configure (const float* p) noexcept = 0;
+    /** 29 nov. 2026 : position du morceau pour l'instrument lui-même (séquenceurs, écrans) ; l'Orbitorium a la sienne. */
+    virtual void positionChanged (double /*ppq*/, bool /*playing*/) noexcept {}
+    /** 29 nov. 2026 : écran propre à l'instrument (64 valeurs au plus) ; l'Orbitorium suit à partir de 64. */
+    virtual int ownStatus (float* /*out*/, int /*max*/) const noexcept { return 0; }
     /** Réglages vus par les voix : par défaut ceux de la piste ; un instrument peut en remplacer
         quelques-uns pour ce bloc (vitesse des LFO calée sur le tempo), sans allocation. */
     virtual const float* adjust (const float* p) noexcept { return p; }
@@ -232,6 +251,7 @@ protected:
     const float* hubParams = nullptr; // réglages du dernier bloc (redéclenchement des LFO par voix)
     VoiceAllocator<N> alloc;
     NoteStack stack;
+    grv::instruments::orbi::MelodicHost orbiHost; // 29 nov. 2026 : Orbitorium mélodique (si la description a ses réglages)
     double sr = 48000.0, bpm = 120.0;
     std::array<float, grv::engine::instrumentSlots> scratch {};
     bool mono = false, legato = true, configured = false;

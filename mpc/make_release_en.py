@@ -18,13 +18,13 @@ import build_mpc as B  # noqa: E402
 REPO = "https://github.com/cookhenri-art/ofad-golem-groovebox"
 
 
-def readme(v, n_i, n_f, engine):
+def readme(v, n_i, n_f, engine, fx_from=None):
     return f"""OFAD GOLEM for MPC & Force {v} - English version
 ================================================
 
 {n_i} instruments and {n_f} effects from the OFAD GOLEM groovebox, as plugins for MPC and Force
 standalone (32-bit Force / MPC Live / X / One and 64-bit MPC Live II / One+ / Key / X SE).
-Free and open source (AGPL-3.0-or-later). Engine: OFAD GOLEM {engine}.
+Free and open source (AGPL-3.0-or-later). Engine: OFAD GOLEM {engine}.{(chr(10) + "This release brings new instruments; the effects are unchanged: they are in the " + fx_from + " release.") if fx_from else ""}
 
 ENGLISH VERSION
 - Everything on the machine is in English: plugin names, screens, function keys, control names,
@@ -66,6 +66,12 @@ PLAYING
   one sound per scale note from C1, the bottom-left 4x4 square plays sounds 1-16 (Oct-/Oct+ until the
   bottom-left pad plays sound 1).
 - Last control "Volume" (plugin output).
+- ORBI key (every synth and drum machine): the Orbitorium of GOLEM, without the animated diagram. It plays
+  while the machine plays. First screen: on / off, "ORBI preset" (the style presets of GOLEM: trance,
+  psytrance, techno, drum & bass, dubstep, hardcore, free party...), scale, tonic, progression, circle of
+  fifths. Next screen: "Orbit" chooses the orbit (Center, Orbit 1...), the other controls set that orbit
+  (note or sound, hits, cycle, start, grid, pattern, velocity...). Press ORBI again for the next screen.
+- Sustain pedal (CC 64) on every instrument.
 
 GOOD TO KNOW
 - Third-party plugins run inside the MPC software: a fault can freeze or restart the machine.
@@ -122,17 +128,19 @@ def main():
     ap.add_argument("--version", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--built", default=os.path.join(HERE, "out_en"))
+    ap.add_argument("--fx-from", help="29 nov. 2026 : effets inchangés, repris de cette version (pas de zip d'effets)")
     a = ap.parse_args()
     cfg = json.load(open(os.path.join(HERE, "modules.json"), encoding="utf-8"))
     mods = [B.english_module(m) for m in cfg["modules"]]
     inst = [m for m in mods if m["kind"] == "instrument"]
     fx = [m for m in mods if m["kind"] == "effect"]
-    text = readme(a.version, len(inst), len(fx), B.version_of_golem())
+    text = readme(a.version, len(inst), len(fx), B.version_of_golem(), a.fx_from)
     os.makedirs(a.out, exist_ok=True)
     zi = os.path.join(a.out, "OFAD-GOLEM-MPC-Instruments-%s-EN.zip" % a.version)
     zf = os.path.join(a.out, "OFAD-GOLEM-MPC-Effects-%s-EN.zip" % a.version)
     print("instruments", zip_plugins(inst, a.built, zi, text), os.path.getsize(zi))
-    print("effets", zip_plugins(fx, a.built, zf, text), os.path.getsize(zf))
+    if not a.fx_from:
+        print("effets", zip_plugins(fx, a.built, zf, text), os.path.getsize(zf))
     with open(os.path.join(a.out, "INSTALL-EN-english-version.txt"), "w", encoding="utf-8") as f:
         f.write(text)
 

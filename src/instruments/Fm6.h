@@ -413,6 +413,7 @@ namespace fm6
             hub.envs = 0; hub.lfos = 1; hub.firstLfo = 2; hub.slots = 8; hub.arp = true;
             addModHub (m, hub);
             addFactoryBank (m); // v0.45.2 : banque d'usine, au moins 10 sons par catégorie (FactoryBanks.h)
+            orbi::addMelodicAll (m); // 29 nov. 2026 : Orbitorium mélodique (réglages à la fin : projets plus anciens à l'arrêt)
             return m;
         }();
         return d;

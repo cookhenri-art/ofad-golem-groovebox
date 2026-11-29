@@ -1,0 +1,78 @@
+![OFAD GOLEM for MPC & Force 1.3.0](https://github.com/cookhenri-art/ofad-golem-groovebox/releases/download/mpc-1.3.0/OFAD-GOLEM-MPC-1.3.0-preview-EN.jpg)
+
+**37 instruments** from the OFAD GOLEM groovebox as plugins for **MPC and Force standalone** (32-bit Force / MPC Live / X / One and 64-bit MPC Live II / One+ / Key / X SE), in **French and English** versions. Free and open source (AGPL-3.0-or-later). The **58 effects** do not change: they are in the [1.2.0 release](https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.2.0). Engine: OFAD GOLEM 1.4.0.
+
+## What's new in 1.3.0
+
+### Two new instruments
+
+- **Mycelium** — the instrument invented for GOLEM: a spark (strike, breath, bow, showers, spores) travels through **three nested delay chambers** that sing the note, resonate or echo, and the sound **mutates on every pass** of the loop. Its screens are laid out by hand: the first key, **GESTES**, puts the **16 gestures on the 16 Q-Links** (Matter, Tension, Chaos, Liquid, Electric, Squelch, Zap, Swirl, Crystal, Rumble, Glitch…), then SOUND (sparks, envelopes, voices, tuning), CHAMBERS (the three chambers, freeze, FM, generations, memory), NETWORK (the living network echo, its auto-rhythm and its 16 steps), OUTPUT (distortion, two filters, phaser, reverb, bite and density), ORB, MOTION, MATRIX, ARP and ORBI. 88 factory sounds as programs, including the new gamelan bank. The gesture links, lanes 3-4, LFOs 5-8 and matrix slots 9-16 stay editable in GOLEM.
+- **Frost Fang** (*Croc Glacé*) — the psy wavetable synth with the ORB and the LFO sequencer; 44 factory sounds as programs.
+- Both are **heavy**: one instance at a time on a 32-bit Force.
+
+### The Orbitorium on every instrument
+
+Every synth and every drum machine gets an **ORBI** key: the Orbitorium of GOLEM — orbits turning around a centre, each at its own speed, playing notes of the scale or the sounds of the kit. It plays **while the machine plays**, in time with its tempo and loop. There is no animated diagram on the machine; the screens are:
+- **ORBI 1**: on / off, **ORBI preset** — the style presets of GOLEM (37 for synths: trance, psytrance, techno, drum & bass, dubstep, hardcore, free party; 58 for drum machines: also breakbeat, big beat, electro, build-ups and breaks), scale (33, including 18 world scales: slendro, pelog, kumoi, ragas…), tonic, octave, swing, progression, evolution, circle of fifths. Drum machines: the ensemble variation (fills, breaks, final roll) and the downbeat.
+- **ORBI 2**: **Orbit** chooses the orbit (Centre, Orbit 1…), and the other controls set that orbit: note or sound, hits, cycle, start, grid, motif, range, velocity, length, probability, accents, variation, phrase, follows chord, mute.
+- **ORBI 3** (when there is room): the rest of the orbit (free cycle, direction, solo, motif length, step, shift) and the **key order** (up to 5 keys played in turn).
+
+When the track arpeggio is on, the orbits play through it, as in GOLEM. A project saved with 1.2.0 opens with the Orbitorium off.
+
+### Also new
+
+- **Sustain pedal** (CC 64) on every instrument: note releases wait until the pedal goes up.
+- **Arpeggios**: the arpeggio no longer stops when the loop of the machine goes back to the start (2, 4 bars…); it carries on its pattern.
+- **Good Doctor 2**: no more click on retriggered notes; the arpeggio's steps 9-16 transpositions leave the screens to make room for the ORBI key (they stay editable in GOLEM).
+- Engine of GOLEM 1.4.0 (sounds and fixes).
+
+## Upgrading from 1.2.0
+
+1. Copy the new `OFAD - VST - …` instrument folders over the old ones (same names), then **restart the MPC / Force** (it keeps the old screens and Q-Links until it restarts).
+2. Keep the 1.2.0 effects: they have not changed.
+3. Projects open with the new versions; the Orbitorium is off in them.
+
+## Download
+
+| File | Contents |
+|---|---|
+| `OFAD-GOLEM-MPC-Instruments-1.3.0-EN.zip` | 37 instruments, English version |
+| `OFAD-GOLEM-MPC-Instruments-1.3.0.zip` | 37 instruments, French version |
+| `OFAD-GOLEM-MPC-Screenshots-1.3.0.zip` | One screenshot per instrument |
+| `OFAD-GOLEM-MPC-sources-1.3.0.tar.gz` | Source code |
+| `CATALOGUE-EN.md` · `INSTALL-EN.txt` · `LISEZ-MOI-FR.txt` | Catalogue and instructions |
+| `SHA256SUMS.txt` | Checksums |
+| Effects (unchanged) | [`OFAD-GOLEM-MPC-Effects-1.2.0(-EN).zip`](https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.2.0) |
+
+## Install
+
+1. Update the MPC or Force to firmware 3.10.1 or later.
+2. Menu > Preferences > Enhancements: enable the enhancements and **External Plugin Support**.
+3. At the root of the SD card, USB drive or internal drive, create a folder named exactly `VST2 Plugins`.
+4. Copy the `OFAD - VST - …` folders directly into it (no subfolder, do not rename them), then restart. The plugins are listed under OFAD.
+
+## Notes
+
+- Third-party plugins run inside the MPC software: save your project first. inMusic does not support third-party plugins.
+- On a 32-bit Force, use only 1 or 2 instances of the heavy plugins (see the catalogue); Mycelium and Frost Fang: one at a time.
+- Not available on MPC / Force: GOLEM's audio input track, MIDI track and FM Player; Frost Fang's custom WAV wavetables.
+- The French and English versions are separate plugins: install one or both.
+
+---
+
+## En français
+
+![OFAD GOLEM pour MPC et Force 1.3.0](https://github.com/cookhenri-art/ofad-golem-groovebox/releases/download/mpc-1.3.0/OFAD-GOLEM-MPC-1.3.0-apercu.jpg)
+
+**37 instruments** de la groovebox OFAD GOLEM en greffons pour MPC et Force, en version française et en version anglaise, gratuits et libres. Les **58 effets** ne changent pas : ils sont dans la [version 1.2.0](https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.2.0). Moteur : OFAD GOLEM 1.4.0.
+
+**Nouveautés de la 1.3.0**
+- **Mycélium** arrive : l'instrument inventé pour GOLEM (une étincelle traverse trois chambres de délais imbriquées, le son mute à chaque tour). Écrans rangés à la main : la première touche, **GESTES**, met les **16 gestes sur les 16 Q-Links** ; puis SON, CHAMBRES, RÉSEAU (le réseau vivant, son autorythme et ses 16 pas), SORTIE, ORB, MOUV, MATRICE, ARP et ORBI. 88 sons d'usine en programmes, dont la nouvelle banque gamelan. Les liens des gestes, les couloirs 3-4, les LFO 5 à 8 et les emplacements 9 à 16 de la matrice restent réglables dans GOLEM.
+- **Croc Glacé** arrive : le synthé psy à tables d'ondes, à l'ORB et au séquenceur de LFO ; 44 sons d'usine.
+- Ces deux instruments sont **lourds** : un seul à la fois sur une Force 32 bits.
+- **L'Orbitorium sur tous les instruments** : une touche **ORBI** sur tous les synthés et toutes les boîtes à rythmes. Les orbites jouent pendant la lecture de la machine, à son tempo et dans sa boucle (sans le schéma animé de GOLEM). ORBI 1 : marche, **ORBI préréglage** (les préréglages par style de GOLEM), gamme (33, dont 18 gammes du monde), tonique, progression, évolution, cycle des quintes ; batteries : variation d'ensemble et premier temps. ORBI 2 : **Orbite** choisit l'orbite, les autres réglages sont ceux de cette orbite (note ou son, coups, cycle, départ, grille, motif…). ORBI 3 (quand il y a la place) : la suite de l'orbite et l'**ordre des tonalités**.
+- **Pédale de maintien** (CC 64) sur tous les instruments.
+- **Arpèges** : l'arpège ne s'arrête plus quand la boucle de la machine revient au début ; il continue son motif.
+- **Good Doctor 2** : plus de claquement sur les notes rejouées ; les transpositions 9 à 16 de l'arpège quittent l'écran pour laisser la place à la touche ORBI (elles restent réglables dans GOLEM).
+
+**Mise à jour depuis la 1.2.0** : copier les nouveaux dossiers d'instruments `OFAD - VST - …` à la place des anciens (mêmes noms), puis **redémarrer la MPC / Force**. Garder les effets de la 1.2.0 (ils ne changent pas). Les projets s'ouvrent avec les nouvelles versions, l'Orbitorium y est à l'arrêt.

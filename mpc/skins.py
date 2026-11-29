@@ -150,8 +150,18 @@ def load_params(catalog_path, kind, key, params_json):
     # réglages propres au greffon MPC (fichiers, phrase, piste au clavier), après ceux de GOLEM
     extras = []
     names_of = {}
+    orbi_x = []
     for b in built[len(mod["params"]) + 1:]:
         b = dict(b, name=_extra_fr(b["name"]))
+        if b["name"].startswith(("ORBI ", "ORB ")) or b["name"] in ("Orbite", "Orbit"):
+            # 29 nov. 2026 (soir) : Orbitorium du greffon (GolemMpc.h addOrbiParams) : préréglage, orbite
+            # choisie, réglages miroirs (dans l'ordre des champs) ; rangés sur la touche ORBI
+            q = P(b["index"], "__orbi_%d" % b["index"], b["name"], None, None, b["choices"] if b["kind"] == "choice" else [])
+            q.extra_kind = "orbi"
+            q.orbi_role = "pre" if b["name"].startswith("ORBI ") else ("mirror" if b["name"].startswith("ORB ") else "sel")
+            orbi_x.append(q)
+            out[q.id] = q
+            continue
         q = P(b["index"], "__extra_%d" % b["index"], b["name"], None, None, b["choices"] if b["kind"] == "choice" and not b["name"].startswith(("Sample", "Firmware")) else [])
         q.extra_kind = "file" if b["name"].startswith(("Sample", "Firmware", "Dossier")) else ("choice" if q.choices else "int")
         if b["name"].startswith("Decouper "):
@@ -219,6 +229,7 @@ def load_params(catalog_path, kind, key, params_json):
         # plus de sélecteurs Dossier / Sample à molette (les réglages restent, pour les projets enregistrés)
         extras = [q for q in extras if not (q.extra_kind == "file" and _re.match(r"^(Dossier|Sample)\b", q.name))]
     out["__extras__"] = extras
+    out["__orbi_x__"] = orbi_x
     return out
 
 
@@ -841,6 +852,16 @@ def skin_kickforge(skin, P_):
         draw_flow_screen(skin, cpg, panels, "KICK FORGE", FORGE, "Charger un sample · la couche passe en « Mes samples »",
                          (12, FACE_HEAD + 8, 1268, 620), K.BG_BOT)
         assign_qlinks(cpg, flow_order(panels)[:16])
+
+    # 29 nov. 2026 (soir) : touche ORBI (Orbitorium : le kick rejoué par les orbites)
+    if ORBI_DATA[0]:
+        scrs = orbi_screens(ORBI_DATA[0], 2)
+        for si, scr in enumerate(scrs):
+            opg = skin.page("ORBI", 6, si)
+            fps = [fpanel_from_generic(pn, 56, None, K.PANEL) for pn in scr]
+            draw_flow_screen(skin, opg, fps, "KICK FORGE", FORGE, "ORBI · " + " · ".join(pn.title.split(" · ")[0] for pn in scr),
+                             (12, FACE_HEAD + 8, 1268, 620), K.BG_BOT, hint=len(scrs) > 1)
+            assign_qlinks(opg, flow_order(fps)[:16])
 
 
 # =============================================================================================
@@ -2026,7 +2047,7 @@ def fpanel_from_generic(pn, kref, theme, fill):
 TXT_COMPACT = [False]   # 27 nov. 2026 : écran trop chargé pour les grands textes → tailles resserrées (repli)
 # 27 nov. 2026 (Henrico) : textes doublés seulement sur les échantillonneurs et Kick Forge (sa demande du
 # 26 nov.) ; les autres greffons gardent les tailles de la 1.1.0, sauf les valeurs sous les boutons (même taille que sur les échantillonneurs).
-BIG_KEYS = ("keys", "sampler", "sp", "octa", "kickforge", "gooddoc2")
+BIG_KEYS = ("keys", "sampler", "sp", "octa", "kickforge", "gooddoc2", "myc")
 TXT_BIG = [True]
 
 
@@ -3059,8 +3080,9 @@ def auto_skin_flow(skin, P_, mod, face, title, accent, console=None):
             if m_ and q.extra_kind != "file":
                 mutes.setdefault(int(m_.group(2)), []).append(q)
         others = [q for q in extras if q.extra_kind != "file" and not any(q in v for v in mutes.values())]
+        orbi_n = 2 if ORBI_DATA[0] else 0   # 29 nov. 2026 (soir) : touche ORBI (deux écrans)
         pad_tabs, kit_common = kit_pages(mod, P_, used, accent, others,
-                                         reserved=reserved + (1 if mutes else 0), pad_extra=mutes or None)
+                                         reserved=reserved + (1 if mutes else 0) + orbi_n, pad_extra=mutes or None)
         if mutes:
             # écran GLOBAL : le volume du kit, les réglages communs et le volume du greffon (une seule fois)
             vinfo0 = (th or {}).get("fader")
@@ -3174,7 +3196,13 @@ def auto_skin_flow(skin, P_, mod, face, title, accent, console=None):
         tabs = group_like(order)
     else:
         fpanels += [f for _, f in sec_fp]
-        tabs = [list(t) for t in group_tabs(fpanels, max_tabs=12 - fn_start, max_screens=32 - main_entries)]
+        orbi_n = 0
+        if ORBI_DATA[0]:
+            # 29 nov. 2026 (soir) : touche ORBI : trois écrans s'il reste la place, deux au moins (les écrans du
+            # synthé gardent alors leurs réglages principaux)
+            natural = sum(len(t[1]) for t in group_tabs(_copy.deepcopy(fpanels), max_tabs=11 - fn_start, max_screens=99))
+            orbi_n = 3 if natural + 3 <= 32 - main_entries else 2
+        tabs = [list(t) for t in group_tabs(fpanels, max_tabs=12 - fn_start - (1 if orbi_n else 0), max_screens=32 - main_entries - orbi_n)]
         # onglet SORTIE seul (volume global...) : rangé dans un écran qui a de la place (JEU d'abord)
         for t in [t for t in tabs if t[0] == "SORTIE"]:
             n = sum(len(pn.items) for scr in t[1] for pn in scr)
@@ -3194,13 +3222,24 @@ def auto_skin_flow(skin, P_, mod, face, title, accent, console=None):
                 if x:
                     x[0][1].append(t[1][0])
                     tabs.remove(t)
+    # 29 nov. 2026 (soir) : touche ORBI (Orbitorium) en dernier
+    if ORBI_DATA[0]:
+        used_scr = sum(len(t[1]) for t in tabs) + main_entries
+        n_or = min(3, 32 - used_scr)
+        if kit:
+            n_or = min(n_or, 2)
+        if n_or >= 1:
+            scrs = orbi_screens(ORBI_DATA[0], n_or)
+            tabs.append(["ORBI", [[fpanel_from_generic(pn, kref, th, pfill) for pn in scr] for scr in scrs]])
+        else:
+            print("  ORBI : pas de place (%d écrans)" % used_scr)
     # volume : rangé en petit dans le dernier panneau d'un écran qui a de la place (pas d'onglet SORTIE)
     vinfo = (th or {}).get("fader")
     vol = (FItem("fader", P_["__volume__"], "Volume", vinfo["w"] / 2 * 110 / (vinfo["h"] / 2), 110, vinfo) if vinfo
            else FItem("gfader", P_["__volume__"], "Volume", 26, 110))
     placed = bool(kit and kit_tab)   # batteries avec Muet / Solo : le volume est déjà sur l'écran GLOBAL
     placed = placed or any(it.p is P_.get("__volume__") for _, scrs in tabs for scr in scrs for pn in scr for it in pn.items)
-    order_tabs = [] if placed else ([t for t in tabs if t[0] not in ("SAMPLES", "JEU")][:1] if kit else list(reversed(tabs)))
+    order_tabs = [] if placed else ([t for t in tabs if t[0] not in ("SAMPLES", "JEU", "ORBI")][:1] if kit else [t for t in reversed(tabs) if t[0] != "ORBI"])
     for t in order_tabs:
         for scr in (t[1] if kit else list(reversed(t[1]))):
             if kit or sum(len(pn.items) for pn in scr) < 16:
@@ -3322,6 +3361,8 @@ def hand_tabs(plan, P_, kref, th, pfill, accent):
                         ctls.append(Ctl(p, "menu", label))
                     else:
                         ctls.append(make_ctl(p, form if form in ("big", "fader", "toggle") else "", label))
+                if not any(c is not None for c in ctls) and not vol:
+                    continue   # panneau vide (réglages absents de ce greffon)
                 fp = fpanel_from_generic(Panel(title, TONES[tone % len(TONES)], [c for c in ctls if c is not None]), kref, th, pfill)
                 for i in vol:   # le volume du greffon, en tirette, à sa place dans le panneau
                     vinfo = (th or {}).get("fader")
@@ -3330,8 +3371,10 @@ def hand_tabs(plan, P_, kref, th, pfill, accent):
                     fp.items.insert(i, it)
                 fp.force_rows = rows
                 pns.append(fp)
-            out.append(pns)
-        tabs.append([name, out])
+            if pns:
+                out.append(pns)
+        if out:
+            tabs.append([name, out])
     return tabs
 
 
@@ -3619,6 +3662,96 @@ def fill_hand_qlinks(skin):
 # Kick Killer garde sa séquence de 8 pas : elle fait partie du son (avance d'un pas à chaque note).
 SEQ_KEEP = {"dfam"}
 
+# 29 nov. 2026 (soir) : Orbitorium sur la MPC / Force (sans le schéma animé de GOLEM). Ses réglages sortent des
+# écrans automatiques (sinon 200 à 270 réglages iraient sur la touche PLUS, ou sur chaque son des batteries) et
+# vont sur la touche ORBI : réglages communs, puis l'orbite choisie (« Orbite » + réglages miroirs, GolemMpc.h).
+ORBI_RE = _re.compile(r"^(om(\d|on$|swing$|scale|root$|oct$|range$|prog$|chord$|evol|seed$|key|kp\d$)|ob\d|orbi)")
+ORBI_MEL_FIELDS = ["note", "len", "hits", "rot", "free", "vel", "prob", "dir", "mute", "solo", "lock", "gate",
+                   "grid", "acc", "var", "phrase", "motif", "amb", "mlen", "follow", "step", "shift"]
+ORBI_DRUM_FIELDS = ["pad", "len", "hits", "rot", "free", "vel", "prob", "dir", "mute", "solo", "lock",
+                    "grid", "acc", "var", "phrase", "rmotif"]
+ORBI_LABELS = {"omon": "Marche", "omscale": "Gamme", "omroot": "Tonique", "omoct": "Octave", "omscaleonly": "Gamme seule",
+               "omswing": "Swing", "omprog": "Progression", "omchord": "Accord", "omevol": "Évolution", "omevolper": "Tous les",
+               "omkeymove": "Quintes", "omkeyper": "Changement", "omseed": "Graine",
+               "orbion": "Marche", "orbiswing": "Swing", "orbigrav": "Gravité", "orbiseed": "Graine",
+               "orbiensvar": "Variation d'ensemble", "orbiensphr": "Phrase", "orbiensscope": "Avec le centre",
+               "orbiensroll": "Son du roulement", "orbiensfirst": "Premier temps", "orbiensfpad": "Son du 1er temps",
+               "note": "Note", "len": "Cycle", "hits": "Coups", "rot": "Départ", "free": "Cycle libre", "vel": "Vélocité",
+               "prob": "Probabilité", "dir": "Sens", "mute": "Muette", "solo": "Solo", "gate": "Durée", "grid": "Grille",
+               "acc": "Accents", "var": "Variation", "phrase": "Phrase", "motif": "Motif", "amb": "Ambitus",
+               "mlen": "Long. motif", "follow": "Suit l'accord", "step": "Pas du motif", "shift": "Décalage",
+               "pad": "Son", "rmotif": "Motif"}
+for _k in range(1, 6):
+    ORBI_LABELS["omkp%d" % _k] = "Tonalité %d" % _k
+
+
+ORBI_DATA = [None]
+
+
+def split_orbi(params, mod):
+    """Réglages de l'Orbitorium retirés des écrans automatiques → (réglages restants, données de la touche ORBI)."""
+    ids = [p["id"] for p in mod["params"]]
+    mel, drum = "omon" in ids, "orbion" in ids
+    keep = {k: v for k, v in params.items() if not (isinstance(k, str) and ORBI_RE.match(k))}
+    orbi_x = params.get("__orbi_x__") or []
+    if not (mel or drum) or not orbi_x:
+        return keep, None
+    fields = ORBI_MEL_FIELDS if mel else ORBI_DRUM_FIELDS
+    px = "om" if mel else "ob"
+    mirrors = [q for q in orbi_x if q.orbi_role == "mirror"]
+    present = [f for f in fields if (px + "1" + f) in params]
+    mir = {}
+    for f, q in zip(present, mirrors):
+        c = params[px + "1" + f]
+        q.lo, q.hi, q.bipolar = c.lo, c.hi, c.bipolar
+        if c.choices and not q.choices:
+            q.choices, q.raw_choices = list(c.choices), list(c.raw_choices)
+        mir[f] = q
+    pre = next((q for q in orbi_x if q.orbi_role == "pre"), None)
+    sel = next((q for q in orbi_x if q.orbi_role == "sel"), None)
+    return keep, {"mel": mel, "g": params, "mir": mir, "pre": pre, "sel": sel}
+
+
+def orbi_screens(od, n):
+    """Écrans de la touche ORBI (n : 3 complets, 2 sans la suite, 1 resserré) → [[Panel]]."""
+    if not od:
+        return []
+    g, mir, mel = od["g"], od["mir"], od["mel"]
+    def C(key, kind=""):
+        if key == "pre":
+            q, lab = od["pre"], "Préréglage"
+        elif key == "sel":
+            q, lab = od["sel"], "Orbite"
+        elif key in mir:
+            q, lab = mir[key], ORBI_LABELS.get(key, key)
+        else:
+            q, lab = g.get(key), ORBI_LABELS.get(key, key)
+        return make_ctl(q, kind, lab) if q is not None else None
+    def pan(title, tone, keys, kinds=None):
+        cs = [C(k, (kinds or {}).get(k, "")) for k in keys]
+        return Panel(title, tone, [c for c in cs if c is not None])
+    if mel:
+        glob = ["omon", "pre", "omscale", "omroot", "omoct", "omscaleonly", "omswing", "omprog", "omchord", "omevol", "omevolper",
+                "omkeymove", "omkeyper", "omseed"]
+        orb = ["sel", "note", "hits", "len", "rot", "grid", "motif", "amb", "vel", "gate", "prob", "acc", "var", "phrase", "follow", "mute"]
+        more = ["sel", "free", "dir", "solo", "mlen", "step", "shift"]
+        compact = ["omon", "pre", "omscale", "omroot", "omprog", "omchord", "omswing", "sel", "note", "hits", "len", "rot", "grid", "motif", "vel", "gate"]
+        if n <= 1:
+            return [[pan("Orbitorium · l'orbite choisie", TONES[0], compact, {"note": "big", "hits": "big"})]]
+        out = [[pan("Orbitorium · joue pendant la lecture de la machine", TONES[0], glob[:7]), pan("Harmonie et évolution", TONES[1], glob[7:])],
+               [pan("L'orbite choisie · ses réglages", TONES[2], orb, {"note": "big", "hits": "big"})]]
+        if n >= 3:
+            out.append([pan("L'orbite choisie · suite", TONES[2], more), pan("Ordre des tonalités", TONES[3], ["omkp%d" % k for k in range(1, 6)])])
+        return out
+    glob = ["orbion", "pre", "orbiswing", "orbigrav", "orbiseed"]
+    ens = ["orbiensvar", "orbiensphr", "orbiensscope", "orbiensroll", "orbiensfirst", "orbiensfpad"]
+    orb = ["sel", "pad", "hits", "len", "rot", "grid", "rmotif", "vel", "prob", "acc", "var", "phrase", "mute", "solo", "dir", "free"]
+    compact = ["orbion", "pre", "orbiswing", "sel", "pad", "hits", "len", "rot", "grid", "rmotif", "vel", "prob", "acc", "var", "phrase", "mute"]
+    if n <= 1:
+        return [[pan("Orbitorium · l'orbite choisie", TONES[0], compact, {"hits": "big"})]]
+    return [[pan("Orbitorium · joue pendant la lecture de la machine", TONES[0], glob), pan("Tout le kit", TONES[1], ens)],
+            [pan("L'orbite choisie · ses réglages", TONES[2], orb, {"hits": "big"})]]
+
 
 def drop_internal_seq(params, mod):
     if mod["type"] in SEQ_KEEP:
@@ -3627,6 +3760,8 @@ def drop_internal_seq(params, mod):
     drop = set()
     for sec in mod.get("sections", []):
         nm = fold(sec.get("name", "")).lower()
+        if nm.startswith("autorythme"):
+            continue   # 29 nov. 2026 : Mycélium, les 16 pas de la porte du réseau (pas un séquenceur de notes)
         if _re.search(r"pas \d+", nm) or nm.startswith("sequence"):
             drop.update(pids[i] for i in sec["params"] if 0 <= i < len(pids))
     for p in mod["params"]:
@@ -3647,6 +3782,12 @@ def build(sdk, key, kind, params_json, catalog, out_dir, envelope=True, title=No
     _mods = [m for m in _cat["instruments"] + _cat["effects"] if m["type"] == key]
     if _mods:
         params = drop_internal_seq(params, _mods[0])
+    orbi = None
+    if _mods and kind == "instrument":
+        params, orbi = split_orbi(params, _mods[0])
+    elif _mods:
+        params, _ = split_orbi(params, _mods[0])   # vocodeurs en effet : pas d'Orbitorium à l'écran
+    ORBI_DATA[0] = orbi
     if key in SKINS and not (kind == "instrument" and mock_screens(key)):
         fn, accent = SKINS[key]
         skin = Skin(out_dir, accent)

@@ -303,6 +303,7 @@ namespace voc
                 // v0.33 : boucle de la prise de son (ajouté à la fin : positions des réglages inchangées)
                 m.params.push_back (keep (C ("ploop", "Boucle de la prise", { "Longueur de la phrase", "1 mesure", "2 mesures", "4 mesures" }, 0)));
                 addFactoryBank (m);
+                orbi::addMelodicAll (m); // 29 nov. 2026 : Orbitorium mélodique (réglages à la fin : projets plus anciens à l'arrêt)
             }
             return d;
         }();
@@ -476,7 +477,7 @@ public:
 
     // --- v0.33 : phrase tapée, prise de son -------------------------------------------------------
     void setSpeech (const SpeechScript* sc) noexcept override { demo.setScript (sc); }
-    void setPosition (double ppq, bool playing) noexcept override { blockPpq = ppq; transportOn = playing; }
+    void positionChanged (double ppq, bool playing) noexcept override { blockPpq = ppq; transportOn = playing; } // 29 nov. 2026 : par SynthBase (Orbitorium)
     void transportStarted() noexcept override { SynthBase::transportStarted(); playPos = 0.0; demo.restartScript(); }
     void setSample (int index, const SampleBuffer* smp) noexcept override
     {
@@ -537,7 +538,7 @@ public:
     // la voix interne, le gel et les traînes sonnent sans note : l'instrument reste actif
     bool isActive() const noexcept override { return true; }
 
-    int status (float* out, int max) const noexcept override
+    int ownStatus (float* out, int max) const noexcept override // 29 nov. 2026 : l'Orbitorium suit à partir de 64
     {
         // [bandes, part non voisée, niveau de chaque bande, puis (v0.33) état de la prise, secondes
         //  enregistrées, avancement de la lecture, phrase présente, mot prononcé de la phrase tapée,

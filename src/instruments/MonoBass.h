@@ -183,6 +183,7 @@ namespace mono
             hub.envs = 0; hub.lfos = 0; hub.slots = 0; hub.arp = true;
             addModHub (m, hub);
             addFactoryBank (m); // banque d'usine : 50 sons par catégories (FactoryBanks.h)
+            orbi::addMelodicAll (m); // 29 nov. 2026 : Orbitorium mélodique (réglages à la fin : projets plus anciens à l'arrêt)
             return m;
         }();
         return d;

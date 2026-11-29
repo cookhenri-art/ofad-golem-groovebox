@@ -169,15 +169,155 @@ GOODDOC2 = [
          ("Voix et sortie", 2, [("vmode", "Jeu"), ("level", "Volume"), ("voices", "Voix"), ("glide", "Glisse"),
                                 ("tune", "Accord"), ("spread", "Largeur"), ("velamp", "Vél. ampli"),
                                 ("pb_range", "Pitch bend")], 2)],
+        # 29 nov. 2026 (soir) : la place d'un écran pour la touche ORBI (Orbitorium) : l'arpège et ses 8 premières
+        # transpositions sur le même écran ; les transpositions 9 à 16 restent réglables dans GOLEM
         [("Arpège", 6, [("arp_on", "Marche", "toggle"), ("arp_mode", "Mode"), ("arp_rate", "Division"),
                         ("arp_oct", "Octaves"), ("arp_gate", "Durée", "big"), ("arp_swing", "Swing", "big"),
-                        ("arp_steps", "Pas"), ("arp_hold", "Maintien", ["Non", "Oui"])], 2)],
-        [("Transposition 1-8", 1, [("arp_t%d" % i, "Transp. %d" % i) for i in range(1, 9)], 1),
-         ("Transposition 9-16", 2, [("arp_t%d" % i, "Transp. %d" % i) for i in range(9, 17)], 1)],
+                        ("arp_steps", "Pas"), ("arp_hold", "Maintien", ["Non", "Oui"])], 2),
+         ("Transposition 1-8", 1, [("arp_t%d" % i, "Transp. %d" % i) for i in range(1, 9)], 1)],
     ]),
 ]
 
-HAND_TABS = {"gooddoc2": GOODDOC2}
+# ---------------------------------------------------------------------------------------------------------------
+# 29 nov. 2026 (soir) : Mycélium (comme voulu au départ : les 16 gestes sur les 16 Q-Links, premier écran).
+# Les liens des gestes (256 réglages), les couloirs 3-4, les LFO 5 à 8 et les emplacements 9 à 16 de la matrice
+# restent réglables dans GOLEM (place sur l'écran de la machine : 32 écrans au plus, ORBI compris).
+
+def _chamber(n, tone):
+    c = "c%d" % n
+    return [("Chambre %d" % n, tone, [(c + "mode", "Temps sur"), (c + "time", "Temps", "big"), (c + "pitch", "Hauteur"),
+                                      (c + "fine", "Fin"), (c + "div", "Division"), (c + "fb", "Réinjection", "big"),
+                                      (c + "level", "Niveau"), (c + "offset", "Décalage G / D")], 2),
+            ("Dans la boucle", tone, [(c + "verb", "Réverb"), (c + "shift", "Transposition"), (c + "sat", "Saturation"),
+                                      (c + "phaser", "Phaser"), (c + "phrate", "Vitesse phaser"), (c + "ftype", "Filtre"),
+                                      (c + "cut", "Coupure"), (c + "res", "Résonance")], 2)]
+
+
+def _lane(n, tone):
+    c = "co%d" % n
+    return [("Couloir %d" % n, tone, [(c + "on", "Marche", "toggle"), (c + "len", "Longueur"), (c + "div", "Division"),
+                                      (c + "dir", "Sens"), (c + "mode", "Mode"), (c + "swing", "Swing"),
+                                      (c + "dst", "Destination", "menu"), (c + "amt", "Quantité", "big")], 2),
+            ("Source et sortie", tone, [(c + "src", "Source"), (c + "motif", "Motif", "menu"), (c + "smooth", "Lissage"),
+                                        (c + "quant", "Quantification"), (c + "curve", "Courbe"), (c + "fold", "Repli"),
+                                        (c + "jit", "Hasard par pas")], 2)]
+
+
+def _mlfo(a, tone):
+    out = []
+    for n in (a, a + 1):
+        l = "lf%d" % n
+        out.append(("LFO %d" % n, tone, [(l + "shape", "Forme"), (l + "sync", "Synchro", "knob"), (l + "rate", "Vitesse", "big"),
+                                         (l + "amt", "Quantité"), (l + "steps", "Marches"), (l + "retrig", "À la note", ["Non", "Oui"]),
+                                         (l + "phase", "Phase")], 1))
+    return out
+
+
+def _route(a, b, tone):
+    ctl = []
+    for i in range(a, b + 1):
+        ctl += [("r%dsrc" % i, "Source %d" % i), ("r%ddst" % i, "Cible %d" % i, "menu"), ("r%damt" % i, "Quantité %d" % i)]
+    return ("Routes %d-%d" % (a, b), tone, ctl, b - a + 1)
+
+
+MYCELIUM = [
+    ("GESTES", [
+        [("Gestes 1 à 8", 0, [("g%d" % i, nm, "big") for i, nm in enumerate(
+            ["Matière", "Tension", "Distance", "Chaos", "Respiration", "Étirement", "Liquide", "Électrique"], 1)], 1),
+         ("Gestes 9 à 16", 1, [("g%d" % i, nm, "big") for i, nm in enumerate(
+             ["Organique", "Squelch", "Zap", "Tourbillon", "Cristal", "Grondement", "Glitch", "Cloche"], 9)], 1)],
+    ]),
+    ("SON", [
+        [("Étincelles", 2, [("spa", "Étincelle A"), ("spb", "Étincelle B"), ("spmix", "Dosage A → B", "big"), ("spcolor", "Couleur"),
+                            ("spforce", "Force"), ("splen", "Durée"), ("sphard", "Dureté")], 2),
+         ("Pluies, archet et source", 3, [("spdensity", "Densité"), ("spsync", "Rafale", "knob"), ("sppulses", "Coups"),
+                                          ("sprafmode", "Motif"), ("spnoise", "Bruit"), ("spsrc", "Source"), ("spbow", "Archet"),
+                                          ("smpgain", "Gain éch.")], 2)],
+        [("Étincelle", 2, [("sa", "Attaque", "fader"), ("sd", "Déclin", "fader"), ("ss", "Maintien", "fader"), ("sr", "Relâchement", "fader")], 1),
+         ("Env. filtre", 4, [("ofenva", "Attaque"), ("ofenvd", "Déclin"), ("fes", "Maintien"), ("fer", "Relâchement"), ("feamt", "→ chambre 1")], 1),
+         ("Env. hauteur", 5, [("pea", "Attaque"), ("ped", "Déclin"), ("pes", "Maintien"), ("per", "Relâchement"), ("peamt", "Quantité")], 1),
+         ("Vie", 6, [("vie", "Vie de la note")], 1)],
+        [("Voix et sortie", 0, [("vmode", "Jeu"), ("voices", "Voix"), ("univoices", "Unisson"), ("unidetune", "Désaccord"),
+                                ("glide", "Glissé"), ("tune", "Accord"), ("spread", "Largeur"), ("level", "Volume"), ("__volume__",)], 2),
+         ("Jeu", 1, [("velamp", "Vél. ampli"), ("tail", "Queue", "big"), ("intric", "Intrication")], 1),
+         ("Accordage", 7, [("tunsys", "Accordage", "menu"), ("tunroot", "Tonique"), ("tunref", "Diapason")], 1)],
+    ]),
+    ("CHAMBRES", [
+        _chamber(1, 1), _chamber(2, 2), _chamber(3, 7),
+        [("Étirer et geler", 3, [("c1stretch", "Étirer 1"), ("c1freeze", "Geler 1", ["Non", "Oui"]), ("c2stretch", "Étirer 2"),
+                                 ("c2freeze", "Geler 2", ["Non", "Oui"]), ("c3stretch", "Étirer 3"), ("c3freeze", "Geler 3", ["Non", "Oui"])], 3),
+         ("FM entre chambres", 4, [("fm12", "FM 1 → 2"), ("fm23", "FM 2 → 3"), ("fm31", "FM 3 → 1"), ("fmsoft", "Douceur"),
+                                   ("fmbreath", "Respire"), ("fmgen", "Par générations"), ("fmmode", "Mode"),
+                                   ("fmr12", "Rapport 1 → 2"), ("fmr23", "Rapport 2 → 3"), ("fmr31", "Rapport 3 → 1")], 2)],
+        [("Générations · le son mute à chaque tour", 5, [("genon", "Marche", "toggle"), ("genlaw", "Loi", "menu"), ("genmut", "Mutation", "menu"),
+                                                         ("genamt", "Ampleur", "big"), ("gench", "Boucle comptée"), ("genlen", "Cycle"),
+                                                         ("genchaos", "Vivacité")], 2),
+         ("Mémoire", 6, [("memamt", "Mémoire", "big"), ("memtrace", "Trace", "menu"), ("memhold", "Récolte", ["Non", "Oui"]),
+                         ("memclear", "Vider", ["Non", "Oui"]), ("memlen", "Fenêtre")], 2)],
+    ]),
+    ("RESEAU", [
+        [("Réseau vivant", 1, [("neton", "Marche", "toggle"), ("netsend", "Envoi", "big"), ("netfb", "Vie", "big"), ("netcross", "Croisement"),
+                               ("netcolor", "Couleur"), ("netdrive", "Morsure"), ("netlevel", "Niveau"), ("netback", "Retour aux cordes")], 2),
+         ("Temps et vie", 2, [("netsync", "Temps sur"), ("nettime", "Temps"), ("netdiv", "Division", "knob"), ("netratio", "Temps droite", "menu"),
+                              ("netshift", "Transpo"), ("netwob", "Flottement"), ("netbreath", "Respiration"), ("netglitch", "Glitch")], 2)],
+        [("Autorythme", 3, [("ngmode", "Autorythme", "menu"), ("ngdiv", "Pas", "knob"), ("nghits", "Coups"), ("ngsteps", "Longueur"),
+                            ("ngrot", "Décalage"), ("ngprob", "Probabilité"), ("ngdepth", "Profondeur"), ("ngtarget", "Coupe", "menu")], 2),
+         ("Hasard, gel, bégaiement", 4, [("ngcycle", "Le hasard revient", "menu"), ("netseed", "Graine"), ("ngglide", "Fondu"),
+                                         ("ngfreeze", "Gel par à-coups"), ("ngstut", "Bégaiement"), ("ngstdiv", "Morceau", "menu")], 2)],
+        [("Les 16 pas de l'autorythme", 5, [("ngs%d" % i, str(i), "toggle") for i in range(1, 17)], 2)],
+    ]),
+    ("SORTIE", [
+        [("Distorsion", 3, [("odtype", "Type", "menu"), ("odplace", "Place"), ("oddrive", "Drive", "big"), ("odmix", "Mélange")], 1),
+         ("Double filtre", 2, [("ofroute", "Branchement", "menu"), ("ofbal", "Balance A ↔ B")], 1),
+         ("Filtre A", 1, [("fatype", "Type", "menu"), ("facut", "Coupure", "big"), ("fares", "Résonance", "big"), ("fadrive", "Drive"),
+                          ("faenv", "Enveloppe"), ("fakey", "Clavier"), ("fafollow", "Suiveur")], 2)],
+        [("Filtre B", 7, [("fbtype", "Type", "menu"), ("fbcut", "Coupure", "big"), ("fbres", "Résonance", "big"), ("fbdrive", "Drive"),
+                          ("fbenv", "Enveloppe"), ("fbkey", "Clavier"), ("fbfollow", "Suiveur")], 2),
+         ("Phaser et stéréo", 4, [("phmix", "Mélange"), ("phrate", "Vitesse"), ("phdepth", "Profondeur"), ("phfb", "Rétroaction"),
+                                  ("phfreq", "Fréquence"), ("stwidth", "Largeur")], 2)],
+        [("Réverbération", 5, [("rvmix", "Mélange", "big"), ("rvsize", "Espace"), ("rvdecay", "Durée"), ("rvpre", "Pré-délai", "knob"),
+                               ("rvbright", "Brillance"), ("rvlow", "Coupe-bas"), ("rvhigh", "Coupe-haut"), ("rvduck", "Effacement")], 2),
+         ("Mordant et densité", 6, [("punch", "Mordant", "big"), ("dense", "Densité", "big"), ("selfosc", "Vie des boucles"),
+                                    ("rvwidth", "Largeur réverb"), ("rvfreeze", "Gel réverb", ["Non", "Oui"])], 1)],
+    ]),
+    ("ORB", [
+        [("ORB · un geste dans chaque coin", 0, [("morphon", "Marche", "toggle"), ("morphamt", "Profondeur", "big"), ("morphx", "Point X"),
+                                                 ("morphy", "Point Y"), ("ka", "Coin A", "menu"), ("kb", "Coin B", "menu"),
+                                                 ("kc", "Coin C", "menu"), ("kd", "Coin D", "menu")], 2),
+         ("Orbite", 1, [("orbon", "Marche", "toggle"), ("o1shape", "Forme", "menu"), ("o1dir", "Sens"), ("o1sync", "Synchro", "knob"),
+                        ("o1rate", "Vitesse"), ("o1size", "Taille"), ("o1rot", "Rotation"), ("o1chaos", "Chaos")], 2)],
+        [("Sous-orbite (sens opposé)", 2, [("o2shape", "Forme", "menu"), ("o2size", "Taille"), ("o2ratio", "Vitesse"), ("o2dir", "Sens"),
+                                           ("o2phase", "Phase")], 1),
+         ("Orbe 3", 3, [("o3shape", "Forme", "menu"), ("o3size", "Taille"), ("o3ratio", "Vitesse"), ("o3dir", "Sens"), ("o3phase", "Phase")], 1),
+         ("Physique", 4, [("orbphys", "Physique"), ("orbspring", "Élasticité"), ("orbdamp", "Amortissement"), ("orbbounce", "Rebond"),
+                          ("orbretrig", "Départ")], 1)],
+        [_route(1, 2, 5), _route(3, 4, 6)],
+    ]),
+    ("MOUV", [
+        _lane(1, 1), _lane(2, 2),
+        _mlfo(1, 3), _mlfo(3, 4),
+    ]),
+    ("MATRICE", [
+        [_matrix(1, 2, 0), _matrix(3, 4, 1)],
+        [_matrix(5, 6, 2), _matrix(7, 8, 3)],
+    ]),
+    ("ARP", [
+        [("Arpège", 6, [("arp_on", "Marche", "toggle"), ("arp_mode", "Mode"), ("arp_rate", "Division"), ("arp_oct", "Octaves"),
+                        ("arp_gate", "Durée", "big"), ("arp_swing", "Swing", "big"), ("arp_steps", "Pas"), ("arp_hold", "Maintien", ["Non", "Oui"]),
+                        ("pb_range", "Pitch bend")], 2),
+         ("Macros", 0, [("macro%d" % i, str(i)) for i in range(1, 5)], 1)],
+        [("Env. libre 1", 1, [("me1_dly", "Retard"), ("me1_att", "Attaque"), ("me1_hld", "Tenue"), ("me1_dec", "Déclin"),
+                              ("me1_sus", "Niveau"), ("me1_rel", "Relâchement"), ("me1_loop", "Boucle", ["Non", "Oui"]),
+                              ("me1_sync", "Tempo", ["Libre", "Tempo"])], 1),
+         ("Env. libre 2", 2, [("me2_dly", "Retard"), ("me2_att", "Attaque"), ("me2_hld", "Tenue"), ("me2_dec", "Déclin"),
+                              ("me2_sus", "Niveau"), ("me2_rel", "Relâchement"), ("me2_loop", "Boucle", ["Non", "Oui"]),
+                              ("me2_sync", "Tempo", ["Libre", "Tempo"])], 1)],
+        [_steplfo(1, 3), _steplfo(2, 4)],
+    ]),
+]
+
+
+HAND_TABS = {"gooddoc2": GOODDOC2, "myc": MYCELIUM}
 
 
 def check(plan):

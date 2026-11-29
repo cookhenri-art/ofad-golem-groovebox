@@ -107,6 +107,7 @@ namespace polyj
             hub.envs = 0; hub.lfos = 0; hub.slots = 0; hub.arp = true;
             addModHub (m, hub);
             addFactoryBank (m); // banque d'usine : 50 sons par catégories (FactoryBanks.h)
+            orbi::addMelodicAll (m); // 29 nov. 2026 : Orbitorium mélodique (réglages à la fin : projets plus anciens à l'arrêt)
             return m;
         }();
         return d;
@@ -207,9 +208,10 @@ public:
     {
         sr = s; for (auto& v : voices) v.prepare (s); chorus.prepare (s);
         arpMode = polyj::desc().indexOf ("arp_mode"); arpOn = polyj::desc().indexOf ("arp_on"); arpHold = polyj::desc().indexOf ("arp_hold"); pbRange = polyj::desc().indexOf ("pb_range");
+        orbiHost.bind (polyj::desc()); // 29 nov. 2026 : Orbitorium mélodique
         reset();
     }
-    void reset() noexcept override { for (auto& v : voices) v.reset(); alloc.clear(); chorus.reset(); lfoFade = 0.0; held.fill (false); latched.fill (false); physical = 0; }
+    void reset() noexcept override { for (auto& v : voices) v.reset(); alloc.clear(); chorus.reset(); lfoFade = 0.0; held.fill (false); latched.fill (false); physical = 0; orbiHost.reset(); }
 
     void noteOn (int note, float velocity) noexcept override
     {
@@ -237,7 +239,21 @@ public:
     void setTempo (double b) noexcept override { bpm = b; }
     void setExpression (float b, float w, float) noexcept override { bendT = b; wheelT = w; }
 
+    /** 29 nov. 2026 : Orbitorium mélodique — ses notes sont jouées par blocs de 64 échantillons au plus, avant le son. */
     void render (float* L, float* R, int n, const float* p) noexcept override
+    {
+        if (! orbiHost.needed (p)) { renderBlock (L, R, n, p); return; }
+        for (int o = 0; o < n; o += 64)
+        {
+            const int k = std::min (64, n - o);
+            orbiHost.run (p, k, sr, bpm, [this] (int nt, float v) { noteOn (nt, v); }, [this] (int nt) { noteOff (nt); });
+            renderBlock (L + o, R + o, k, p);
+        }
+    }
+    void setPosition (double ppq, bool playing) noexcept override { orbiHost.setPosition (ppq, playing); }
+    int status (float* out, int max) const noexcept override { return orbiHost.status (out, max); }
+
+    void renderBlock (float* L, float* R, int n, const float* p) noexcept
     {
         // maintien de l'instrument seulement quand l'arpège est arrêté (sinon c'est l'arpège qui maintient)
         const bool h = arpHold >= 0 && arpMode >= 0 && p[arpHold] > 0.5f && (p[arpMode] < 0.5f || (arpOn >= 0 && p[arpOn] < 0.5f));
@@ -306,6 +322,7 @@ private:
     BbdChorus chorus;
     std::array<bool, 128> held {}, latched {};
     double sr = 48000.0, lfoFade = 0.0, bpm = 120.0, bend = 0.0, wheel = 0.0, bendT = 0.0, wheelT = 0.0;
+    orbi::MelodicHost orbiHost; // 29 nov. 2026 : Orbitorium mélodique
     int voiceCount = maxVoices, arpMode = -1, arpOn = -1, arpHold = -1, pbRange = -1, physical = 0;
     bool hold = false;
 };

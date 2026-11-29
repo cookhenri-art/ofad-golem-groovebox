@@ -141,6 +141,7 @@ namespace hybrid
             addModHub (m, hub);
             resolveHubPresetDests (m);
             addFactoryBank (m); // banque d'usine : 50 sons par catégories (FactoryBanks.h)
+            orbi::addMelodicAll (m); // 29 nov. 2026 : Orbitorium mélodique (réglages à la fin : projets plus anciens à l'arrêt)
             return m;
         }();
         return d;

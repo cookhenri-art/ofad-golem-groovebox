@@ -1,0 +1,1272 @@
+/*
+    Groovebox — OFAD — AGPL-3.0-or-later
+
+    Orbitorium (28 nov. 2026, idée d'Henrico) : une autre façon d'écrire un rythme, sans poser de notes. Chaque son
+    de la batterie tourne sur son orbite ; le centre (la grosse caisse par défaut) bat sur son propre cycle ; chaque
+    orbite a sa longueur de cycle (de 1/4 de temps à 16 mesures, ou libre en secondes, hors tempo) et ses coups
+    répartis régulièrement sur le tour, à partir d'un point de départ (rotation). Les sons tournent à des vitesses
+    différentes : la rythmique naît de leurs rencontres.
+      - une orbite = un son (pad) choisi : on échange les places en changeant le son d'une orbite ;
+      - coups : 0 (orbite muette) à 16 par tour ; vélocité ; probabilité (tirage fixe par tour : le même tour joue
+        toujours pareil) ;
+      - tourne avec la lecture du morceau (orbites au tempo calées sur la position, orbites libres comptées en
+        secondes depuis le départ de la lecture) ;
+      - sens (avant / arrière), coupure et solo par orbite, cadenas (le hasard de l'écran ne la touche pas) ;
+      - swing commun (les doubles croches paires des orbites au tempo sont retardées) ;
+      - gravité : à chaque coup du centre, les autres sons sont un instant baissés (sidechain doux).
+    Essai d'abord sur la batterie « Club 90 » ; brique commune pour les autres batteries ensuite. Rien n'est alloué
+    dans le rendu.
+
+    Orbitorium MÉLODIQUE (28 nov. 2026, après-midi, idée d'Henrico ; essai sur Good Doctor 2) : le même principe sur
+    un synthé, chaque orbite joue une NOTE au lieu d'un son ; le centre joue la tonique. Les notes se choisissent
+    par degré de la gamme choisie (15 gammes : modes, pentatoniques, blues, japonaises…) ou librement en demi-tons ;
+    « notes de la gamme seulement » : les hasards de l'écran ne tirent que des notes de la gamme ; durée de chaque
+    note (part de l'écart entre deux coups).
+
+    v2 (28 nov. 2026, soir, demande d'Henrico après l'essai sur Good Doctor 2 : « plus guidé, plus musical, des
+    mélodies qui tournent moins en boucle ») — réglages ajoutés après ceux de la v1, valeurs par défaut = la v1 :
+      - grille par orbite au tempo (croches, doubles, triples croches, triolets de croches et de doubles) : les
+        coups se posent sur les pas de la grille, répartis à l'euclidienne (3 coups sur 8 croches = 3-3-2), le
+        départ avance d'un pas de grille ;
+      - accents (premier coup, temps forts, contretemps, crescendo et decrescendo de phrase, hasard figé, psy) ;
+      - phrase de 2 à 16 tours et variation sur son dernier tour (mélodique : réponse à la quinte, tierce, octave,
+        renversement, à l'envers, plus dense, respiration, envolée ; batterie : fill, plus dense, respiration,
+        décalé, roulement final, break du dernier temps) ;
+      - mélodique : motif par orbite (montée, descente, aller-retour, pédales, broderie, arpèges, question /
+        réponse, cellules psy, goa, techno, acide, contours de Croc Glacé, marche et hasard figés), ambitus et
+        longueur du motif ; progression d'accords commune (les orbites qui « suivent l'accord » partent de sa
+        fondamentale) ; évolution lente figée par une graine ;
+      - batterie : motif rythmique (montée de caisse claire qui accélère des noires aux triples croches sur la
+        phrase, ralenti, roulements ×2 et ×3, flam, écho fantôme, galop).
+    Le générateur (tourHits) est recopié à l'identique dans l'interface (orbiCore.ts) pour « Imprimer ».
+*/
+
+#pragma once
+
+#include "../engine/Params.h"
+#include "../engine/Arpeggiator.h"
+#include "../synth/Tuning.h"
+
+#include <algorithm>
+#include <array>
+#include <atomic>
+#include <cctype>
+#include <cmath>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace grv::instruments::orbi
+{
+    constexpr int numOrbits = 16;
+    enum Field { oPad = 0, oLen, oHits, oRot, oFree, oVel, oProb, oDir, oMute, oSolo, oLock, numFields };
+    constexpr int numGlobals = 3; // orbion, orbiswing, orbigrav
+    // mélodique : 8 orbites (le centre et 7), un champ de plus (durée), 7 réglages communs
+    constexpr int melOrbits = 8, melFields = numFields + 1, melGlobals = 7;
+    enum MelGlobal { mgOn = 0, mgSwing, mgScale, mgRoot, mgOct, mgScaleOnly, mgRange };
+
+    /** Les gammes de l'Orbitorium mélodique (demi-tons depuis la tonique). */
+    struct Scale { const char* name; int n; int st[12]; };
+    inline const std::vector<Scale>& scales()
+    {
+        static const std::vector<Scale> v {
+            { "Majeure", 7, { 0, 2, 4, 5, 7, 9, 11 } }, { "Mineure naturelle", 7, { 0, 2, 3, 5, 7, 8, 10 } },
+            { "Mineure harmonique", 7, { 0, 2, 3, 5, 7, 8, 11 } }, { "Dorien", 7, { 0, 2, 3, 5, 7, 9, 10 } },
+            { "Phrygien", 7, { 0, 1, 3, 5, 7, 8, 10 } }, { "Lydien", 7, { 0, 2, 4, 6, 7, 9, 11 } },
+            { "Mixolydien", 7, { 0, 2, 4, 5, 7, 9, 10 } }, { "Phrygien dominant (psy)", 7, { 0, 1, 4, 5, 7, 8, 10 } },
+            { "Pentatonique majeure", 5, { 0, 2, 4, 7, 9 } }, { "Pentatonique mineure", 5, { 0, 3, 5, 7, 10 } },
+            { "Blues", 6, { 0, 3, 5, 6, 7, 10 } }, { "Par tons", 6, { 0, 2, 4, 6, 8, 10 } },
+            { "Hirajoshi (Japon)", 5, { 0, 2, 3, 7, 8 } }, { "In (Japon)", 5, { 0, 1, 5, 7, 8 } },
+            { "Chromatique", 12, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 } },
+            // 29 nov. 2026 (retour d'Henrico : « des gammes exotiques, le gamelan ») — À LA FIN (projets : format 22).
+            // Gamelan approché en demi-tons (sur un synthé à accordage, Mycélium en Slendro ou Pelog, l'Orbitorium
+            // joue les vrais degrés : voir noteOf).
+            { "Slendro (gamelan)", 5, { 0, 2, 5, 7, 10 } }, { "Pelog selisir (gamelan)", 5, { 0, 1, 3, 7, 8 } },
+            { "Pelog 7 notes (gamelan)", 7, { 0, 1, 3, 6, 7, 8, 10 } }, { "Kumoi (Japon)", 5, { 0, 2, 3, 7, 9 } },
+            { "Iwato (Japon)", 5, { 0, 1, 5, 6, 10 } }, { "Yo (Japon)", 5, { 0, 2, 5, 7, 9 } },
+            { "Ry\xC5\xABky\xC5\xAB (Okinawa)", 5, { 0, 4, 5, 7, 11 } }, { "Double harmonique (raga Bhairav)", 7, { 0, 1, 4, 5, 7, 8, 11 } },
+            { "Raga Todi (Inde)", 7, { 0, 1, 3, 6, 7, 8, 11 } }, { "Hongroise mineure", 7, { 0, 2, 3, 6, 7, 8, 11 } },
+            { "Persane", 7, { 0, 1, 4, 5, 6, 8, 11 } }, { "Napolitaine mineure", 7, { 0, 1, 3, 5, 7, 8, 11 } },
+            { "Mineure m\xC3\xA9lodique", 7, { 0, 2, 3, 5, 7, 9, 11 } }, { "Locrien", 7, { 0, 1, 3, 5, 6, 8, 10 } },
+            { "\xC3\x89nigmatique", 7, { 0, 1, 4, 6, 8, 10, 11 } }, { "Diminu\xC3\xA9" "e (ton, demi-ton)", 8, { 0, 2, 3, 5, 6, 8, 9, 11 } },
+            { "Bebop dominante", 8, { 0, 2, 4, 5, 7, 9, 10, 11 } }, { "Prom\xC3\xA9th\xC3\xA9" "e", 6, { 0, 2, 4, 6, 9, 10 } },
+        };
+        return v;
+    }
+    inline std::vector<std::string> scaleNames() { std::vector<std::string> n; for (const auto& s : scales()) n.push_back (s.name); return n; }
+    /** Demi-tons d'un degré (négatif : sous la tonique) dans une gamme. */
+    inline int degreeSemis (int scale, int deg) noexcept
+    {
+        const auto& s = scales()[(size_t) std::clamp (scale, 0, (int) scales().size() - 1)];
+        const auto oct = (int) std::floor ((double) deg / s.n);
+        const auto i = deg - oct * s.n;
+        return oct * 12 + s.st[i];
+    }
+    /** Note MIDI jouée par une orbite (valeur : degré de la gamme, ou demi-tons quand « gamme seulement » est coupé). */
+    inline int melNote (const float* g, int value) noexcept
+    {
+        const auto root = 12 * (std::clamp ((int) g[mgOct], 0, 8) + 1) + std::clamp ((int) g[mgRoot], 0, 11);
+        const auto semi = g[mgScaleOnly] > 0.5f ? degreeSemis ((int) g[mgScale], value) : value;
+        return std::clamp (root + semi, 0, 127);
+    }
+
+    inline const std::vector<std::string>& lenNames()
+    {
+        static const std::vector<std::string> n { "1/4 de temps", "1/2 temps", "1 temps", "2 temps", "3 temps", "4 temps (1 mesure)", "5 temps", "6 temps",
+                                                  "7 temps", "2 mesures", "3 mesures", "4 mesures", "8 mesures", "16 mesures", "Libre (secondes)" };
+        return n;
+    }
+    /** Longueur du cycle en noires (-1 : libre, en secondes). */
+    inline double lenQuarters (int i) noexcept
+    {
+        static constexpr double q[] { 0.25, 0.5, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 32, 64, -1 };
+        return q[i < 0 ? 0 : i > 14 ? 14 : i];
+    }
+    constexpr int lenFree = 14;
+
+    /** Ajoute l'Orbitorium mélodique à la FIN d'un synthé (projets plus anciens : à l'arrêt). Départ : la tonique au
+        centre (un coup par temps), la tierce, la quinte et l'octave sur des cycles différents. */
+    inline void addMelodicParams (grv::engine::ModuleDesc& m)
+    {
+        using grv::engine::P; using grv::engine::C; using grv::engine::I;
+        const std::vector<std::string> onOff { "Non", "Oui" };
+        m.params.push_back (C ("omon", "Orbitorium", { "Arr\xC3\xAAt", "Marche" }, 0));
+        m.params.push_back (P ("omswing", "Orbitorium swing", "%", 50, 75, 50));
+        m.params.push_back (C ("omscale", "Orbitorium gamme", scaleNames(), 9));
+        m.params.push_back (C ("omroot", "Orbitorium tonique", { "Do", "Do\xE2\x99\xAF", "R\xC3\xA9", "Mi\xE2\x99\xAD", "Mi", "Fa", "Fa\xE2\x99\xAF", "Sol", "La\xE2\x99\xAD", "La", "Si\xE2\x99\xAD", "Si" }, 9));
+        m.params.push_back (I ("omoct", "Orbitorium octave", "", 0, 7, 3));
+        m.params.push_back (C ("omscaleonly", "Orbitorium notes de la gamme seulement", onOff, 1));
+        m.params.push_back (I ("omrange", "Orbitorium \xC3\xA9tendue du hasard", "oct", 1, 3, 2));
+        //                              note  cycle coups départ vél.
+        static const int defs[melOrbits][5] { { 0, 2, 1, 0, 100 }, { 2, 3, 3, 0, 80 }, { 4, 4, 2, 25, 85 }, { 5, 5, 3, 10, 70 },
+                                              { 7, 6, 2, 50, 75 }, { 3, 8, 5, 0, 60 }, { 6, 9, 3, 30, 65 }, { 9, 11, 2, 0, 60 } };
+        for (int k = 0; k < melOrbits; ++k)
+        {
+            const auto id = "om" + std::to_string (k + 1);
+            const auto nm = k == 0 ? std::string ("Centre ") : "Orbite " + std::to_string (k) + " ";
+            m.params.push_back (I (id + "note", nm + "note", "", -24, 24, defs[k][0]));
+            m.params.push_back (C (id + "len", nm + "cycle", lenNames(), defs[k][1]));
+            m.params.push_back (I (id + "hits", nm + "coups", "", 0, 16, k < 4 ? defs[k][2] : 0));
+            m.params.push_back (P (id + "rot", nm + "d\xC3\xA9part", "%", 0, 100, (float) defs[k][3]));
+            m.params.push_back (P (id + "free", nm + "cycle libre", "s", 0.1f, 30, 2.7f, 0.4f));
+            m.params.push_back (P (id + "vel", nm + "v\xC3\xA9locit\xC3\xA9", "%", 0, 100, (float) defs[k][4]));
+            m.params.push_back (P (id + "prob", nm + "probabilit\xC3\xA9", "%", 0, 100, 100));
+            m.params.push_back (C (id + "dir", nm + "sens", { "Avant", "Arri\xC3\xA8re" }, 0));
+            m.params.push_back (C (id + "mute", nm + "coupure", onOff, 0));
+            m.params.push_back (C (id + "solo", nm + "solo", onOff, 0));
+            m.params.push_back (C (id + "lock", nm + "cadenas", onOff, 0));
+            m.params.push_back (P (id + "gate", nm + "dur\xC3\xA9" "e", "%", 5, 100, 60));
+        }
+    }
+
+
+    /** Ajoute les réglages de l'Orbitorium à la FIN d'une batterie (projets plus anciens : à l'arrêt). Les orbites
+        sont rangées d'avance : la grosse caisse au centre (un coup par temps), caisse claire et clap sur les temps 2
+        et 4, charley fermé à contretemps ; les autres sons sont placés, muets (0 coup). */
+    /** Noms des sons d'une batterie pour l'Orbitorium : ses pads, ou un seul « Coup » (percussions à une voix :
+        principe DFAM, Kick Forge — chaque orbite déclenche alors le même son). */
+    inline std::vector<std::string> padNamesOf (const grv::engine::ModuleDesc& m)
+    {
+        return m.padNames.empty() ? std::vector<std::string> { "Coup" } : m.padNames;
+    }
+    inline void addParams (grv::engine::ModuleDesc& m)
+    {
+        using grv::engine::P; using grv::engine::C; using grv::engine::I;
+        const auto names = padNamesOf (m);
+        const auto kinds = m.padKinds.empty() ? std::vector<std::string> { "kick" } : m.padKinds;
+        std::vector<int> order;
+        int kick = -1;
+        for (int p = 0; p < (int) kinds.size(); ++p) if (kinds[(size_t) p] == "kick") { kick = p; break; }
+        if (kick < 0) kick = 0;
+        order.push_back (kick);
+        for (int p = 0; p < (int) names.size() && (int) order.size() < numOrbits; ++p) if (p != kick) order.push_back (p);
+        while ((int) order.size() < numOrbits) order.push_back (0);
+        const std::vector<std::string> onOff { "Non", "Oui" };
+        m.params.push_back (C ("orbion", "Orbitorium", { "Arr\xC3\xAAt", "Marche" }, 0));
+        m.params.push_back (P ("orbiswing", "Orbitorium swing", "%", 50, 75, 50));
+        m.params.push_back (P ("orbigrav", "Orbitorium gravit\xC3\xA9", "%", 0, 100, 0));
+        bool snareDone = false, clapDone = false, hatDone = false;
+        for (int k = 0; k < numOrbits; ++k)
+        {
+            const auto pad = order[(size_t) k];
+            const auto& kind = pad < (int) kinds.size() ? kinds[(size_t) pad] : std::string();
+            int len = 2, hits = 0; float rot = 0;
+            if (k == 0) { len = 2; hits = 1; }
+            else if (kind == "snare" && ! snareDone) { len = 3; hits = 1; rot = 50; snareDone = true; }
+            else if (kind == "clap" && ! clapDone) { len = 3; hits = 1; rot = 50; clapDone = true; }
+            else if (kind == "hatClosed" && ! hatDone) { len = 2; hits = 1; rot = 50; hatDone = true; }
+            const auto id = "ob" + std::to_string (k + 1);
+            const auto nm = k == 0 ? std::string ("Centre ") : "Orbite " + std::to_string (k) + " ";
+            m.params.push_back (C (id + "pad", nm + "son", names, pad));
+            m.params.push_back (C (id + "len", nm + "cycle", lenNames(), len));
+            m.params.push_back (I (id + "hits", nm + "coups", "", 0, 16, hits));
+            m.params.push_back (P (id + "rot", nm + "d\xC3\xA9part", "%", 0, 100, rot));
+            m.params.push_back (P (id + "free", nm + "cycle libre", "s", 0.1f, 30, 2.7f, 0.4f));
+            m.params.push_back (P (id + "vel", nm + "v\xC3\xA9locit\xC3\xA9", "%", 0, 100, 100));
+            m.params.push_back (P (id + "prob", nm + "probabilit\xC3\xA9", "%", 0, 100, 100));
+            m.params.push_back (C (id + "dir", nm + "sens", { "Avant", "Arri\xC3\xA8re" }, 0));
+            m.params.push_back (C (id + "mute", nm + "coupure", onOff, 0));
+            m.params.push_back (C (id + "solo", nm + "solo", onOff, 0));
+            m.params.push_back (C (id + "lock", nm + "cadenas", onOff, 0));
+        }
+    }
+
+    inline double hash01 (std::uint64_t n) noexcept
+    {
+        n ^= n >> 33; n *= 0xff51afd7ed558ccdULL; n ^= n >> 33; n *= 0xc4ceb9fe1a85ec53ULL; n ^= n >> 33;
+        return (double) (n >> 11) * (1.0 / 9007199254740992.0);
+    }
+
+    //==========================================================================================================
+    // v2 (28 nov. 2026, soir, demande d'Henrico) : grilles musicales, motifs, accords, variations, rythmique.
+    // Réglages ajoutés APRÈS ceux de la v1 (positions figées) ; leurs valeurs par défaut redonnent exactement la v1.
+
+    /** Grille d'une orbite au tempo : pas par noire (0 : libre, les coups répartis exactement comme en v1). */
+    inline const std::vector<std::string>& gridNames()
+    {
+        static const std::vector<std::string> n { "Libre (r\xC3\xA9parti)", "Croches", "Doubles croches", "Triples croches", "Triolets de croches", "Triolets de doubles" };
+        return n;
+    }
+    inline int gridStepsPerQuarter (int g) noexcept { static constexpr int s[] { 0, 2, 4, 8, 3, 6 }; return s[g < 0 ? 0 : g > 5 ? 5 : g]; }
+
+    // 29 nov. 2026 (retour d'Henrico) : accents de volume par style, à la FIN. Lus sur la place du coup dans le temps
+    // (1, e, &, a : les quatre doubles croches) ; règles de la compétence rythmique et des guides de programmation :
+    // les temps et les contretemps plus forts que les doubles « e » et « a », les notes faibles « enveloppent » celle
+    // qui ressort. Shaker : croches pleines, doubles entre deux plus douces, le temps (geste vers l'avant) le plus fort ;
+    // goa : le temps et le contretemps forts, la dernière double relance ; trance : montée vers le contretemps (1 très
+    // doux, e moyen, & fort) ; charley house : le contretemps seul ; galop : 1, & et a ; fantômes : le temps, puis des
+    // notes à 30-40 % ; doubles balancées : fort / faible (110-127 contre 60-90) ; crescendo par temps : relance vers le
+    // temps suivant ; temps 2 et 4 ; tribe (croches de la mesure : 1 et 3 forts, relance en fin de mesure) ; hasard
+    // vivant : ±9 % qui change à chaque tour (jamais sur grosse caisse et caisse claire principales).
+    enum Accent { aNone = 0, aFirst, aStrong, aOff, aCresc, aDecresc, aRandom, aPsy,
+                  aShaker, aGoa, aTrance, aHouse, aGallopAcc, aGhost, aSwing16, aBeatCresc, aBackbeat, aTribe, aHuman, numAccents };
+    inline const std::vector<std::string>& accentNames()
+    {
+        static const std::vector<std::string> n { "Aucun", "Premier coup", "Temps forts", "Contretemps", "Crescendo", "Decrescendo", "Hasard fig\xC3\xA9", "Accents psy",
+                                                  "Shaker", "Goa (relance)", "Trance (vers le contretemps)", "Charley house", "Galop", "Fant\xC3\xB4mes",
+                                                  "Doubles balanc\xC3\xA9" "es", "Crescendo par temps", "Temps 2 et 4", "Tribe", "Hasard vivant" };
+        return n;
+    }
+    /** Accent d'un coup selon le style : tq en noires depuis le départ (au tempo), j : rang du coup dans le tour. */
+    inline double styleAccent (int acc, bool tempo, double tq, int j, std::uint64_t key) noexcept
+    {
+        const double s16 = tq * 4.0, r16 = std::round (s16);
+        const bool grid16 = tempo && std::abs (s16 - r16) < 1.0e-6;
+        const int p4 = grid16 ? (int) (((long long) r16 % 4 + 4) % 4) : (j & 3); // place dans le temps (doubles)
+        static constexpr double shaker[] { 1.0, 0.5, 0.85, 0.5 }, goa[] { 1.0, 0.45, 0.85, 0.6 }, trance[] { 0.35, 0.6, 1.0, 0.55 },
+            house[] { 0.4, 0.3, 1.0, 0.3 }, gallop[] { 1.0, 0.3, 0.75, 0.9 }, ghost[] { 1.0, 0.3, 0.4, 0.3 }, swing[] { 1.0, 0.55, 0.9, 0.55 },
+            cresc[] { 0.5, 0.67, 0.83, 1.0 }, tribe[] { 1.0, 0.5, 0.7, 0.55, 0.9, 0.5, 0.7, 0.85 };
+        switch (acc)
+        {
+            case aShaker: return shaker[p4];
+            case aGoa: return goa[p4];
+            case aTrance: return trance[p4];
+            case aHouse: return house[p4];
+            case aGallopAcc: return gallop[p4];
+            case aGhost: return ghost[p4];
+            case aSwing16: return swing[p4];
+            case aBeatCresc: return cresc[p4];
+            case aBackbeat:
+            {
+                if (! tempo) return (j & 1) ? 1.0 : 0.7;
+                const auto beat = (long long) std::floor (tq + 1.0e-9);
+                const bool onBeat = std::abs (tq - std::round (tq)) < 1.0e-6;
+                return ! onBeat ? 0.6 : ((beat % 2 + 2) % 2 == 1 ? 1.0 : 0.7);
+            }
+            case aTribe:
+            {
+                const auto e8 = tempo ? (long long) std::floor (tq * 2.0 + 1.0e-9) : (long long) j;
+                return tribe[(e8 % 8 + 8) % 8];
+            }
+            case aHuman: return 0.82 + 0.18 * hash01 (key);
+            default: return 1.0;
+        }
+    }
+
+    /** Variations de fin de phrase (le dernier tour de chaque phrase). */
+    enum MelVar { vNone = 0, vAnswer, vTranspose, vOctave, vInvert, vRetro, vDense, vBreath, vSoar };
+    inline const std::vector<std::string>& melVarNames()
+    {
+        static const std::vector<std::string> n { "Aucune", "R\xC3\xA9ponse (quinte)", "Transposer (tierce)", "Octave", "Renverser", "\xC3\x80 l'envers", "Plus dense", "Respiration", "Envol\xC3\xA9" "e" };
+        return n;
+    }
+    enum DrumVar { dvNone = 0, dvFill, dvDense, dvBreath, dvShift, dvRoll, dvBreak };
+    inline const std::vector<std::string>& drumVarNames()
+    {
+        static const std::vector<std::string> n { "Aucune", "Fill", "Plus dense", "Respiration", "D\xC3\xA9" "cal\xC3\xA9", "Roulement final", "Break (dernier temps)" };
+        return n;
+    }
+    inline const std::vector<std::string>& phraseNames() { static const std::vector<std::string> n { "2 tours", "4 tours", "8 tours", "16 tours" }; return n; }
+    inline int phraseTours (int i) noexcept { static constexpr int t[] { 2, 4, 8, 16 }; return t[i < 0 ? 0 : i > 3 ? 3 : i]; }
+
+    /** Motifs mélodiques : la note de l'orbite avance d'un pas du motif à chaque coup (en degrés de la gamme). */
+    enum Motif { mFixed = 0, mUp, mDown, mUpDown, mStairs, mWaves, mPedalUp, mPedalDown, mNeighbor, mTrill, mOctave,
+                 mArp135, mArp1358, mArp158, mArp135853, mArpDown, mAnswer, mPsy, mGoa, mTechno, mAcid, mAccPsy, mGallop,
+                 mGate, mWalk, mRandom,
+                 // 29 nov. 2026 (retour d'Henrico : plus de combinaisons de mélodies) : à la FIN
+                 mStepsUp, mStepsDown, mSeqUp, mSeqDown, mSpiral, mPedalTop, mCascade, mConverge, numMotifs };
+    inline const std::vector<std::string>& motifNames()
+    {
+        static const std::vector<std::string> n { "Fixe (une note)", "Mont\xC3\xA9" "e", "Descente", "Aller-retour", "Escalier", "Vagues",
+            "P\xC3\xA9" "dale montante", "P\xC3\xA9" "dale descendante", "Broderie", "Trille", "Saut d'octave", "Arp\xC3\xA8ge 1-3-5", "Arp\xC3\xA8ge 1-3-5-8",
+            "Arp\xC3\xA8ge 1-5-8", "Arp\xC3\xA8ge 1-3-5-8-5-3", "Arp\xC3\xA8ge 8-5-3-1", "Question / r\xC3\xA9ponse", "Psy 1-1-2-1", "Goa 1-8-5-8",
+            "Techno 1-7-1-5", "Acide", "Accents psy", "Galop", "Porte de trance", "Marche fig\xC3\xA9" "e", "Hasard fig\xC3\xA9",
+            "Paliers montants", "Paliers descendants", "S\xC3\xA9quence montante (1-2-3, 2-3-4\xE2\x80\xA6)", "S\xC3\xA9quence descendante", "Spirale (1-3-2-4\xE2\x80\xA6)", "P\xC3\xA9" "dale en haut", "Cascade (groupes de 3)", "Resserrement" };
+        return n;
+    }
+    /** Motifs rythmiques (batteries). */
+    enum RhythmMotif { rFixed = 0, rBuild, rSlow, rRatchet2, rRatchet3, rFlam, rEcho, rGallop,
+                       // 29 nov. 2026 (retour d'Henrico : plus de variété, breakbeat, drum & bass) : à la FIN
+                       rGhostBefore, rDrag, rTriplet, rStutter, numRhythmMotifs };
+    inline const std::vector<std::string>& rhythmMotifNames()
+    {
+        static const std::vector<std::string> n { "Fixe", "Mont\xC3\xA9" "e (roulement)", "Ralenti", "Roulement \xC3\x97" "2", "Roulement \xC3\x97" "3", "Flam", "\xC3\x89" "cho fant\xC3\xB4me", "Galop",
+                                                  "Fant\xC3\xB4me avant", "Drag", "Triolet", "B\xC3\xA9gaiement" };
+        return n;
+    }
+
+    /** Progressions : fondamentale de chaque accord en degrés depuis la tonique (voix proches de la tonique). */
+    struct Progression { const char* name; int n; int deg[8]; };
+    inline const std::vector<Progression>& progressions()
+    {
+        static const std::vector<Progression> v {
+            { "Aucune", 1, { 0 } },
+            { "i \xE2\x80\x93 VI \xE2\x80\x93 III \xE2\x80\x93 VII (trance)", 4, { 0, -2, 2, -1 } },
+            { "i \xE2\x80\x93 VI \xE2\x80\x93 VII \xE2\x80\x93 i", 4, { 0, -2, -1, 0 } },
+            { "VI \xE2\x80\x93 VII \xE2\x80\x93 i \xE2\x80\x93 i", 4, { -2, -1, 0, 0 } },
+            { "i \xE2\x80\x93 VII \xE2\x80\x93 VI \xE2\x80\x93 VII", 4, { 0, -1, -2, -1 } },
+            { "i \xE2\x80\x93 iv \xE2\x80\x93 VI \xE2\x80\x93 V (mineur harmonique)", 4, { 0, 3, -2, -3 } },
+            { "i \xE2\x80\x93 \xE2\x99\xAD" "VII (techno)", 2, { 0, -1 } },
+            { "i \xE2\x80\x93 iv (dub)", 2, { 0, 3 } },
+            { "i \xE2\x80\x93 \xE2\x99\xAD" "II (psy)", 2, { 0, 1 } },
+            { "P\xC3\xA9" "dale goa (i i i \xE2\x99\xAD" "II)", 4, { 0, 0, 0, 1 } },
+            { "I \xE2\x80\x93 V \xE2\x80\x93 vi \xE2\x80\x93 IV (majeur)", 4, { 0, -3, -2, -4 } },
+            // 29 nov. 2026 (retour d'Henrico : plus de progressions trance et psytrance) : à la FIN
+            { "i \xE2\x80\x93 VI \xE2\x80\x93 iv \xE2\x80\x93 VII (trance \xC3\xA9pique)", 4, { 0, -2, 3, -1 } },
+            { "i \xE2\x80\x93 iv \xE2\x80\x93 VII \xE2\x80\x93 III (trance)", 4, { 0, 3, -1, 2 } },
+            { "VI \xE2\x80\x93 III \xE2\x80\x93 VII \xE2\x80\x93 i (uplifting)", 4, { -2, 2, -1, 0 } },
+            { "i \xE2\x80\x93 III \xE2\x80\x93 VII \xE2\x80\x93 VI (descente)", 4, { 0, 2, -1, -2 } },
+            { "i \xE2\x80\x93 VI \xE2\x80\x93 VII \xE2\x80\x93 v (\xC3\xA9pique)", 4, { 0, -2, -1, -3 } },
+            { "i \xE2\x80\x93 v \xE2\x80\x93 VI \xE2\x80\x93 iv (hymne)", 4, { 0, -3, -2, 3 } },
+            { "Uplifting 8 accords (i VI III VII iv VI III VII)", 8, { 0, -2, 2, -1, 3, -2, 2, -1 } },
+            { "i \xE2\x80\x93 VII \xE2\x80\x93 VI \xE2\x80\x93 v (descente andalouse)", 4, { 0, -1, -2, -3 } },
+            { "Progressive (i i VI VII)", 4, { 0, 0, -2, -1 } },
+            { "Psy : i \xE2\x80\x93 \xE2\x99\xADII \xE2\x80\x93 i \xE2\x80\x93 \xE2\x99\xADVII", 4, { 0, 1, 0, -1 } },
+            { "Psy : i \xE2\x80\x93 \xE2\x99\xADII \xE2\x80\x93 \xE2\x99\xADIII \xE2\x80\x93 \xE2\x99\xADII (phrygien)", 4, { 0, 1, 2, 1 } },
+            { "Psy sombre : i \xE2\x80\x93 iv \xE2\x80\x93 \xE2\x99\xADII \xE2\x80\x93 i", 4, { 0, 3, 1, 0 } },
+            { "Goa : i \xE2\x80\x93 \xE2\x99\xADVII \xE2\x80\x93 \xE2\x99\xADVI \xE2\x80\x93 \xE2\x99\xADII", 4, { 0, -1, -2, 1 } },
+            { "Full-on : i \xE2\x80\x93 \xE2\x99\xADIII \xE2\x80\x93 iv \xE2\x80\x93 \xE2\x99\xADIII", 4, { 0, 2, 3, 2 } },
+            { "Mont\xC3\xA9" "e psy (i \xE2\x99\xADII \xE2\x99\xADIII iv)", 4, { 0, 1, 2, 3 } },
+        };
+        return v;
+    }
+    inline std::vector<std::string> progressionNames() { std::vector<std::string> n; for (const auto& p : progressions()) n.push_back (p.name); return n; }
+    inline const std::vector<std::string>& chordLenNames() { static const std::vector<std::string> n { "1/2 mesure", "1 mesure", "2 mesures", "4 mesures" }; return n; }
+    inline double chordQuarters (int i) noexcept { static constexpr double q[] { 2, 4, 8, 16 }; return q[i < 0 ? 0 : i > 3 ? 3 : i]; }
+    inline const std::vector<std::string>& evolPerNames() { static const std::vector<std::string> n { "4 mesures", "8 mesures", "16 mesures", "32 mesures" }; return n; }
+    inline double evolQuarters (int i) noexcept { static constexpr double q[] { 16, 32, 64, 128 }; return q[i < 0 ? 0 : i > 3 ? 3 : i]; }
+
+    /** Champs v2 de chaque orbite (bloc ajouté après la v1) : les 4 premiers sont communs aux batteries et aux synthés. */
+    enum ExtField { xGrid = 0, xAcc, xVar, xPhrase, xMotif, xAmb, xMlen, xFollow };
+    constexpr int extDrumFields = 5, extMelFields = 8, extDrumGlobals = 1, extMelGlobals = 5;
+    enum MelExtGlobal { egProg = 0, egChord, egEvol, egEvolPer, egSeed };
+
+    /** v2 des synthés : à la FIN, après addMelodicParams. */
+    inline void addMelodicParamsV2 (grv::engine::ModuleDesc& m)
+    {
+        using grv::engine::P; using grv::engine::C; using grv::engine::I;
+        const std::vector<std::string> onOff { "Non", "Oui" };
+        m.params.push_back (C ("omprog", "Orbitorium progression", progressionNames(), 0));
+        m.params.push_back (C ("omchord", "Orbitorium dur\xC3\xA9" "e de l'accord", chordLenNames(), 1));
+        m.params.push_back (P ("omevol", "Orbitorium \xC3\xA9volution", "%", 0, 100, 0));
+        m.params.push_back (C ("omevolper", "Orbitorium \xC3\xA9volution tous les", evolPerNames(), 1));
+        m.params.push_back (I ("omseed", "Orbitorium graine", "", 0, 999, 1));
+        for (int k = 0; k < melOrbits; ++k)
+        {
+            const auto id = "om" + std::to_string (k + 1);
+            const auto nm = k == 0 ? std::string ("Centre ") : "Orbite " + std::to_string (k) + " ";
+            m.params.push_back (C (id + "grid", nm + "grille", gridNames(), 0));
+            m.params.push_back (C (id + "acc", nm + "accents", accentNames(), 0));
+            m.params.push_back (C (id + "var", nm + "variation", melVarNames(), 0));
+            m.params.push_back (C (id + "phrase", nm + "phrase", phraseNames(), 1));
+            m.params.push_back (C (id + "motif", nm + "motif", motifNames(), 0));
+            m.params.push_back (I (id + "amb", nm + "ambitus", "", 1, 14, 4));
+            m.params.push_back (I (id + "mlen", nm + "longueur du motif", "", 0, 16, 0));
+            m.params.push_back (C (id + "follow", nm + "suit l'accord", onOff, 1));
+        }
+    }
+    /** v3 des synthés (29 nov. 2026) : pas et décalage du motif de chaque orbite, à la FIN, après addMelodicParamsV2.
+        Valeurs de départ : seconde, décalage 0 (les mélodies d'avant ne changent pas). */
+    enum V3Field { yStep = 0, yShift };
+    constexpr int v3MelFields = 2;
+    inline const std::vector<std::string>& stepNames()
+    {
+        static const std::vector<std::string> n { "Seconde", "Tierce", "Quarte", "Quinte" };
+        return n;
+    }
+    inline void addMelodicParamsV3 (grv::engine::ModuleDesc& m)
+    {
+        using grv::engine::C; using grv::engine::I;
+        for (int k = 0; k < melOrbits; ++k)
+        {
+            const auto id = "om" + std::to_string (k + 1);
+            const auto nm = k == 0 ? std::string ("Centre ") : "Orbite " + std::to_string (k) + " ";
+            m.params.push_back (C (id + "step", nm + "pas du motif", stepNames(), 0));
+            m.params.push_back (I (id + "shift", nm + "d\xC3\xA9" "calage du motif", "", 0, 15, 0));
+        }
+    }
+    /** 29 nov. 2026 (retour d'Henrico) : variation d'ENSEMBLE des batteries — sur la dernière mesure de chaque phrase
+        (en mesures, commune à toutes les orbites au tempo), et quelque chose sur le premier temps de la phrase. */
+    enum EnsVar { evNone = 0, evFill, evFillTri, evDense, evSilence, evBreak1, evBreak2, evRoll, numEnsVars };
+    inline const std::vector<std::string>& ensVarNames()
+    {
+        static const std::vector<std::string> n { "Aucune", "Fill (doubles)", "Fill (triolets)", "Plus dense", "Silence", "Break (dernier temps)",
+                                                  "Break (deux derniers temps)", "Roulement final" };
+        return n;
+    }
+    inline const std::vector<std::string>& ensPhraseNames() { static const std::vector<std::string> n { "1 mesure", "2 mesures", "4 mesures", "8 mesures", "16 mesures" }; return n; }
+    inline int ensPhraseBars (int i) noexcept { static constexpr int b[] { 1, 2, 4, 8, 16 }; return b[i < 0 ? 0 : i > 4 ? 4 : i]; }
+    enum EnsFirst { efNone = 0, efAccent, efPad, efBoth };
+    enum EnsGlobal { enVar = 0, enPhrase, enScope, enRollPad, enFirst, enFirstPad, numEnsGlobals };
+    /** v3 des batteries (29 nov. 2026) : à la FIN, après addParamsV2. */
+    inline void addParamsV3 (grv::engine::ModuleDesc& m)
+    {
+        using grv::engine::C;
+        auto lower = [] (std::string t) { for (auto& ch : t) ch = (char) std::tolower ((unsigned char) ch); return t; };
+        int roll = -1, first = -1;
+        for (int p = 0; p < (int) m.padKinds.size() && roll < 0; ++p) if (m.padKinds[(size_t) p] == "snare") roll = p;
+        for (int p = 0; p < (int) m.padKinds.size() && roll < 0; ++p) if (m.padKinds[(size_t) p] == "clap") roll = p;
+        for (int p = 0; p < (int) m.padNames.size() && first < 0; ++p) if (lower (m.padNames[(size_t) p]).find ("crash") != std::string::npos) first = p;
+        for (int p = 0; p < (int) m.padKinds.size() && first < 0; ++p) if (m.padKinds[(size_t) p] == "cymbal") first = p;
+        for (int p = 0; p < (int) m.padKinds.size() && first < 0; ++p) if (m.padKinds[(size_t) p] == "hatOpen") first = p;
+        m.params.push_back (C ("orbiensvar", "Orbitorium variation d'ensemble", ensVarNames(), 0));
+        m.params.push_back (C ("orbiensphr", "Orbitorium phrase d'ensemble", ensPhraseNames(), 2));
+        m.params.push_back (C ("orbiensscope", "Orbitorium variation d'ensemble du centre", { "Sans le centre", "Avec le centre" }, 0));
+        m.params.push_back (C ("orbiensroll", "Orbitorium son du roulement", padNamesOf (m), (float) std::max (0, roll)));
+        m.params.push_back (C ("orbiensfirst", "Orbitorium premier temps de la phrase", { "Rien", "Accent", "Son choisi", "Accent et son choisi" }, 0));
+        m.params.push_back (C ("orbiensfpad", "Orbitorium son du premier temps", padNamesOf (m), (float) std::max (0, first)));
+    }
+    /** v4 des synthés (29 nov. 2026, retour d'Henrico) : CYCLE DES QUINTES — la tonalité peut changer toute seule,
+        toutes les N mesures, en restant entre tons voisins : quintes montantes ou descendantes, relatif (majeur ↔
+        mineur, mêmes notes), homonyme (même tonique), aller-retour à la dominante ou à la sous-dominante, tour I-IV-V,
+        tons voisins au hasard (figé par la graine), montée d'un ton ou d'un demi-ton. Les notes des orbites restent des
+        degrés : la mélodie suit la nouvelle tonalité. */
+    enum KeyMove { kmNone = 0, kmFifthUp, kmFifthDown, kmRelative, kmParallel, kmDominant, kmSubdominant, kmI_IV_V, kmNeighbours, kmToneUp, kmSemiUp, numKeyMoves };
+    inline const std::vector<std::string>& keyMoveNames()
+    {
+        static const std::vector<std::string> n { "Aucun", "Quintes montantes (\xE2\x99\xAF)", "Quintes descendantes (\xE2\x99\xAD)", "Relatif (majeur \xE2\x86\x94 mineur)",
+                                                  "Homonyme (m\xC3\xAA" "me tonique)", "Dominante (aller-retour)", "Sous-dominante (aller-retour)", "Tour I - IV - V - I",
+                                                  "Tons voisins (hasard)", "Mont\xC3\xA9" "e d'un ton", "Mont\xC3\xA9" "e d'un demi-ton" };
+        return n;
+    }
+    inline const std::vector<std::string>& keyPerNames() { static const std::vector<std::string> n { "2 mesures", "4 mesures", "8 mesures", "16 mesures", "32 mesures" }; return n; }
+    inline double keyPerQuarters (int i) noexcept { static constexpr double q[] { 8, 16, 32, 64, 128 }; return q[i < 0 ? 0 : i > 4 ? 4 : i]; }
+    /** Gamme « majeure » (majeure, lydien, mixolydien, pentatonique majeure) ? */
+    /** Gamme sans majeur ni mineur (par tons, chromatique, gammes du monde ajoutées le 29 nov. sauf mineure
+        mélodique, locrien et bebop) : relatif et homonyme ne changent que la tonique. */
+    inline bool fixedModeScale (int sc) noexcept { return sc == 11 || sc == 14 || (sc >= 15 && sc != 27 && sc != 28 && sc != 31); }
+    inline bool majorLike (int sc) noexcept { return sc == 0 || sc == 5 || sc == 6 || sc == 8 || sc == 31; }
+    /** Gamme du relatif / de l'homonyme (les pentatoniques restent pentatoniques ; par tons et chromatique ne changent pas). */
+    inline int otherModeScale (int sc) noexcept
+    {
+        if (fixedModeScale (sc)) return sc;
+        switch (sc) { case 0: case 5: case 6: case 31: return 1; case 8: return 9; case 9: case 10: return 8; default: return 0; }
+    }
+    /** Ramène un décalage de tonique entre −5 et +6 demi-tons (la mélodie reste dans son registre). */
+    inline int foldKey (int x) noexcept { return ((x % 12) + 12 + 5) % 12 - 5; }
+    struct Key { int add = 0, scale = 0; };
+    /** Tonalité à l'instant q (en noires) : décalage de la tonique et gamme, d'après la tonalité de départ. */
+    inline Key keyAt (int move, double perQ, int seed, int baseScale, double q) noexcept
+    {
+        Key k { 0, baseScale };
+        if (move <= kmNone || move >= numKeyMoves) return k;
+        const auto st = (long long) std::floor (std::max (0.0, q) / std::max (1.0, perQ));
+        const bool odd = (st & 1) != 0;
+        const bool fixedMode = fixedModeScale (baseScale);
+        auto relative = [&] (Key& x) { if (fixedMode) return; x.add += majorLike (x.scale) ? -3 : 3; x.scale = otherModeScale (x.scale); };
+        switch (move)
+        {
+            case kmFifthUp: k.add = foldKey ((int) ((7 * st) % 12)); break;
+            case kmFifthDown: k.add = foldKey ((int) ((5 * st) % 12)); break;
+            case kmRelative: if (odd) relative (k); break;
+            case kmParallel: if (odd && ! fixedMode) k.scale = otherModeScale (k.scale); break;
+            case kmDominant: if (odd) k.add = foldKey (7); break;
+            case kmSubdominant: if (odd) k.add = foldKey (5); break;
+            case kmI_IV_V: { static constexpr int t[] { 0, 5, 7, 0 }; k.add = foldKey (t[st % 4]); break; }
+            case kmNeighbours:
+                if (st > 0)
+                {
+                    // les tons voisins : la tonalité, sa dominante, sa sous-dominante, et leurs relatifs
+                    const int pick = std::min (5, (int) (hash01 ((std::uint64_t) (seed + 11) * 2654435761ULL + (std::uint64_t) st * 40503ULL) * 6.0));
+                    if (pick == 1 || pick == 4) k.add = foldKey (7);
+                    if (pick == 2 || pick == 5) k.add = foldKey (5);
+                    if (pick >= 3) relative (k);
+                    k.add = foldKey (k.add);
+                }
+                break;
+            case kmToneUp: k.add = foldKey ((int) ((2 * st) % 12)); break;
+            case kmSemiUp: k.add = foldKey ((int) (st % 12)); break;
+            default: break;
+        }
+        return k;
+    }
+    /** 29 nov. 2026 (retour d'Henrico) : ORDRE MANUEL DES TONALITÉS dans le cycle des quintes (indépendant de la
+        progression d'accords, qui continue dans chaque tonalité) — cinq cases ; les cases
+        remplies jouent dans l'ordre (2, 3, 4 ou 5 tonalités), une tonalité tous les N mesures (« Tous les »), puis on
+        recommence. Case : 0 vide, 1 à 12 les tonalités majeures dans l'ordre du cycle (Do, Sol, Ré…), 13 à 24 leurs
+        relatives mineures (La m, Mi m, Si m…). La gamme suit : majeure pour une case majeure, mineure pour une case
+        mineure (les pentatoniques restent pentatoniques ; par tons et chromatique ne changent pas). */
+    constexpr int pathSlots = 5;
+    inline const std::vector<std::string>& pathKeyNames()
+    {
+        static const std::vector<std::string> n { "\xE2\x80\x94",
+            "Do", "Sol", "R\xC3\xA9", "La", "Mi", "Si", "Fa\xE2\x99\xAF", "R\xC3\xA9\xE2\x99\xAD", "La\xE2\x99\xAD", "Mi\xE2\x99\xAD", "Si\xE2\x99\xAD", "Fa",
+            "La m", "Mi m", "Si m", "Fa\xE2\x99\xAF m", "Do\xE2\x99\xAF m", "Sol\xE2\x99\xAF m", "Mi\xE2\x99\xAD m", "Si\xE2\x99\xAD m", "Fa m", "Do m", "Sol m", "R\xC3\xA9 m" };
+        return n;
+    }
+    /** Tonique (0 = do) d'une case remplie. */
+    inline int pathRoot (int v) noexcept
+    {
+        static constexpr int maj[12] { 0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5 };
+        return v <= 12 ? maj[std::clamp (v, 1, 12) - 1] : (maj[std::clamp (v, 13, 24) - 13] + 9) % 12;
+    }
+    /** Tonalité de l'ordre manuel à l'instant q ; faux si aucune case n'est remplie. */
+    inline bool pathKeyAt (const int* slots, int n, double perQ, int tonic, int baseScale, double q, Key& k) noexcept
+    {
+        int filled[pathSlots] {};
+        int c = 0;
+        for (int i = 0; i < n && i < pathSlots; ++i) if (slots[i] >= 1 && slots[i] <= 24) filled[c++] = slots[i];
+        if (c == 0) return false;
+        const auto st = (long long) std::floor (std::max (0.0, q) / std::max (1.0, perQ));
+        const int v = filled[st % c];
+        const bool minor = v > 12;
+        k.add = foldKey (pathRoot (v) - tonic);
+        const bool fixedMode = fixedModeScale (baseScale);
+        k.scale = fixedMode || majorLike (baseScale) == ! minor ? baseScale : otherModeScale (baseScale);
+        return true;
+    }
+    /** Note MIDI d'une orbite dans une tonalité donnée (cycle des quintes). */
+    inline int melNoteKey (const float* g, int value, const Key& k) noexcept
+    {
+        const auto root = 12 * (std::clamp ((int) g[mgOct], 0, 8) + 1) + std::clamp ((int) g[mgRoot], 0, 11) + k.add;
+        const auto semi = g[mgScaleOnly] > 0.5f ? degreeSemis (k.scale, value) : value;
+        return std::clamp (root + semi, 0, 127);
+    }
+    inline void addMelodicParamsV4 (grv::engine::ModuleDesc& m)
+    {
+        using grv::engine::C;
+        m.params.push_back (C ("omkeymove", "Orbitorium cycle des quintes", keyMoveNames(), 0));
+        m.params.push_back (C ("omkeyper", "Orbitorium changement de tonalit\xC3\xA9 tous les", keyPerNames(), 2));
+    }
+    /** v5 (29 nov. 2026) : ordre manuel des tonalités dans le cycle des quintes, à la FIN. */
+    inline void addMelodicParamsV5 (grv::engine::ModuleDesc& m)
+    {
+        using grv::engine::C;
+        for (int i = 0; i < pathSlots; ++i)
+            m.params.push_back (C ("omkp" + std::to_string (i + 1), "Orbitorium ordre des tonalit\xC3\xA9s " + std::to_string (i + 1), pathKeyNames(), 0));
+    }
+
+    /** v2 des batteries : à la FIN, après addParams. */
+    inline void addParamsV2 (grv::engine::ModuleDesc& m)
+    {
+        using grv::engine::C; using grv::engine::I;
+        m.params.push_back (I ("orbiseed", "Orbitorium graine", "", 0, 999, 1));
+        for (int k = 0; k < numOrbits; ++k)
+        {
+            const auto id = "ob" + std::to_string (k + 1);
+            const auto nm = k == 0 ? std::string ("Centre ") : "Orbite " + std::to_string (k) + " ";
+            m.params.push_back (C (id + "grid", nm + "grille", gridNames(), 0));
+            m.params.push_back (C (id + "acc", nm + "accents", accentNames(), 0));
+            m.params.push_back (C (id + "var", nm + "variation", drumVarNames(), 0));
+            m.params.push_back (C (id + "phrase", nm + "phrase", phraseNames(), 1));
+            m.params.push_back (C (id + "rmotif", nm + "motif rythmique", rhythmMotifNames(), 0));
+        }
+    }
+
+    //----------------------------------------------------------------------------------------------------------
+    // Motifs mélodiques
+    constexpr int kOct = 1000; // « l'octave » : la taille de la gamme (7 degrés en majeur, 5 en pentatonique)
+    struct MotifTable { int n; bool level; int v[16]; }; // level : niveaux 0..100 ramenés à l'ambitus
+    inline const MotifTable* motifTable (int motif) noexcept
+    {
+        static const MotifTable stairs { 4, true, { 25, 50, 75, 100 } }, accPsy { 4, true, { 100, 40, 70, 40 } },
+            gallop { 4, true, { 100, 0, 100, 100 } }, gate { 16, true, { 100, 0, 100, 100, 0, 100, 100, 0, 100, 0, 100, 100, 0, 100, 100, 0 } },
+            neighbor { 4, false, { 0, 1, 0, -1 } }, trill { 2, false, { 0, 1 } }, octave { 2, false, { 0, kOct } },
+            a135 { 3, false, { 0, 2, 4 } }, a1358 { 4, false, { 0, 2, 4, kOct } }, a158 { 3, false, { 0, 4, kOct } },
+            a135853 { 6, false, { 0, 2, 4, kOct, 4, 2 } }, aDown { 4, false, { kOct, 4, 2, 0 } }, answer { 8, false, { 0, 2, 4, 4, 3, 2, 1, 0 } },
+            psy { 4, false, { 0, 0, 1, 0 } }, goa { 4, false, { 0, kOct, 4, kOct } }, techno { 4, false, { 0, -1, 0, 4 } },
+            acid { 8, false, { 0, 0, kOct, 0, 2, 0, kOct, 1 } };
+        switch (motif)
+        {
+            case mStairs: return &stairs;   case mAccPsy: return &accPsy;   case mGallop: return &gallop;   case mGate: return &gate;
+            case mNeighbor: return &neighbor; case mTrill: return &trill;   case mOctave: return &octave;   case mArp135: return &a135;
+            case mArp1358: return &a1358;   case mArp158: return &a158;     case mArp135853: return &a135853; case mArpDown: return &aDown;
+            case mAnswer: return &answer;   case mPsy: return &psy;         case mGoa: return &goa;         case mTechno: return &techno;
+            case mAcid: return &acid;       default: return nullptr;
+        }
+    }
+    /** Nombre de notes avant de reboucler (longueur réglée, sinon la longueur naturelle du motif). */
+    inline int motifPeriod (int motif, int amb, int mlen) noexcept
+    {
+        if (motif <= mFixed) return 1;
+        if (mlen > 0) return mlen;
+        amb = std::max (1, amb);
+        if (const auto* t = motifTable (motif)) return t->n;
+        switch (motif)
+        {
+            case mUp: case mDown: return amb + 1;
+            case mUpDown: case mPedalUp: case mPedalDown: return 2 * amb;
+            case mWaves: case mRandom: return 8;
+            case mWalk: return 16;
+            case mStepsUp: case mStepsDown: return 2 * (amb + 1);
+            case mSeqUp: case mSeqDown: case mCascade: return 3 * std::max (1, amb - 1);
+            case mSpiral: return amb >= 2 ? 2 * (amb - 1) : 2;
+            case mPedalTop: return 2 * amb;
+            case mConverge: return amb + 1;
+            default: return 1;
+        }
+    }
+    /** Degré (depuis la note de l'orbite) du pas i (0..P-1) d'un motif ; n : taille de la gamme. */
+    inline int motifDegree (int motif, long long i, int P, int amb, int n, int seed, int k) noexcept
+    {
+        if (motif <= mFixed || P <= 0) return 0;
+        const int A = std::max (1, amb);
+        if (const auto* t = motifTable (motif))
+        {
+            const int v = t->v[(size_t) (i % t->n)];
+            if (t->level) return (int) std::lround (v / 100.0 * A);
+            return v == kOct ? n : v;
+        }
+        const auto up = [&] { return P > 1 ? (int) std::lround ((double) i * A / (P - 1)) : 0; };
+        const auto key = [&] (long long s) { return (std::uint64_t) (seed + 1) * 2654435761ULL + (std::uint64_t) (k + 1) * 40503ULL + (std::uint64_t) s * 9176ULL; };
+        switch (motif)
+        {
+            case mUp: return up();
+            case mDown: return A - up();
+            case mUpDown: { const double x = P > 1 ? (double) i / P : 0.0; return (int) std::lround ((x <= 0.5 ? 2.0 * x : 2.0 - 2.0 * x) * A); }
+            case mWaves: return (int) std::lround ((0.5 - 0.5 * std::cos (6.283185307179586 * (double) i / P)) * A);
+            case mPedalUp: return (i & 1) ? 1 + (int) (((i - 1) / 2) % A) : 0;
+            case mPedalDown: return (i & 1) ? A - (int) (((i - 1) / 2) % A) : 0;
+            case mWalk:
+            {
+                // marche d'un degré à la fois, attirée vers le milieu de l'ambitus (sinon elle colle à la note de départ)
+                int d = 0;
+                for (long long s = 1; s <= i; ++s)
+                {
+                    const double pUp = 2 * d <= A ? 0.68 : 0.32;
+                    d += hash01 (key (s)) < pUp ? 1 : -1;
+                    d = std::clamp (d, 0, A);
+                }
+                return d;
+            }
+            case mRandom: return std::min (A, (int) (hash01 (key (i + 77)) * (A + 1)));
+            // 29 nov. 2026 : paliers (chaque note deux fois), séquences de 3 notes qui avancent d'un cran, spirale
+            // (deux pas en avant, un en arrière), pédale en haut (la note du haut reste, le bas monte), cascade (groupes
+            // de 3 qui descendent, chaque groupe un cran plus haut), resserrement (le grave et l'aigu se rapprochent)
+            case mStepsUp: return std::min (A, (int) (i / 2));
+            case mStepsDown: return A - std::min (A, (int) (i / 2));
+            case mSeqUp: return std::min (A, (int) (i / 3 + i % 3));
+            case mSeqDown: return A - std::min (A, (int) (i / 3 + i % 3));
+            case mCascade: return std::min (A, (int) (i / 3 + 2 - i % 3));
+            case mSpiral: return std::min (A, (int) ((i & 1) ? i / 2 + 2 : i / 2));
+            case mPedalTop: return (i & 1) ? (int) (((i - 1) / 2) % A) : A;
+            case mConverge: return (i & 1) ? std::max (0, A - (int) (i / 2)) : std::min (A, (int) (i / 2));
+            default: return 0;
+        }
+    }
+    /** Le motif avance-t-il degré par degré (le pas l'agrandit) ? Les arpèges et motifs écrits sur l'accord gardent
+        leurs intervalles. */
+    inline bool motifScalable (int motif) noexcept
+    {
+        switch (motif)
+        {
+            case mOctave: case mArp135: case mArp1358: case mArp158: case mArp135853: case mArpDown: case mAnswer: case mGoa: case mTechno: case mAcid: return false;
+            default: return true;
+        }
+    }
+    /** Pas du motif (0 seconde, 1 tierce, 2 quarte, 3 quinte) : chaque cran vaut 1 à 4 degrés ; au-delà de deux octaves
+        (ou sous une octave), la note est repliée d'une octave (le motif reste dans un registre jouable). */
+    inline int stepScale (int motif, int d, int step, int n) noexcept
+    {
+        if (step <= 0 || ! motifScalable (motif)) return d;
+        n = std::max (1, n);
+        int v = d * (std::min (step, 3) + 1);
+        while (v > 2 * n) v -= n;
+        while (v < -n) v += n;
+        return v;
+    }
+
+    //----------------------------------------------------------------------------------------------------------
+    // Le générateur (commun au moteur et, recopié à l'identique, à l'interface : impression dans le pattern)
+
+    /** Une orbite, lue dans les réglages. */
+    struct Orb
+    {
+        int k = 0, hits = 0, value = 0;           // value : son (batterie) ou note (degré / demi-tons)
+        double lq = 1.0, T = 2.7;                 // lq > 0 : au tempo (en noires) ; sinon cycle libre de T secondes
+        double rot = 0.0, vel = 1.0, prob = 1.0;
+        bool back = false, mel = false, follow = true;
+        int grid = 0, acc = 0, var = 0, phrase = 4, motif = 0, amb = 4, mlen = 0;
+        int step = 0, shift = 0;                  // v3 (synthés) : pas et décalage du motif
+    };
+    /** Le contexte commun. */
+    struct Ctx
+    {
+        double qps = 2.0, swingQ = 0.0, ppqNow = 0.0;
+        int scale = 9, scaleSize = 5; bool scaleOnly = true;
+        int prog = 0; double chordQ = 4.0, evol = 0.0, evolQ = 32.0; int seed = 1;
+        // 29 nov. 2026 : variation d'ensemble des batteries (phrase en mesures de 4 noires)
+        int ensVar = 0, ensBars = 4; bool ensCentre = false; int ensFirst = 0;
+    };
+    /** Un coup : t en noires (au tempo) ou en secondes (libre) depuis le départ ; gapSec : écart jusqu'au coup suivant. */
+    struct Hit { double t; float vel; int value; double gapSec; int j; };
+
+    /** Décalage maximal des petits coups ajoutés après un coup (en noires) : pour regarder assez loin en arrière. */
+    inline double extraLookQ (const Orb& o) noexcept
+    {
+        if (o.mel) return 0.0;
+        switch (o.motif) { case rRatchet2: return 0.125; case rRatchet3: return 2.0 / 12.0; case rFlam: return 1.0 / 24.0; case rEcho: return 0.25; case rGallop: return 0.75;
+                           case rTriplet: return 1.0 / 3.0; case rStutter: return 0.375; default: return 0.0; }
+    }
+    /** Avance maximale des petits coups joués AVANT le coup (fantôme avant, drag), en noires : pour regarder assez loin
+        en avant. */
+    inline double extraAheadQ (const Orb& o) noexcept
+    {
+        if (o.mel) return 0.0;
+        switch (o.motif) { case rGhostBefore: return 0.25; case rDrag: return 1.0 / 6.0; default: return 0.0; }
+    }
+
+    /** Tous les coups du tour c (c ≥ 0) d'une orbite, dans l'ordre du motif ; emit (const Hit&). */
+    template <typename Emit>
+    void tourHits (const Orb& o, const Ctx& x, long long c, Emit&& emit) noexcept
+    {
+        if (c < 0 || o.hits <= 0) return;
+        const bool tempo = o.lq > 0.0;
+        const double L = tempo ? o.lq : std::max (0.1, o.T);
+        const int N = std::max (1, o.phrase);
+        const int tin = (int) (c % N);
+        const bool last = tin == N - 1;
+        const int v = o.var;
+        if (last && (o.mel ? v == vBreath : v == dvBreath)) return;
+        int h = std::clamp (o.hits, 0, 16);
+        const int spq = tempo ? gridStepsPerQuarter (o.grid) : 0;
+        const int S = spq > 0 ? std::max (1, (int) std::lround (o.lq * spq)) : 0;
+        if (S > 0 && h > S) h = S;
+        int mult = 1;
+        if (! o.mel && (o.motif == rBuild || o.motif == rSlow))
+        {
+            const int lvl = std::min (3, (4 * tin) / N);
+            mult = 1 << (o.motif == rBuild ? lvl : 3 - lvl);
+        }
+        if (last && (o.mel ? (v == vDense || v == vSoar) : (v == dvDense || v == dvFill))) mult *= 2;
+        const int hc = std::min (h * mult, 128);
+        int Sc = S * mult;
+        if (Sc > 4096) Sc = 0;
+        int rotSteps = S > 0 ? (int) std::lround (o.rot * S) : 0;
+        double rotF = o.rot;
+        if (last && ! o.mel && v == dvShift) { if (S > 0) ++rotSteps; else rotF += 0.5 / h; }
+        const double gapSec = (L / hc) / (tempo ? x.qps : 1.0);
+        const int n = std::max (1, x.scaleSize);
+        const int P = o.mel ? motifPeriod (o.motif, o.amb, o.mlen) : 1;
+        const double toQ = tempo ? 1.0 : x.qps; // une unité de temps en noires (libre : les secondes)
+        for (int j = 0; j < hc; ++j)
+        {
+            double ph;
+            if (Sc > 0)
+            {
+                const long long pos = ((long long) j * Sc + hc - 1) / hc; // euclidien : 3 sur 8 = 3-3-2
+                ph = (double) ((pos + (long long) rotSteps * mult) % Sc) / Sc;
+            }
+            else { ph = (double) j / hc + rotF; ph -= std::floor (ph); }
+            if (o.back) { ph = 1.0 - ph; if (ph >= 1.0) ph -= 1.0; }
+            if (! o.mel && last && v == dvFill && (j & 1) != 0 && ph < 0.5) continue;
+            if (! o.mel && last && v == dvBreak && (tempo ? ph * L >= L - std::min (1.0, L) - 1.0e-9 : ph >= 0.75)) continue;
+            const double tq = ((double) c + ph) * L; // avant le swing
+            // 29 nov. 2026 : variation d'ensemble (dernière mesure de la phrase, toutes les orbites au tempo)
+            const bool ens = ! o.mel && tempo && (x.ensVar != evNone || x.ensFirst != efNone);
+            const auto bar = ens ? (long long) std::floor (tq / 4.0 + 1.0e-9) : 0LL;
+            const double inBar = ens ? tq - 4.0 * (double) bar : 0.0;
+            const bool ensLast = ens && x.ensVar != evNone && (o.k > 0 || x.ensCentre) && bar % std::max (1, x.ensBars) == x.ensBars - 1;
+            if (ensLast && (x.ensVar == evSilence || (x.ensVar == evBreak1 && inBar >= 3.0 - 1.0e-9) || (x.ensVar == evBreak2 && inBar >= 2.0 - 1.0e-9))) continue;
+            double t = tq;
+            if (tempo && x.swingQ > 0.0)
+            {
+                const auto s16 = t * 4.0, r16 = std::round (s16);
+                if (std::abs (s16 - r16) < 1.0e-6 && ((long long) r16 & 1LL) != 0) t += x.swingQ;
+            }
+            // probabilité : le même tirage que la v1 (le même tour rejoue pareil)
+            if (o.prob < 1.0 && hash01 ((std::uint64_t) (std::int64_t) c * 7919u + (std::uint64_t) (o.k * 131 + j) * 104729u + 17u) >= o.prob) continue;
+            // accents
+            const double prog = ((double) tin + ph) / N;
+            double a = 1.0;
+            switch (o.acc)
+            {
+                case aFirst: a = j == 0 ? 1.0 : 0.65; break;
+                case aStrong: a = tempo ? (std::abs (tq - std::round (tq)) < 1.0e-6 ? 1.0 : 0.65) : (j == 0 ? 1.0 : 0.65); break;
+                case aOff: { const auto f = tq - std::floor (tq); a = tempo && std::abs (f - 0.5) < 1.0e-6 ? 1.0 : 0.65; break; }
+                case aCresc: a = 0.35 + 0.65 * prog; break;
+                case aDecresc: a = 1.0 - 0.65 * prog; break;
+                case aRandom: a = 0.5 + 0.5 * hash01 ((std::uint64_t) (x.seed + 7) * 2246822519ULL + (std::uint64_t) (o.k + 1) * 3266489917ULL + (std::uint64_t) (tin * 131 + j) * 668265263ULL); break;
+                case aPsy: { static constexpr double ap[] { 1.0, 0.4, 0.7, 0.4 }; a = ap[j & 3]; break; }
+                default:
+                    if (o.acc >= aShaker)
+                        a = styleAccent (o.acc, tempo, tq, j, (std::uint64_t) (x.seed + 29) * 2246822519ULL + (std::uint64_t) (std::int64_t) c * 3266489917ULL
+                                                                 + (std::uint64_t) (o.k * 64 + j) * 668265263ULL);
+                    break;
+            }
+            if (! o.mel && o.motif == rBuild) a *= 0.35 + 0.65 * prog;
+            if (! o.mel && o.motif == rSlow) a *= 1.0 - 0.65 * prog;
+            // premier temps de la phrase d'ensemble : accent (tout ce qui frappe sur le 1)
+            const bool ensOne = ens && (x.ensFirst == efAccent || x.ensFirst == efBoth) && inBar < 1.0e-6 && bar % std::max (1, x.ensBars) == 0;
+            const auto vel = (float) std::clamp (ensOne ? std::max (o.vel * a * 1.3 + 0.1, 0.9) : o.vel * a, 0.02, 1.0);
+            int value = o.value;
+            if (o.mel)
+            {
+                const long long idx = c * h + j + o.shift; // v3 : le motif démarre plus loin (canon entre orbites)
+                long long i = idx % P;
+                bool retro = last && v == vRetro, inv = last && v == vInvert;
+                int add = 0;
+                if (last && v == vTranspose) add += 2;
+                if (last && v == vOctave) add += n;
+                const double q = tempo ? tq : x.ppqNow;
+                if (o.k > 0 && x.evol > 0.0)
+                {
+                    const auto ph8 = (long long) std::floor (q / std::max (1.0, x.evolQ));
+                    const auto ek = (std::uint64_t) (x.seed + 3) * 1000003ULL + (std::uint64_t) ph8 * 7919ULL + (std::uint64_t) o.k * 104729ULL;
+                    if (ph8 >= 1 && hash01 (ek) < x.evol)
+                        switch ((int) (hash01 (ek + 5555ULL) * 6.0))
+                        {
+                            case 0: add += 1; break;
+                            case 1: add -= 1; break;
+                            case 2: add += 2; break;
+                            case 3: add += n; break;
+                            case 4: retro = ! retro; break;
+                            default: inv = ! inv; break;
+                        }
+                }
+                if (retro) i = P - 1 - i;
+                int mo = stepScale (o.motif, motifDegree (o.motif, i, P, o.amb, n, x.seed, o.k), o.step, n);
+                if (inv) mo = -mo;
+                if (last && v == vAnswer && j == hc - 1) mo = 4;
+                if (last && v == vSoar) mo = std::min (j, 2 * n);
+                mo += add;
+                int r = 0;
+                if (x.prog > 0 && o.follow && x.prog < (int) progressions().size())
+                {
+                    const auto& pr = progressions()[(size_t) x.prog];
+                    const auto ci = (long long) std::floor (q / std::max (0.5, x.chordQ));
+                    r = pr.deg[(size_t) (((ci % pr.n) + pr.n) % pr.n)];
+                }
+                value = x.scaleOnly ? o.value + mo + r : o.value + degreeSemis (x.scale, mo + r);
+            }
+            const bool flam = ! o.mel && o.motif == rFlam; // le premier coup est l'appoggiature, le second le vrai coup
+            emit (Hit { t, flam ? (float) std::max (0.02, vel * 0.55) : vel, value, gapSec, j });
+            if (! o.mel)
+            {
+                // petits coups ajoutés après le coup (en noires, ramenés à l'unité de temps)
+                const auto sub = [&] (double offQ, double g) { emit (Hit { t + offQ / toQ, (float) std::clamp (vel * g, 0.02, 1.0), value, gapSec, j }); };
+                switch (o.motif)
+                {
+                    case rRatchet2: sub (0.125, 0.7); break;
+                    case rRatchet3: sub (1.0 / 12.0, 0.65); sub (2.0 / 12.0, 0.8); break;
+                    case rFlam: sub (1.0 / 24.0, 1.0); break;
+                    case rEcho: sub (0.25, 0.35); break;
+                    case rGallop: sub (0.5, 0.7); sub (0.75, 0.85); break;
+                    // 29 nov. 2026 : une double douce juste avant ; deux petits coups serrés avant (triolets de triples) ;
+                    // deux triolets de doubles après (le coup devient un triolet) ; le coup répété en triples croches
+                    case rGhostBefore: sub (-0.25, 0.35); break;
+                    case rDrag: sub (-1.0 / 6.0, 0.45); sub (-1.0 / 12.0, 0.6); break;
+                    case rTriplet: sub (1.0 / 6.0, 0.6); sub (2.0 / 6.0, 0.75); break;
+                    case rStutter: sub (0.125, 0.75); sub (0.25, 0.6); sub (0.375, 0.45); break;
+                    default: break;
+                }
+                // variation d'ensemble : plus dense (un coup au milieu de chaque écart), fill de la deuxième moitié de
+                // la mesure (doubles ou triolets jusqu'au coup suivant, en crescendo)
+                if (ensLast)
+                {
+                    const double gapQ = L / hc;
+                    if (x.ensVar == evDense && gapQ >= 0.25 - 1.0e-9 && inBar + gapQ * 0.5 < 4.0 - 1.0e-9) sub (gapQ * 0.5, 0.7);
+                    if ((x.ensVar == evFill || x.ensVar == evFillTri) && inBar >= 2.0 - 1.0e-9)
+                    {
+                        const double g = x.ensVar == evFill ? 0.25 : 1.0 / 6.0;
+                        for (int e = 1; e < 24 && e * g < gapQ - 1.0e-9 && inBar + e * g < 4.0 - 1.0e-9; ++e)
+                            sub (e * g, 0.55 + 0.45 * std::clamp ((inBar + e * g - 2.0) / 2.0, 0.0, 1.0));
+                    }
+                }
+            }
+        }
+        // roulement final : le dernier temps de la phrase en doubles croches, en crescendo
+        if (! o.mel && last && v == dvRoll && tempo && L >= 1.0)
+            for (int e = 4; e >= 1; --e)
+                emit (Hit { ((double) c + 1.0) * L - e * 0.25, (float) std::clamp (o.vel * (1.0 - 0.12 * e), 0.02, 1.0), o.value, 0.25 / x.qps, 100 + e });
+    }
+
+    /** 29 nov. 2026 : coups propres à la variation d'ensemble des batteries, dans [q0, q1[ (en noires, avant le swing) :
+        le roulement final (le dernier temps de la phrase en doubles, en crescendo) et le son du premier temps.
+        emit (const Hit&) ; Hit::j = 200 (roulement) ou 201 (premier temps). */
+    template <typename Emit>
+    void ensembleHits (const Ctx& x, int rollPad, int firstPad, double q0, double q1, Emit&& emit) noexcept
+    {
+        const int B = std::max (1, x.ensBars);
+        const double P = 4.0 * B;
+        const auto p0 = (long long) std::floor (q0 / P) - 1, p1 = (long long) std::floor (q1 / P) + 1;
+        for (auto ph = std::max (0LL, p0); ph <= p1; ++ph)
+        {
+            const double start = (double) ph * P;
+            if ((x.ensFirst == efPad || x.ensFirst == efBoth) && start >= q0 - 1.0e-12 && start < q1 - 1.0e-12)
+                emit (Hit { start, 1.0f, firstPad, 0.5 / x.qps, 201 });
+            if (x.ensVar == evRoll)
+                for (int e = 0; e < 4; ++e)
+                {
+                    const double t = start + P - 1.0 + e * 0.25;
+                    if (t >= q0 - 1.0e-12 && t < q1 - 1.0e-12) emit (Hit { t, (float) (0.5 + 0.15 * e), rollPad, 0.25 / x.qps, 200 });
+                }
+        }
+    }
+
+    /** Le générateur : appelé au début de chaque bloc (fil audio). trigger (orbite, son ou note, vélocité, écart en s). */
+    struct Runner
+    {
+        int base = -1;          // index de « orbion » / « omon » (-1 : pas d'Orbitorium)
+        int count = numOrbits, stride = numFields, globals = numGlobals; // batterie (16 orbites) ou synthé (8, mélodique)
+        int extBase = -1, extStride = extDrumFields, extGlobals = extDrumGlobals; // v2 (-1 : réglages v1 seuls)
+        int v3Base = -1;                                                           // v3 des synthés (-1 : absent)
+        bool mel = false;
+        double freeT = 0.0;     // secondes depuis le départ de la lecture (orbites libres)
+        bool wasPlaying = false;
+        std::array<std::atomic<float>, numOrbits> phase {};   // position sur le tour (écran), -1 : muette
+        std::array<std::atomic<float>, numOrbits> flash {};   // 1 au coup, puis retombe
+        std::array<std::atomic<float>, melOrbits> lastNote {}; // dernière note jouée (mélodique, écran)
+        std::atomic<bool> running { false };
+        std::array<float, numOrbits> fl {};
+
+        int ensBase = -1;       // 29 nov. 2026 : variation d'ensemble des batteries (-1 : absente)
+        int keyBase = -1;       // 29 nov. 2026 : cycle des quintes des synthés (-1 : absent)
+        int pathBase = -1;      // 29 nov. 2026 : ordre manuel des tonalités (5 cases, -1 : absent)
+        Key curKey;             // tonalité du coup en cours (pendant trigger) ; noteOf() s'en sert
+        std::atomic<int> keyShown { 0 }; // écran : décalage de la tonique × 100 + gamme
+        /** 29 nov. 2026 : sur un synthé à accordage (Mycélium) dont la gamme n'a pas 12 degrés (Slendro, Pelog, 19 égaux…),
+            une touche = un degré de l'accordage : l'orbite joue le degré lui-même (vrai gamelan), l'octave de l'Orbitorium
+            vaut une période de l'accordage, tonique et changements de tonalité sont ramenés en degrés. */
+        int noteOf (const float* g, int value) const noexcept
+        {
+            if (tunCount <= 0 || tunCount == 12) return melNoteKey (g, value, curKey);
+            const auto shift = (int) std::lround ((std::clamp ((int) g[mgRoot], 0, 11) - tunRoot + curKey.add) * tunCount / 12.0);
+            return std::clamp (60 + tunRoot + (std::clamp ((int) g[mgOct], 0, 8) - 4) * tunCount + shift + value, 0, 127);
+        }
+        int tunBase = -1, tunRootIdx = -1, tunCount = 0, tunRoot = 0; // accordage du synthé (-1 : sans accordage)
+        void bind (const grv::engine::ModuleDesc& d) { base = d.indexOf ("orbion"); extBase = d.indexOf ("orbiseed"); ensBase = d.indexOf ("orbiensvar"); }
+        void bindMelodic (const grv::engine::ModuleDesc& d)
+        {
+            base = d.indexOf ("omon"); count = melOrbits; stride = melFields; globals = melGlobals; mel = true;
+            extBase = d.indexOf ("omprog"); extStride = extMelFields; extGlobals = extMelGlobals;
+            v3Base = d.indexOf ("om1step");
+            keyBase = d.indexOf ("omkeymove");
+            pathBase = d.indexOf ("omkp1");
+            tunBase = d.indexOf ("tunsys");
+            tunRootIdx = d.indexOf ("tunroot");
+            for (auto& n : lastNote) n.store (-1.0f, std::memory_order_relaxed);
+        }
+        bool present() const noexcept { return base >= 0; }
+
+        bool centreHit = false;     // le centre a frappé pendant le bloc (gravité)
+        int centrePad = 0;
+
+        /** Lit une orbite dans les réglages (v1 + v2). */
+        Orb orbit (const float* p, int k) const noexcept
+        {
+            const auto* o = p + base + globals + k * stride;
+            Orb b;
+            b.k = k; b.mel = mel;
+            b.hits = std::clamp ((int) std::lround (o[oHits]), 0, 16);
+            b.value = (int) std::lround (o[oPad]);
+            const auto li = std::clamp ((int) o[oLen], 0, lenFree);
+            b.lq = lenQuarters (li);
+            b.T = std::max (0.1, (double) o[oFree]);
+            b.rot = std::clamp (o[oRot] / 100.0, 0.0, 1.0);
+            b.vel = std::clamp (o[oVel] / 100.0, 0.0, 1.0);
+            b.prob = std::clamp (o[oProb] / 100.0, 0.0, 1.0);
+            b.back = o[oDir] > 0.5f;
+            if (extBase >= 0)
+            {
+                const auto* e = p + extBase + extGlobals + k * extStride;
+                b.grid = std::clamp ((int) e[xGrid], 0, 5);
+                b.acc = std::clamp ((int) e[xAcc], 0, numAccents - 1);
+                b.var = std::clamp ((int) e[xVar], 0, mel ? 8 : 6);
+                b.phrase = phraseTours ((int) e[xPhrase]);
+                b.motif = std::clamp ((int) e[xMotif], 0, mel ? numMotifs - 1 : numRhythmMotifs - 1);
+                if (mel)
+                {
+                    b.amb = std::clamp ((int) std::lround (e[xAmb]), 1, 14);
+                    b.mlen = std::clamp ((int) std::lround (e[xMlen]), 0, 16);
+                    b.follow = e[xFollow] > 0.5f;
+                }
+            }
+            if (mel && v3Base >= 0)
+            {
+                const auto* y = p + v3Base + k * v3MelFields;
+                b.step = std::clamp ((int) y[yStep], 0, 3);
+                b.shift = std::clamp ((int) std::lround (y[yShift]), 0, 15);
+            }
+            return b;
+        }
+        /** Le contexte commun (swing, gamme, accords, évolution). */
+        Ctx context (const float* p, double ppq, double bpm) const noexcept
+        {
+            Ctx x;
+            x.qps = std::clamp (bpm, 20.0, 400.0) / 60.0;
+            x.swingQ = (std::clamp ((double) p[base + 1], 50.0, 75.0) / 100.0 - 0.5) * 0.5;
+            x.ppqNow = ppq;
+            if (mel)
+            {
+                const auto* g = p + base;
+                x.scale = std::clamp ((int) g[mgScale], 0, (int) scales().size() - 1);
+                x.scaleSize = scales()[(size_t) x.scale].n;
+                x.scaleOnly = g[mgScaleOnly] > 0.5f;
+            }
+            if (extBase >= 0)
+            {
+                const auto* e = p + extBase;
+                if (mel)
+                {
+                    x.prog = std::clamp ((int) e[egProg], 0, (int) progressions().size() - 1);
+                    x.chordQ = chordQuarters ((int) e[egChord]);
+                    x.evol = std::clamp (e[egEvol] / 100.0, 0.0, 1.0);
+                    x.evolQ = evolQuarters ((int) e[egEvolPer]);
+                    x.seed = (int) std::lround (e[egSeed]);
+                }
+                else x.seed = (int) std::lround (e[0]);
+            }
+            if (! mel && ensBase >= 0)
+            {
+                const auto* e = p + ensBase;
+                x.ensVar = std::clamp ((int) e[enVar], 0, numEnsVars - 1);
+                x.ensBars = ensPhraseBars ((int) e[enPhrase]);
+                x.ensCentre = e[enScope] > 0.5f;
+                x.ensFirst = std::clamp ((int) e[enFirst], 0, 3);
+            }
+            return x;
+        }
+
+        template <typename Trigger>
+        void run (const float* p, double ppq, bool playing, double bpm, int n, double sr, Trigger&& trigger) noexcept
+        {
+            centreHit = false;
+            if (base < 0) return;
+            const bool on = p[base] > 0.5f;
+            running.store (on && playing, std::memory_order_relaxed);
+            if (playing && ! wasPlaying) freeT = 0.0;
+            wasPlaying = playing;
+            const auto dt = (double) n / sr;
+            const auto x = context (p, ppq, bpm);
+            const auto dq = dt * x.qps;
+            const auto decay = std::exp (-dt / 0.12);
+            // cycle des quintes : la tonalité du moment (au début du bloc), puis celle de chaque coup
+            const int kMove = mel && keyBase >= 0 ? std::clamp ((int) p[keyBase], 0, numKeyMoves - 1) : 0;
+            const double kPer = mel && keyBase >= 0 ? keyPerQuarters ((int) p[keyBase + 1]) : 32.0;
+            // ordre manuel des tonalités (cases remplies) : il passe avant le changement automatique
+            int slots[pathSlots] {};
+            bool pathOn = false;
+            if (mel && pathBase >= 0)
+                for (int i = 0; i < pathSlots; ++i) { slots[i] = (int) std::lround (p[pathBase + i]); pathOn = pathOn || (slots[i] >= 1 && slots[i] <= 24); }
+            const int tonic = mel ? std::clamp ((int) p[base + mgRoot], 0, 11) : 0;
+            if (mel && tunBase >= 0)
+            {
+                const auto ts = std::clamp ((int) p[tunBase], 0, grv::synth::tuning::count - 1);
+                tunCount = ts > 0 ? grv::synth::tuning::table (ts).count : 0;
+                tunRoot = tunRootIdx >= 0 ? std::clamp ((int) p[tunRootIdx], 0, 11) : 0;
+            }
+            else tunCount = 0;
+            auto keyNow = [&] (double q) { Key k; if (pathOn && pathKeyAt (slots, pathSlots, kPer, tonic, x.scale, q, k)) return k; return keyAt (kMove, kPer, x.seed, x.scale, q); };
+            curKey = keyNow (ppq);
+            if (mel) keyShown.store (curKey.add * 100 + curKey.scale, std::memory_order_relaxed);
+            bool anySolo = false;
+            for (int k = 0; k < count; ++k) anySolo = anySolo || p[base + globals + k * stride + oSolo] > 0.5f;
+            centrePad = std::clamp ((int) p[base + globals + oPad], 0, 15);
+            for (int k = 0; k < count; ++k)
+            {
+                const auto* o = p + base + globals + k * stride;
+                const auto b = orbit (p, k);
+                const bool audible = ! (o[oMute] > 0.5f) && (! anySolo || o[oSolo] > 0.5f);
+                const bool tempo = b.lq > 0.0;
+                const double L = tempo ? b.lq : b.T;
+                const double c0 = tempo ? ppq / L : freeT / L;
+                fl[(size_t) k] *= (float) decay;
+                const auto frac = c0 - std::floor (c0);
+                phase[(size_t) k].store (on && b.hits > 0 ? (float) (b.back ? 1.0 - frac : frac) : -1.0f, std::memory_order_relaxed);
+                if (on && playing && b.hits > 0 && audible)
+                {
+                    // fenêtre du bloc, en noires (au tempo) ou en secondes (libre) ; on regarde en arrière de quoi
+                    // retrouver les petits coups ajoutés et le swing
+                    const double a0 = tempo ? ppq : freeT, a1 = tempo ? ppq + dq : freeT + dt;
+                    const double look = (0.13 + extraLookQ (b) + x.swingQ + (x.ensVar != evNone ? 2.0 : 0.0)) / (tempo ? 1.0 : x.qps);
+                    const auto cFirst = std::max (0LL, (long long) std::floor ((a0 - look) / L) - 1);
+                    const auto cLast = (long long) std::floor ((a1 + extraAheadQ (b) / (tempo ? 1.0 : x.qps)) / L);
+                    for (auto c = cFirst; c <= cLast && c - cFirst < 512; ++c)
+                        tourHits (b, x, c, [&] (const Hit& h) {
+                            if (h.t < a0 - 1.0e-12 || h.t >= a1 - 1.0e-12) return;
+                            if (kMove != kmNone || pathOn) curKey = keyNow (tempo ? h.t : ppq);
+                            trigger (k, h.value, h.vel, h.gapSec);
+                            fl[(size_t) k] = 1.0f;
+                            if (k == 0) centreHit = true;
+                            if (mel && k < melOrbits) lastNote[(size_t) k].store ((float) noteOf (p + base, h.value), std::memory_order_relaxed); // la touche jouée (accordage compris)
+                        });
+                }
+                flash[(size_t) k].store (fl[(size_t) k], std::memory_order_relaxed);
+            }
+            // variation d'ensemble : roulement final et son du premier temps (pas en solo)
+            if (on && playing && ! mel && ensBase >= 0 && ! anySolo && (x.ensVar == evRoll || x.ensFirst == efPad || x.ensFirst == efBoth))
+            {
+                const auto* e = p + ensBase;
+                ensembleHits (x, std::clamp ((int) e[enRollPad], 0, 15), std::clamp ((int) e[enFirstPad], 0, 15), ppq, ppq + dq,
+                              [&] (const Hit& h) { trigger (-1, h.value, h.vel, h.gapSec); });
+            }
+            if (playing) freeT += dt;
+        }
+
+        /** Gravité (0..1) : part de baisse des autres sons après un coup du centre. */
+        double gravity (const float* p) const noexcept { return base < 0 ? 0.0 : std::clamp (p[base + 2] / 100.0, 0.0, 1.0); }
+
+        /** Écran : en marche, puis 16 positions (−1 : muette), puis 16 éclats ; 33 valeurs (mélodique : + 8 notes, puis la
+            tonalité en cours : décalage de la tonique et gamme ; 43 valeurs). */
+        int status (float* out, int max) const noexcept
+        {
+            if (base < 0 || max < 33) return 0;
+            out[0] = running.load (std::memory_order_relaxed) ? 1.0f : 0.0f;
+            for (int k = 0; k < numOrbits; ++k)
+            {
+                out[1 + k] = k < count ? phase[(size_t) k].load (std::memory_order_relaxed) : -1.0f;
+                out[17 + k] = k < count ? flash[(size_t) k].load (std::memory_order_relaxed) : 0.0f;
+            }
+            if (! mel || max < 33 + melOrbits + 2) return 33;
+            for (int k = 0; k < melOrbits; ++k) out[33 + k] = lastNote[(size_t) k].load (std::memory_order_relaxed);
+            // 29 nov. 2026 : la tonalité en cours (cycle des quintes) : décalage de la tonique, gamme
+            const auto ks = keyShown.load (std::memory_order_relaxed);
+            const auto kadd = (int) std::lround (ks / 100.0);
+            out[33 + melOrbits] = (float) kadd;
+            out[34 + melOrbits] = (float) (ks - kadd * 100);
+            return 35 + melOrbits;
+        }
+    };
+
+    /** Orbitorium mélodique joué par un instrument (29 nov. 2026 : commun à tous les synthés, repris de Good Doctor 2).
+        - Les notes des orbites sont tenues le temps de leur durée (une part de l'écart jusqu'au coup suivant).
+        - Quand l'arpège de la piste est en marche, elles passent par un arpège aux mêmes réglages : chaque orbite tient
+          sa note, l'arpège joue les notes tenues (le clavier et le séquenceur gardent l'arpège de la piste, à part).
+        L'instrument appelle bind() (sa description), setPosition() à chaque bloc du moteur, et run() avant de rendre
+        chaque petit bloc (64 échantillons au plus), avec ses réglages ; run() joue par les fonctions données. */
+    struct MelodicHost
+    {
+        Runner r;
+        struct Held { int note = -1; double left = 0.0; };
+        std::array<Held, 16> held {};
+        double ppq = 0.0;
+        bool playing = false, arpOn = false, any = false;
+        grv::engine::Arpeggiator arp;
+        int arpI = -1, arpOnI = -1, arpStepsI = -1;
+
+        void bind (const grv::engine::ModuleDesc& d)
+        {
+            r.bindMelodic (d);
+            arpI = d.indexOf ("arp_mode"); arpOnI = d.indexOf ("arp_on");
+            arpStepsI = arpI >= 0 && d.indexOf ("arp_steps") == arpI + 6 ? arpI + 6 : -1;
+        }
+        bool present() const noexcept { return r.present(); }
+        void setPosition (double q, bool pl) noexcept { ppq = q; playing = pl; }
+        void reset() noexcept { for (auto& h : held) h = {}; arp.clear(); arpOn = false; any = false; }
+        /** Faut-il appeler run() ? (en marche, ou des notes à relâcher) */
+        bool needed (const float* p) const noexcept { return present() && (p[r.base + mgOn] > 0.5f || any || arpOn); }
+        /** Écran : celui de l'instrument (own valeurs) au début, celui de l'Orbitorium à partir de la valeur 64. */
+        static constexpr int statusAt = 64;
+        int status (float* out, int max, int own = 0) const noexcept
+        {
+            if (! present() || own > statusAt || max < statusAt + 35 + melOrbits) return own;
+            for (int k = std::max (0, own); k < statusAt; ++k) out[k] = 0.0f;
+            return statusAt + r.status (out + statusAt, max - statusAt);
+        }
+
+        template <typename On, typename Off>
+        void run (const float* p, int n, double sr, double bpm, On&& noteOn, Off&& noteOff) noexcept
+        {
+            if (! present()) return;
+            const auto dt = (double) n / sr;
+            const bool arpWanted = arpI >= 0 && p[arpI] >= 0.5f && (arpOnI < 0 || p[arpOnI] >= 0.5f);
+            auto hold = [&] (int note, float vel) { if (arpOn) arp.noteOn (note, vel, false); else noteOn (note, vel); };
+            auto drop = [&] (int note) { if (arpOn) arp.noteOff (note); else noteOff (note); };
+            if (arpWanted != arpOn)
+            {
+                // l'arpège vient d'être mis en marche ou coupé : les notes tenues repartent de l'autre côté
+                for (auto& h : held) if (h.note >= 0) { drop (h.note); h = {}; }
+                if (arpOn) arp.flush ([&] (int note) { noteOff (note); });
+                arpOn = arpWanted;
+            }
+            for (auto& h : held)
+                if (h.note >= 0) { h.left -= dt; if (h.left <= 0.0) { drop (h.note); h = {}; } }
+            const auto* g = p + r.base;
+            const bool on = g[mgOn] > 0.5f;
+            if (! (on && playing))
+                for (auto& h : held) if (h.note >= 0) { drop (h.note); h = {}; }
+            const auto qps = std::clamp (bpm, 20.0, 400.0) / 60.0;
+            r.run (p, ppq, playing, bpm, n, sr, [&] (int k, int value, float vel, double gapSec) {
+                const auto* o = g + melGlobals + k * melFields;
+                const auto note = r.noteOf (g, value); // 29 nov. 2026 : dans la tonalité du moment (cycle des quintes)
+                const auto len = std::clamp (gapSec * o[numFields] / 100.0, 0.02, 8.0);
+                for (auto& w : held) if (w.note == note) { drop (note); w = {}; } // la même note repart
+                size_t slot = 0;
+                for (size_t i = 0; i < held.size(); ++i) { if (held[i].note < 0) { slot = i; break; } if (held[i].left < held[slot].left) slot = i; }
+                if (held[slot].note >= 0) drop (held[slot].note);
+                hold (note, std::max (0.05f, vel));
+                held[slot] = { note, len };
+            });
+            if (arpOn)
+            {
+                static constexpr double rates[] { 1.0, 0.5, 1.0 / 3.0, 0.25, 1.0 / 6.0, 0.125, 0.75, 1.0 / 12.0 };
+                const float* q = p + arpI;
+                grv::engine::Arpeggiator::Settings s;
+                s.mode = (int) q[0];
+                s.octaves = (int) std::lround (q[1]);
+                s.stepQuarters = rates[std::clamp ((int) q[2], 0, 7)];
+                s.gate = q[3] / 100.0;
+                s.hold = false; // les orbites tiennent leurs notes elles-mêmes (le maintien de la piste reste au clavier)
+                s.swing = q[5] / 100.0;
+                if (arpStepsI >= 0) { s.steps = (int) std::lround (p[arpStepsI]); s.transpose = p + arpStepsI + 1; s.velocity = p + arpStepsI + 17; }
+                arp.process (s, ppq, playing && on, qps / sr, n, [&] (int note, float vel) { noteOn (note, vel); }, [&] (int note) { noteOff (note); });
+            }
+            any = false;
+            for (const auto& h : held) any = any || h.note >= 0;
+            ppq += dt * qps;
+        }
+    };
+
+    /** Réglages de l'Orbitorium des batteries, toutes versions, à la FIN d'une description (29 nov. 2026 : toutes les
+        boîtes à rythmes). */
+    inline void addDrumAll (grv::engine::ModuleDesc& m) { addParams (m); addParamsV2 (m); addParamsV3 (m); }
+
+    /** Orbitorium des batteries joué par un instrument qui n'est pas une DrumKit (Micro Tonnerre, DFAM, Kick Forge) :
+        l'instrument appelle bind(), setPosition() et run() au début de chaque bloc ; run() déclenche par hit (pad,
+        vélocité). Gravité : gain() pour les sons autres que celui du centre. */
+    struct DrumHost
+    {
+        Runner r;
+        double ppq = 0.0, grav = 0.0;
+        bool playing = false;
+        void bind (const grv::engine::ModuleDesc& d) { r.bind (d); }
+        bool present() const noexcept { return r.present(); }
+        void setPosition (double q, bool pl) noexcept { ppq = q; playing = pl; }
+        int status (float* out, int max) const noexcept { return r.status (out, max); }
+        template <typename Hit>
+        void run (const float* p, int n, double sr, double bpm, Hit&& hit) noexcept
+        {
+            if (! present()) return;
+            r.run (p, ppq, playing, bpm, n, sr, [&] (int, int pad, float v, double) { hit (std::clamp (pad, 0, 15), v); });
+            ppq += n / sr * std::clamp (bpm, 20.0, 400.0) / 60.0;
+            if (r.centreHit) grav = 1.0;
+            grav *= std::exp (-(double) n / (sr * 0.15));
+        }
+        /** Gain d'un son (gravité : les autres sons baissent un instant après un coup du centre). */
+        float gain (const float* p, int pad) const noexcept { return present() && pad != r.centrePad ? 1.0f - (float) (r.gravity (p) * grav) : 1.0f; }
+    };
+
+    /** Réglages de l'Orbitorium mélodique, toutes versions, à la FIN d'une description (synthés). */
+    inline void addMelodicAll (grv::engine::ModuleDesc& m) { addMelodicParams (m); addMelodicParamsV2 (m); addMelodicParamsV3 (m); addMelodicParamsV4 (m); addMelodicParamsV5 (m); }
+}

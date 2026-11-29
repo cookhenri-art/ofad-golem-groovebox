@@ -3004,5 +3004,13 @@
  "Déformation 2": "Warp 2",
  "Hasard hauteur": "Pitch randomness",
  "Pair / impair": "Even / odd",
- "Éparpillement": "Spray"
+ "Éparpillement": "Spray",
+ "ORBI préréglage": "ORBI preset",
+ "Muette": "Muted",
+ "Longueur du motif": "Pattern length",
+ "Pas du motif": "Pattern step",
+ "Décalage du motif": "Pattern shift",
+ "ORBI": "ORBI",
+ "ORBITE": "ORBIT",
+ "ORBI+": "ORBI+"
 }

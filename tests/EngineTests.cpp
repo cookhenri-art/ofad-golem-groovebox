@@ -964,6 +964,36 @@ static void testArpeggiator()
     // pas suivants sur la grille de la double croche (6000 échantillons à 120 BPM), à 32 près
     CHECK (hits.size() >= 3 && std::llabs (hits[2].at - 12000) <= 32);
 
+    // 29 nov. 2026 : boucle de l'hôte (MPC / Force, DAW) — la tête de lecture revient au début toutes les 1, 2 ou
+    // 4 mesures : l'arpège continue à chaque tour, sur la grille, et chaque note jouée est relâchée
+    for (int loopBars : { 1, 2, 4 })
+    {
+        Arpeggiator lp;
+        Arpeggiator::Settings ls = s;
+        for (int n : { 67, 60, 64 }) lp.noteOn (n, 0.8f, false);
+        const double pps = 120.0 / 60.0 / 48000.0, loopQ = 4.0 * loopBars;
+        double pos = 0.0;
+        int ons = 0, offs = 0, lastTurnOns = 0;
+        std::vector<int> perTurn (4, 0);
+        for (int turn = 0; turn < 4; ++turn)
+        {
+            pos = 0.0;
+            int before = ons;
+            while (pos + 32 * pps <= loopQ + 1.0e-9)
+            {
+                lp.process (ls, pos, true, pps, 32, [&] (int, float) { ++ons; }, [&] (int) { ++offs; });
+                pos += 32 * pps;
+            }
+            perTurn[(size_t) turn] = ons - before;
+            lastTurnOns = ons - before;
+        }
+        const int expect = (int) (loopQ / ls.stepQuarters);
+        bool each = true;
+        for (int c : perTurn) each = each && std::abs (c - expect) <= 1;
+        CHECK (each && lastTurnOns > 0);
+        CHECK (std::abs (ons - offs) <= 1);
+    }
+
     Arpeggiator d;
     s.mode = Arpeggiator::downUp; s.octaves = 2;
     for (int n : { 60, 64 }) d.noteOn (n, 0.8f, false);

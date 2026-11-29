@@ -31,6 +31,7 @@
 #include "../instruments/Glutamake.h"
 #include "../instruments/GamerLover.h"
 #include "../instruments/CrocGlace.h"
+#include "../instruments/Mycelium.h"
 #include "../instruments/GoodDoctor.h"
 #include "../instruments/GoodDoctor2.h"
 #include "../instruments/KickForge.h"
@@ -120,6 +121,7 @@ namespace
             { [] { return &kf::desc(); },      [] { return std::make_unique<KickForge>(); } },     // 1.2 : Kick Forge, à la fin
             { [] { return &gamer::desc(); },   [] { return std::make_unique<GamerLover>(); } },    // 1.3 : Gamer Lover, à la fin
             { [] { return &croc::desc(); },    [] { return std::make_unique<CrocGlace>(); } },     // 1.3 : Croc Glacé, à la fin
+            { [] { return &myc::desc(); },     [] { return std::make_unique<Mycelium>(); } },      // 28 nov. 2026 : Mycélium, à la fin
         };
         return e;
     }

@@ -44,6 +44,23 @@ def version_of_golem():
     return m.group(1) if m else "1.0.0"
 
 
+_ORBI_BUNDLE = {}
+
+
+def orbi_presets(key, out_root):
+    """29 nov. 2026 (soir) : préréglages de l'Orbitorium du module (mpc/orbi_presets.cjs, même calcul que GOLEM)."""
+    if "b" not in _ORBI_BUNDLE:
+        os.makedirs(os.path.join(out_root, "_orbi"), exist_ok=True)
+        b = os.path.join(out_root, "_orbi", "orbi.cjs")
+        ui = os.path.join(ROOT_DIR, "ui")
+        subprocess.run([os.path.join(ui, "node_modules", ".bin", "rolldown"), os.path.join(HERE, "orbi_entry.ts"),
+                        "--format", "cjs", "--file", b], cwd=ui, check=True, capture_output=True)
+        _ORBI_BUNDLE["b"] = os.path.abspath(b)
+    catalog = os.path.join(ROOT_DIR, "ui", "src", "engine", "catalog.json")
+    r = subprocess.run(["node", os.path.join(HERE, "orbi_presets.cjs"), _ORBI_BUNDLE["b"], catalog, key], check=True, capture_output=True, text=True)
+    return json.loads(r.stdout)["presets"]
+
+
 def write_project(m, manufacturer, out_root, version):
     name = m["name"]
     proj = os.path.join(out_root, name)
@@ -74,8 +91,37 @@ def write_project(m, manufacturer, out_root, version):
     uid = m["uid"]
     extras = m.get("extras") or {}
     ex_lines = []
-    if extras:
+    orbi = orbi_presets(m["key"], out_root) if m["kind"] == "instrument" else []
+    orbi_code = ""
+    if orbi:
+        # 29 nov. 2026 (soir) : préréglages de l'Orbitorium (valeurs calculées comme dans GOLEM)
+        idx, val, off = [], [], [0]
+        for pr in orbi:
+            for i, v in pr["vals"]:
+                idx.append(str(int(i)))
+                val.append(repr(float(v)) + "f")
+            off.append(len(idx))
+        names = ", ".join(json.dumps(pr["name"], ensure_ascii=False) for pr in orbi)
+        wrap = lambda xs: ",\n    ".join(", ".join(xs[i:i + 24]) for i in range(0, len(xs), 24))
+        orbi_code = f"""
+const int orbiIdx[] = {{
+    {wrap(idx)} }};
+const float orbiVal[] = {{
+    {wrap(val)} }};
+const int orbiOff[] = {{ {", ".join(map(str, off))} }};
+const char* const orbiNames[] = {{ {names} }};
+"""
+    if extras or orbi:
         ex_lines.append("    grv::mpcport::Extras x;")
+    if orbi:
+        ex_lines.append("    for (size_t p = 0; p + 1 < sizeof (orbiOff) / sizeof (orbiOff[0]); ++p)")
+        ex_lines.append("    {")
+        ex_lines.append("        grv::mpcport::Extras::OrbiPreset q;")
+        ex_lines.append("        q.name = orbiNames[p];")
+        ex_lines.append("        for (int j = orbiOff[p]; j < orbiOff[p + 1]; ++j) q.vals.push_back ({ orbiIdx[j], orbiVal[j] });")
+        ex_lines.append("        x.orbiPresets.push_back (std::move (q));")
+        ex_lines.append("    }")
+    if extras:
         if extras.get("folder"):
             ex_lines.append('    x.folder = "%s";' % extras["folder"])
             ex_lines.append("    x.exts = { %s };" % ", ".join('"%s"' % e for e in extras.get("exts", [".wav"])))
@@ -92,6 +138,7 @@ def write_project(m, manufacturer, out_root, version):
             ex_lines.append("    x.ballOut = true;")
         for label, text in extras.get("phrases", []):
             ex_lines.append('    x.phrases.push_back ({ %s, %s });' % (json.dumps(label), json.dumps(text)))
+    if ex_lines:
         ex_lines.append("    return x;")
     loader_code = ""
     loader_arg = ""
@@ -111,7 +158,7 @@ grv::engine::SampleBuffer* firmwareLoader (const std::string& path, const std::s
 }
 """
         loader_arg = ", &firmwareLoader"
-    extras_fn = ("grv::mpcport::Extras makeExtras()\n{\n" + "\n".join(ex_lines) + "\n}\n") if ex_lines else ""
+    extras_fn = (orbi_code + "grv::mpcport::Extras makeExtras()\n{\n" + "\n".join(ex_lines) + "\n}\n") if ex_lines else ""
     ctor_args = "makeInfo(), %s" % m["make"]
     if ex_lines:
         ctor_args += ", makeExtras()" + loader_arg
@@ -292,6 +339,12 @@ def english_module(m):
     texts = set(WRAPPER_TEXTS)
     if entry:
         _strings(entry, texts)
+        # 29 nov. 2026 (soir) : Orbitorium des greffons (GolemMpc.h addOrbiParams) : préréglages, orbite choisie, miroirs
+        if m["kind"] == "instrument" and any(p["id"] in ("omon", "orbion") for p in entry["params"]):
+            texts |= {"ORBI préréglage", "Orbite", "Centre", "Note", "Cycle", "Coups", "Départ", "Cycle libre", "Vélocité", "Probabilité",
+                      "Sens", "Muette", "Solo", "Cadenas", "Durée", "Grille", "Accents", "Variation", "Phrase", "Motif", "Ambitus",
+                      "Longueur du motif", "Suit l'accord", "Pas du motif", "Décalage du motif", "Son", "Motif rythmique"}
+            texts |= {pr["name"] for pr in orbi_presets(m["key"], os.path.join(HERE, "out_en"))}
     table = {}
     for t in texts:
         en = I.translate(t)

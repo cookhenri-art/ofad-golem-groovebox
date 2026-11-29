@@ -261,7 +261,9 @@
    "header": "instruments/Glutamake.h",
    "make": "std::make_unique<grv::instruments::Glutamake>()",
    "base_name": "Glutamake",
-   "extras": {"ballOut": true}
+   "extras": {
+    "ballOut": true
+   }
   },
   {
    "key": "gamer",
@@ -978,6 +980,26 @@
    "make": "std::make_unique<grv::instruments::VocoderSynth> (grv::instruments::voc::vsynth)",
    "base_name": "Speak Synth",
    "wrapper": "VocoderFxPlugin"
+  },
+  {
+   "key": "croc",
+   "kind": "instrument",
+   "name": "Poly - Croc Glace",
+   "uid": "OIcg",
+   "category": "Synth",
+   "header": "instruments/CrocGlace.h",
+   "make": "std::make_unique<grv::instruments::CrocGlace>()",
+   "base_name": "Croc Glace"
+  },
+  {
+   "key": "myc",
+   "kind": "instrument",
+   "name": "Poly - Mycelium",
+   "uid": "OImy",
+   "category": "Synth",
+   "header": "instruments/Mycelium.h",
+   "make": "std::make_unique<grv::instruments::Mycelium>()",
+   "base_name": "Mycelium"
   }
  ]
 }

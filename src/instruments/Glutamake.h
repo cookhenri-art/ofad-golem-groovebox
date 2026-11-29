@@ -440,6 +440,7 @@ namespace gluta
                 for (auto& v : shape) v = std::round (v / pk * 1000.0f) / 1000.0f;
                 m.waveShapes.push_back (std::move (shape));
             }
+            orbi::addMelodicAll (m); // 29 nov. 2026 : Orbitorium mélodique (réglages à la fin : projets plus anciens à l'arrêt)
             return m;
         }();
         return d;
@@ -676,7 +677,7 @@ public:
     }
 
     /** Écran : bille (x, y), pas joué de chaque couloir, chocs, une voix sonne, valeur des couloirs. */
-    int status (float* out, int max) const noexcept override
+    int ownStatus (float* out, int max) const noexcept override // 29 nov. 2026 : l'Orbitorium suit à partir de 64
     {
         if (max < 13) return 0;
         out[0] = shownX.load (std::memory_order_relaxed); out[1] = shownY.load (std::memory_order_relaxed);

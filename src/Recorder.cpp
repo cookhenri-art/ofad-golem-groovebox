@@ -595,7 +595,7 @@ void Recorder::postAll()
         parts.add (juce::String (juce::roundToInt (post.bpm)) + " BPM");
         if (barsRound >= 1.0 && std::abs (bars - barsRound) < 0.02 * barsRound) parts.add (juce::String ((int) barsRound) + (barsRound > 1.0 ? " mesures" : " mesure"));
         if (treated) parts.add (juce::String::fromUTF8 ("traité"));
-        auto f = outDir.getChildFile (juce::File::createLegalFileName (parts.joinIntoString (juce::String::fromUTF8 (" â "))) + ".wav");
+        auto f = outDir.getChildFile (juce::File::createLegalFileName (parts.joinIntoString (juce::String::fromUTF8 (" \xE2\x80\x93 "))) + ".wav");
         return f.exists() ? f.getNonexistentSibling (false) : f;
     };
     juce::StringArray outNames; juce::Array<juce::File> outFiles;

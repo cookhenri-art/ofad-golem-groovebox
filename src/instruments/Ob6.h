@@ -156,6 +156,7 @@ namespace ob6
             hub.envs = 0; hub.lfos = 0; hub.slots = 0; hub.arp = true;
             addModHub (m, hub);
             addFactoryBank (m); // v0.47 (maj. 5 nov.) : banque d'usine (au moins 90 sons par synthé)
+            orbi::addMelodicAll (m); // 29 nov. 2026 : Orbitorium mélodique (réglages à la fin : projets plus anciens à l'arrêt)
             return m;
         }();
         return d;
@@ -289,8 +290,8 @@ public:
     Ob6Synth() { for (int i = 0; i < maxVoices; ++i) voices[(size_t) i].seed (0x6B1Du * (std::uint32_t) (i + 1)); }
 
     const ModuleDesc& desc() const noexcept override { return ob6::desc(); }
-    void prepare (double s, int) override { sr = s; for (auto& v : voices) v.prepare (s); pbRange = ob6::desc().indexOf ("pb_range"); reset(); }
-    void reset() noexcept override { for (auto& v : voices) v.reset(); alloc.clear(); stack.clear(); }
+    void prepare (double s, int) override { sr = s; for (auto& v : voices) v.prepare (s); pbRange = ob6::desc().indexOf ("pb_range"); orbiHost.bind (ob6::desc()); reset(); }
+    void reset() noexcept override { for (auto& v : voices) v.reset(); alloc.clear(); stack.clear(); orbiHost.reset(); }
 
     void noteOn (int note, float velocity) noexcept override
     {
@@ -326,7 +327,21 @@ public:
     void setTempo (double b) noexcept override { bpm = b; }
     void setExpression (float b, float w, float pr) noexcept override { bendT = b; wheelT = w; pressT = pr; }
 
+    /** 29 nov. 2026 : Orbitorium mélodique — ses notes sont jouées par blocs de 64 échantillons au plus, avant le son. */
     void render (float* L, float* R, int n, const float* p) noexcept override
+    {
+        if (! orbiHost.needed (p)) { renderBlock (L, R, n, p); return; }
+        for (int o = 0; o < n; o += 64)
+        {
+            const int k = std::min (64, n - o);
+            orbiHost.run (p, k, sr, bpm, [this] (int nt, float v) { noteOn (nt, v); }, [this] (int nt) { noteOff (nt); });
+            renderBlock (L + o, R + o, k, p);
+        }
+    }
+    void setPosition (double ppq, bool playing) noexcept override { orbiHost.setPosition (ppq, playing); }
+    int status (float* out, int max) const noexcept override { return orbiHost.status (out, max); }
+
+    void renderBlock (float* L, float* R, int n, const float* p) noexcept
     {
         using namespace ob6;
         const bool uni = p[unison] > 0.5f;
@@ -374,6 +389,7 @@ private:
     VoiceAllocator<maxVoices> alloc;
     NoteStack stack;
     double sr = 48000.0, bpm = 120.0, lfoPhase = 0.0, held = 0.0;
+    orbi::MelodicHost orbiHost; // 29 nov. 2026 : Orbitorium mélodique
     double bend = 0.0, wheel = 0.0, press = 0.0, bendT = 0.0, wheelT = 0.0, pressT = 0.0;
     std::uint32_t rng = 0x0B60u;
     bool unisonOn = false;

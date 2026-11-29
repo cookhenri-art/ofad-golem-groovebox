@@ -30,6 +30,9 @@ import { MtChannels, MtKit, MtShape } from "./MtPanel";
 import { KfBrowser, KfDisplay, KfLayers, KfModule, KfRack, KfTop } from "./KfPanel";
 import { GamerAkai, GamerTv } from "./GamerPanel";
 import { CrocCorners, CrocOrb, CrocOrbPage, CrocSteps, CrocWav } from "./CrocPanel";
+import { MycGate, MycGestes, MycLinks, MycOrbPage, MycPattern, MycSample } from "./MyceliumPanel";
+import { MycEnv, MycGenWarn, MycHome, MycNet } from "./MycHome";
+import { OrbitoriumPanel } from "./OrbitoriumPanel";
 import { DfamSeqPanel, DfamTransport } from "./DfamPanel";
 import { ImpactOut, ImpactStrips } from "./ImpactPanel";
 import { NervePads } from "./NervePanel";
@@ -67,6 +70,22 @@ const CUSTOM: Record<string, (p: { channel: number; module: ModuleDesc; args: st
   crocorbpage: ({ channel, module }) => <CrocOrbPage channel={channel} module={module} />,
   crocsteps: ({ channel, module, args }) => <CrocSteps channel={channel} module={module} lane={args[0] ?? "1"} />,
   crocwav: ({ channel, module }) => <CrocWav channel={channel} module={module} />,
+  // 28 nov. 2026 : Mycélium — réseau vivant, 16 gestes, liens d'un geste (« myclinks:3 »), page ORB
+  mycnet: ({ channel, module }) => <MycNet channel={channel} module={module} />,
+  // 28 nov. 2026 (après-midi) : page d'accueil de la maquette, enveloppes en onglets, générations muettes, couloirs
+  mychome: ({ channel, module }) => <MycHome channel={channel} module={module} />,
+  mycenv: ({ channel, module }) => <MycEnv channel={channel} module={module} />,
+  mycgenwarn: ({ channel, module }) => <MycGenWarn channel={channel} module={module} />,
+  mycsteps: ({ channel, module, args }) => <CrocSteps channel={channel} module={module} lane={args[0] ?? "1"} prefix="co" lfoPrefix="lf" stepBase={39} valueBase={43} />,
+  mycgestes: ({ channel, module }) => <MycGestes channel={channel} module={module} />,
+  myclinks: ({ channel, module, args }) => <MycLinks channel={channel} module={module} geste={args[0] ?? "1"} />,
+  mycorbpage: ({ channel, module }) => <MycOrbPage channel={channel} module={module} />,
+  mycpattern: ({ channel, module }) => <MycPattern channel={channel} module={module} />,
+  mycsample: ({ channel, module }) => <MycSample channel={channel} module={module} />,
+  // 29 nov. 2026 : Mycélium 2 — les 16 pas de l'autorythme du réseau
+  mycgate: ({ channel, module }) => <MycGate channel={channel} module={module} />,
+  // 28 nov. 2026 : Orbitorium (essai sur Club 90) : les sons de la batterie tournent sur des orbites
+  orbitorium: ({ channel, module }) => <OrbitoriumPanel channel={channel} module={module} />,
   glutaosc: ({ channel, module, args }) => <GlutaOsc channel={channel} module={module} osc={args[0] ?? "1"} />,
   glutalane: ({ channel, module, args }) => <GlutaLane channel={channel} module={module} lane={args[0] ?? "a"} />,
   // v0.47 (maj. 5 nov.) : Good Doctor — écran d'un oscillateur (« gdosc:a »), schéma des sorties
@@ -131,8 +150,12 @@ export interface Ctl {
   bit?: number;          // interrupteur qui allume / éteint un bit de la valeur (chorus I et II cumulables)
   vcols?: number;        // 1.0 (6 nov.) : sélecteur vertical rangé sur n colonnes en façade « en flux » (téléphone)
   tip?: string;          // 1.3 : bulle d'aide (survol) qui explique la commande
-  dimUnless?: { id: string; eq: number }; // 1.3 : commande grisée tant que le réglage id ne vaut pas eq (ex. vitesse libre hors tempo)
+  dimUnless?: DimRule; // 1.3 : commande grisée tant que le réglage id ne vaut pas eq (ex. vitesse libre hors tempo)
 }
+/** Condition d'un réglage (valeur affichée : indice du choix, ou valeur moins le minimum). 28 nov. 2026 : « in » (une des
+    valeurs), conditions multiples (any : l'une d'elles, all : toutes) et message propre (msg). */
+export interface DimCond { id: string; eq?: number; in?: number[] }
+export interface DimRule { id?: string; eq?: number; in?: number[]; any?: DimCond[]; all?: DimCond[]; msg?: string }
 export type CtlSpec = string | Ctl | { stack: (string | Ctl)[] } | { gap: true };
 
 export interface Panel {
@@ -179,11 +202,18 @@ export function PanelPage({ channel, module: m, page, lane, bigText = false }: {
   // v0.31 : une page qui déborde en largeur même passée à la ligne (bandeau de pistes d'une
   // batterie, d'un seul tenant) n'est pas mise en grand : elle reste ajustée à l'écran.
   const noFlow = useRef(false);
-  useLayoutEffect(() => { setFlow(phone); noFlow.current = false; }, [page, m, big, phone]);
+  useLayoutEffect(() => {
+    setFlow(phone); noFlow.current = false;
+    // v1.4.0 : une autre page (ou un autre instrument) repart du haut, pas de la position de défilement de la précédente
+    const host = ref.current?.parentElement; if (host) host.scrollTop = 0;
+    // 29 nov. 2026 : selon l'identifiant de la page (et le type de l'instrument), pas l'objet : un objet recréé à
+    // chaque rendu faisait remonter la page en haut dès qu'on touchait un réglage
+  }, [page.id, m.type, big, phone]);
   useLayoutEffect(() => {
     const el = ref.current, host = el?.parentElement;
     if (!el || !host) return;
     host.classList.toggle("is-flow", flow);
+    host.classList.remove("is-scroll");
     if (flow) {
       let w0 = host.clientWidth;
       const fitBig = () => {
@@ -228,6 +258,9 @@ export function PanelPage({ channel, module: m, page, lane, bigText = false }: {
       if (big && !noFlow.current && z < (bigText ? 0.88 : 1)) { setFlow(true); return; }
       el.style.width = `${W / z}px`;
       el.style.zoom = String(z);
+      // v1.4.0 : une page trop haute pour tenir même réduite au plus petit (accueil de Mycélium) n'est
+      // plus coupée en bas : elle reste à cette taille et défile à la molette (ou au doigt).
+      host.classList.toggle("is-scroll", el.scrollHeight * z > H + 2);
     };
     fit();
     const ro = new ResizeObserver(fit);
@@ -235,7 +268,7 @@ export function PanelPage({ channel, module: m, page, lane, bigText = false }: {
     // v0.35.1 : les polices de l'habillage arrivent après le premier calcul ; on recalcule une fois chargées
     let live = true;
     void document.fonts?.ready.then(() => { if (live) fit(); });
-    return () => { live = false; ro.disconnect(); };
+    return () => { live = false; ro.disconnect(); host.classList.remove("is-scroll"); };
   }, [page, m, big, flow, bigText]);
   return (
     <BigTextContext.Provider value={bigText}>
@@ -267,7 +300,7 @@ function PanelSection({ channel, module: m, panel, lane }: { channel: number; mo
   // « {z} » : numéro de la zone / du pad choisi sur 2 chiffres, « {n} » : sans zéro (samplers)
   const z = String(lane + 1).padStart(2, "0"), n = String(lane + 1);
   const subB = (bb: string) => (c: Ctl): Ctl => ({ ...c, id: c.id.replace("{b}", bb).replace("{z}", z).replace("{n}", n), ...(c.label ? { label: c.label.replace("{b}", bb) } : {}),
-    ...(c.dimUnless ? { dimUnless: { ...c.dimUnless, id: c.dimUnless.id.replace("{b}", bb) } } : {}), ...(c.tip ? { tip: c.tip.replace("{b}", bb) } : {}) });
+    ...(c.dimUnless ? { dimUnless: subDim(c.dimUnless, bb) } : {}), ...(c.tip ? { tip: c.tip.replace("{b}", bb) } : {}) });
   const sub = subB(b);
   const visual = panel.visual ? m.sections.find((s) => s.id === panel.visual) : undefined;
   // v0.32.1 : copier / coller / remettre à zéro la section (enveloppes, LFO, oscillateurs, filtres)
@@ -360,12 +393,46 @@ export function Control({ channel, module: m, ctl }: { channel: number; module: 
   return <ControlWrap channel={channel} module={m} ctl={ctl} />;
 }
 
+function subDim(r: DimRule, bb: string): DimRule {
+  const f = (c: DimCond): DimCond => ({ ...c, id: c.id.replace("{b}", bb) });
+  return { ...r, ...(r.id ? { id: r.id.replace("{b}", bb) } : {}), ...(r.any ? { any: r.any.map(f) } : {}), ...(r.all ? { all: r.all.map(f) } : {}) };
+}
 function ControlWrap({ channel, module: m, ctl }: { channel: number; module: ModuleDesc; ctl: Ctl }) {
-  const di = ctl.dimUnless ? m.params.findIndex((p) => p.id === ctl.dimUnless!.id) : -1;
-  const b = useParam(di >= 0 ? paramAddress(channel, "inst", 0, di) : null);
-  const plain = b?.entry ? Math.round(b.entry.choices ? b.entry.plain : b.entry.plain - b.entry.min) : null;
-  const dim = ctl.dimUnless !== undefined && plain !== null && plain !== ctl.dimUnless.eq;
-  const tip = dim ? `${ctl.tip ? ctl.tip + " — " : ""}sans effet ici : réglez d'abord « ${b?.label ?? ctl.dimUnless!.id} »${ctl.dimUnless!.eq === 0 && b?.entry?.choices ? ` sur « ${b.entry.choices[0]} »` : ""}` : ctl.tip;
+  const r = ctl.dimUnless;
+  // jusqu'à 8 conditions (crochets d'état appelés toujours dans le même ordre ; 29 nov. 2026 : 4 → 8, les cinq cases
+  // de l'ordre des tonalités de l'Orbitorium)
+  const conds: { c: DimCond; group: "one" | "any" | "all" }[] = [];
+  if (r?.id) conds.push({ c: { id: r.id, eq: r.eq, in: r.in }, group: "one" });
+  for (const c of r?.any ?? []) conds.push({ c, group: "any" });
+  for (const c of r?.all ?? []) conds.push({ c, group: "all" });
+  const addr = (k: number) => {
+    const c = conds[k];
+    const i = c ? m.params.findIndex((p) => p.id === c.c.id) : -1;
+    return i >= 0 ? paramAddress(channel, "inst", 0, i) : null;
+  };
+  const b0 = useParam(addr(0)), b1 = useParam(addr(1)), b2 = useParam(addr(2)), b3 = useParam(addr(3));
+  const b4 = useParam(addr(4)), b5 = useParam(addr(5)), b6 = useParam(addr(6)), b7 = useParam(addr(7));
+  const bs = [b0, b1, b2, b3, b4, b5, b6, b7];
+  const ok = (k: number): boolean | null => {
+    const b = bs[k], c = conds[k]?.c;
+    if (!b?.entry || !c) return null;
+    const v = Math.round(b.entry.choices ? b.entry.plain : b.entry.plain - b.entry.min);
+    return c.in ? c.in.includes(v) : v === (c.eq ?? 0);
+  };
+  let dim = false;
+  if (r && conds.length) {
+    const res = conds.map((_, k) => ok(k));
+    if (!res.some((x) => x === null)) {
+      const one = conds.every((x, k) => x.group !== "one" || res[k]);
+      const anyL = conds.filter((x) => x.group === "any");
+      const any = anyL.length === 0 || conds.some((x, k) => x.group === "any" && res[k]);
+      const all = conds.every((x, k) => x.group !== "all" || res[k]);
+      dim = !(one && any && all);
+    }
+  }
+  const tip = dim
+    ? `${ctl.tip ? ctl.tip + " — " : ""}${r?.msg ?? `sans effet ici : réglez d'abord « ${b0?.label ?? r?.id ?? ""} »${r?.eq === 0 && b0?.entry?.choices ? ` sur « ${b0.entry.choices[0]} »` : ""}`}`
+    : ctl.tip;
   return <div className={`fc-wrap${dim ? " fc-dim" : ""}`} title={tip}><ControlBody channel={channel} module={m} ctl={ctl} /></div>;
 }
 

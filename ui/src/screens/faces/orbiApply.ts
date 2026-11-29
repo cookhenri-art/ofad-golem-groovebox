@@ -1,0 +1,71 @@
+// Groovebox — OFAD — AGPL-3.0-or-later
+// 29 nov. 2026 (soir) : les valeurs qu'un préréglage de l'Orbitorium écrit, calculées sans l'interface. Le même
+// calcul sert à la page Orbitorium de GOLEM et aux greffons MPC / Force (mpc/orbi_presets.cjs l'appelle à la
+// construction : les valeurs de chaque préréglage sont écrites dans le greffon). Seuls les réglages de
+// l'Orbitorium changent, jamais le son de l'instrument.
+
+import { resolveRoles, roleAccent, type OrbPreset } from "./orbiPresets";
+
+/** Ce qu'il faut savoir du module : ses réglages (identifiant, valeur d'origine, choix) et ses sons (batteries). */
+export type OrbiModule = { params: { id: string; def: number; choices?: string[] }[]; padNames?: string[]; padKinds?: string[] };
+
+const MEL_FIELDS = ["note", "len", "hits", "rot", "free", "vel", "prob", "dir", "mute", "solo", "gate", "grid", "acc", "var", "phrase", "motif", "amb", "mlen", "follow"];
+const DRUM_FIELDS = ["len", "hits", "rot", "free", "vel", "prob", "dir", "mute", "solo", "grid", "acc", "var", "phrase", "rmotif"];
+// pour un préréglage, les champs qu'il ne donne pas prennent des valeurs neutres (les réglages d'origine varient d'une
+// orbite à l'autre : départ à contretemps du charley, etc.)
+const NEUTRAL: Record<string, number> = { len: 2, hits: 0, rot: 0, free: 2.7, vel: 100, prob: 100, dir: 0, mute: 0, solo: 0, gate: 60, grid: 0, acc: 0, var: 0, phrase: 1, motif: 0, rmotif: 0, amb: 4, mlen: 0, follow: 1, note: 0, step: 0, shift: 0 };
+
+/** Valeurs réelles (réglage → valeur) qu'écrit un préréglage, dans l'ordre ; p = null : réglages d'origine. Les
+    cadenas ne comptent pas ici (la page de GOLEM les applique de la même façon : tout revient, puis le préréglage). */
+export function presetValues(m: OrbiModule, p: OrbPreset | null): [string, number][] {
+  const out = new Map<string, number>();
+  const has = (id: string) => m.params.some((q) => q.id === id);
+  const def = (id: string) => m.params.find((q) => q.id === id)?.def ?? 0;
+  const set = (id: string, v: number) => { if (has(id)) { out.delete(id); out.set(id, v); } };
+  const mel = has("omon");
+  const PX = mel ? "om" : "ob", ON = mel ? "omon" : "orbion", N = mel ? 8 : 16;
+  const v3 = mel && has("om1step");
+  const pads = mel ? [] : m.padNames?.length ? m.padNames : m.params.find((q) => q.id === "ob1pad")?.choices ?? [];
+  const kinds = m.padKinds?.length ? m.padKinds : pads.map(() => "kick");
+  const fields = mel ? [...MEL_FIELDS, ...(v3 ? ["step", "shift"] : [])] : DRUM_FIELDS;
+  // tout revient aux réglages d'origine, puis le préréglage
+  for (let k = 0; k < N; ++k) for (const f of fields) set(`${PX}${k + 1}${f}`, p ? NEUTRAL[f] ?? def(`${PX}${k + 1}${f}`) : def(`${PX}${k + 1}${f}`));
+  for (const gid of mel ? ["omswing", "omscale", "omoct", "omscaleonly", "omprog", "omchord", "omevol", "omevolper"] : ["orbiswing"]) set(gid, def(gid));
+  if (!mel) {
+    // l'ordre d'origine des sons, puis les rôles du préréglage
+    const kick = kinds.indexOf("kick");
+    const order = [Math.max(0, kick), ...pads.map((_, i) => i).filter((i) => i !== Math.max(0, kick))];
+    for (let k = 0; k < N; ++k) set(`${PX}${k + 1}pad`, order[k] ?? 0);
+  }
+  if (p) {
+    for (const [gid, v] of Object.entries(p.g ?? {})) set(gid, v);
+    if (mel) {
+      for (let k = 0; k < N; ++k) {
+        const o = p.o[k];
+        if (!o) { set(`${PX}${k + 1}hits`, 0); continue; }
+        const id = `${PX}${k + 1}`;
+        set(`${id}note`, typeof o.v === "number" ? o.v : 0); set(`${id}hits`, o.hits ?? 0);
+        if (o.len !== undefined) set(`${id}len`, o.len);
+        for (const [f, val] of [["rot", o.rot], ["vel", o.vel], ["prob", o.prob], ["dir", o.dir], ["gate", o.gate], ["grid", o.grid], ["acc", o.acc], ["var", o.var], ["phrase", o.phrase],
+          ["motif", o.motif], ["amb", o.amb], ["mlen", o.mlen], ["follow", o.follow], ...(v3 ? [["step", o.step], ["shift", o.shift]] : [])] as [string, number | undefined][]) if (val !== undefined) set(`${id}${f}`, val);
+      }
+    } else {
+      const roles = resolveRoles(pads, kinds);
+      const used: number[] = [];
+      const list = p.o.filter((o) => typeof o.v === "string" && (roles[o.v] ?? -1) >= 0);
+      list.forEach((o, k) => { if (k < N) used.push(roles[o.v as string]); });
+      const rest = pads.map((_, i) => i).filter((i) => !used.includes(i));
+      for (let k = 0; k < N; ++k) {
+        const id = `${PX}${k + 1}`;
+        const o = list[k];
+        if (!o) { set(`${id}pad`, rest.shift() ?? 0); set(`${id}hits`, 0); continue; }
+        set(`${id}pad`, roles[o.v as string]); set(`${id}hits`, o.hits ?? 0);
+        if (o.len !== undefined) set(`${id}len`, o.len);
+        for (const [f, val] of [["rot", o.rot], ["vel", o.vel], ["prob", o.prob], ["dir", o.dir], ["grid", o.grid], ["acc", o.acc ?? roleAccent(p.style, list, o)], ["var", o.var], ["phrase", o.phrase], ["rmotif", o.motif]] as [string, number | undefined][])
+          if (val !== undefined) set(`${id}${f}`, val);
+      }
+    }
+  }
+  set(ON, 1);
+  return [...out.entries()];
+}

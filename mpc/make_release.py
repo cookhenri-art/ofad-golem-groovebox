@@ -62,12 +62,18 @@ def main():
     ap.add_argument("--shots", default="/tmp/shots_all")
     ap.add_argument("--cpu", default="/tmp/simall.json")
     ap.add_argument("--fwsrc", help="archive des sources des firmwares (celle de la version GOLEM)")
+    ap.add_argument("--fx-from", help="29 nov. 2026 : effets inchangés, repris de cette version (pas de zip d'effets ; "
+                                      "le catalogue et les textes renvoient à sa page)")
     a = ap.parse_args()
     v = a.version
+    import build_mpc as B
+    engine = B.version_of_golem()
     cfg = json.load(open(os.path.join(HERE, "modules.json"), encoding="utf-8"))
     mods = cfg["modules"]
     inst = [m for m in mods if m["kind"] == "instrument"]
     fx = [m for m in mods if m["kind"] == "effect"]
+    if a.fx_from:
+        mods = inst
     out = os.path.join(a.out, "OFAD-GOLEM-MPC-%s" % v)
     if os.path.isdir(out):
         shutil.rmtree(out)
@@ -103,12 +109,14 @@ def main():
 
     # ---- textes ----------------------------------------------------------------------------
     n_i, n_f = len(inst), len(fx)
+    fx_note_en = ("\nThis release brings new instruments; the effects are unchanged: they are in the %s release." % a.fx_from) if a.fx_from else ""
+    fx_note_fr = ("\nCette version apporte de nouveaux instruments ; les effets ne changent pas : ils sont dans la version %s." % a.fx_from) if a.fx_from else ""
     install_en = f"""OFAD GOLEM for MPC & Force {v}
 =====================================
 
 {n_i} instruments and {n_f} effects from the OFAD GOLEM groovebox, as plugins for MPC and Force
 standalone (32-bit Force / MPC Live / X / One and 64-bit MPC Live II / One+ / Key / X SE).
-Free and open source (AGPL-3.0-or-later). Engine: OFAD GOLEM 1.2.0.
+Free and open source (AGPL-3.0-or-later). Engine: OFAD GOLEM {engine}.{fx_note_en}
 
 INSTALL
 1. Update your MPC or Force to firmware 3.10.1 or later.
@@ -143,6 +151,12 @@ PLAYING
   project scale (root C): one sound per scale note from C1, the bottom-left 4x4 square plays sounds 1-16
   (Oct-/Oct+ until the bottom-left pad plays sound 1).
 - Last control "Volume" (plugin output).
+- ORBI key (every synth and drum machine): the Orbitorium of GOLEM, without the animated diagram. It plays
+  while the machine plays. First screen: on / off, "ORBI preset" (the style presets of GOLEM: trance,
+  psytrance, techno, drum & bass, dubstep, hardcore, free party...), scale, tonic, progression, circle of
+  fifths. Next screen: "Orbit" chooses the orbit (Centre, Orbit 1...), the other controls set that orbit
+  (note or sound, hits, cycle, start, grid, motif, velocity...). Press ORBI again for the next screen.
+- Sustain pedal (CC 64) on every instrument.
 
 GOOD TO KNOW
 - Third-party plugins run inside the MPC software: a fault can freeze or restart the machine.
@@ -182,7 +196,7 @@ Source code: {REPO}
 
 {n_i} instruments et {n_f} effets de la groovebox OFAD GOLEM, en greffons pour les MPC et la Force
 en mode autonome (Force / MPC Live / X / One en 32 bits, MPC Live II / One+ / Key / X SE en 64 bits).
-Gratuit et libre (AGPL-3.0-or-later). Moteur : OFAD GOLEM 1.2.0.
+Gratuit et libre (AGPL-3.0-or-later). Moteur : OFAD GOLEM {engine}.{fx_note_fr}
 
 INSTALLATION
 1. Mettre la machine en version 3.10.1 ou plus récente.
@@ -196,6 +210,12 @@ JEU
 - Toucher un réglage : la grosse molette le modifie.
   Double toucher : grande fenêtre ; menus : double toucher ; enveloppes : toucher un point et glisser.
 - Programmes = sons d'usine de GOLEM (programme 0 « Init » = réglages par défaut).
+- Touche ORBI (tous les synthés et toutes les batteries) : l'Orbitorium de GOLEM, sans le schéma animé ; il joue
+  pendant la lecture de la machine. Premier écran : marche, « ORBI préréglage » (les préréglages par style de
+  GOLEM), gamme, tonique, progression, cycle des quintes. Écran suivant : « Orbite » choisit l'orbite (Centre,
+  Orbite 1...), les autres réglages sont ceux de cette orbite (note ou son, coups, cycle, départ, grille,
+  motif, vélocité...). Rappuyer sur ORBI pour l'écran suivant.
+- Pédale de maintien (CC 64) sur tous les instruments.
 - Batteries : une touche par son (1 GROSSE CAISSE, 2 CAISSE CLAIRE... ; la barre des touches défile),
   deux écrans par son (rappuyer sur la touche). Les notes 36 à 51 jouent les sons 1 à 16.
   Force : les pistes de greffon ont toujours le clavier mélodique (le mode batterie à 16 pads est réservé
@@ -267,8 +287,10 @@ Code source : {REPO}
             lines.append(f"![{m['name']}]({f})")
         lines.append("")
     lines += ["## Effects", ""]
+    if a.fx_from:
+        lines += ["The %d effects are unchanged in this release: download them from the [%s release](%s/releases/tag/mpc-%s)." % (n_f, a.fx_from, REPO, a.fx_from), ""]
     byk = {m["key"]: m for m in fx}
-    for fam, keys in T.EFFECT_FAMILIES:
+    for fam, keys in ([] if a.fx_from else T.EFFECT_FAMILIES):
         lines.append(f"### {fam}")
         lines.append("")
         for k in keys:
@@ -281,7 +303,8 @@ Code source : {REPO}
     zi = os.path.join(out, "OFAD-GOLEM-MPC-Instruments-%s.zip" % v)
     zf = os.path.join(out, "OFAD-GOLEM-MPC-Effects-%s.zip" % v)
     zip_plugins(inst, zi, install_en)
-    zip_plugins(fx, zf, install_en)
+    if not a.fx_from:
+        zip_plugins(fx, zf, install_en)
     zs = os.path.join(out, "OFAD-GOLEM-MPC-Screenshots-%s.zip" % v)
     with zipfile.ZipFile(zs, "w", zipfile.ZIP_STORED) as z:
         for root, _d, files in os.walk(sdir):

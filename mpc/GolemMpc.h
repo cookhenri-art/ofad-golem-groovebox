@@ -613,6 +613,10 @@ struct Extras
     // Glutamake : position de la bille recopiée dans deux réglages en lecture seule (« Bille X / Y »),
     // que l'écran tactile montre sur le pavé de la physique
     bool ballOut = false;
+    // 29 nov. 2026 (soir) : préréglages de l'Orbitorium, calculés à la construction par mpc/orbi_presets.cjs
+    // (même calcul que la page Orbitorium de GOLEM) : nom, puis (index GOLEM, valeur réelle) de chaque réglage écrit
+    struct OrbiPreset { std::string name; std::vector<std::pair<int, float>> vals; };
+    std::vector<OrbiPreset> orbiPresets;
 };
 
 constexpr int maxFiles = 255;   // 26 nov. 2026 : 255 fichiers par dossier (valeurs 1 à 255, 0 = aucun), pas à pas sur la machine
@@ -1424,10 +1428,123 @@ public:
                 waveShown.fill (-1);
             }
         }
+        addOrbiParams();
+    }
+
+    //==========================================================================
+    // 29 nov. 2026 (soir) : l'Orbitorium sur la MPC / Force. Le moteur est celui de GOLEM (les orbites jouent
+    // pendant la lecture de la machine) ; l'écran n'a pas le schéma animé. Réglages ajoutés à la fin
+    // (identifiants permanents) :
+    //  - « ORBI préréglage » : les préréglages par style de GOLEM (mêmes valeurs, calculées à la construction) ;
+    //  - « Orbite » et une page d'orbite : les réglages de l'orbite choisie, recopiés dans des réglages « miroir »
+    //    (un écran pour les 8 ou 16 orbites, au lieu de 8 ou 16 écrans). Tourner un miroir règle l'orbite ; un
+    //    changement de l'orbite (préréglage, automation) est recopié dans le miroir.
+    static constexpr const char* orbiMelFields[] { "note", "len", "hits", "rot", "free", "vel", "prob", "dir", "mute", "solo", "lock", "gate",
+                                                    "grid", "acc", "var", "phrase", "motif", "amb", "mlen", "follow", "step", "shift" };
+    static constexpr const char* orbiDrumFields[] { "pad", "len", "hits", "rot", "free", "vel", "prob", "dir", "mute", "solo", "lock",
+                                                     "grid", "acc", "var", "phrase", "rmotif" };
+    int orbiPre = -1, orbiSel = -1, orbiProxy = -1, orbiCount = 0, orbiNF = 0, orbiShown = -1, orbiApplied = 0;
+    bool orbiAdopt = true;
+    std::vector<int> orbiIdx;          // index GOLEM du champ f de l'orbite k : orbiIdx[k * orbiNF + f] (-1 : absent)
+    std::vector<int> orbiFieldOf;      // champ de chaque miroir
+    std::vector<float> orbiLast;       // dernière valeur de chaque miroir
+
+    void addOrbiParams()
+    {
+        const bool mel = desc.indexOf ("omon") >= 0, drum = desc.indexOf ("orbion") >= 0;
+        if (! mel && ! drum) return;
+        orbiCount = mel ? 8 : 16;
+        const int nf = mel ? (int) std::size (orbiMelFields) : (int) std::size (orbiDrumFields);
+        orbiNF = nf;
+        orbiIdx.assign ((size_t) (orbiCount * nf), -1);
+        const std::string px = mel ? "om" : "ob";
+        for (int k = 0; k < orbiCount; ++k)
+            for (int f = 0; f < nf; ++f)
+                orbiIdx[(size_t) (k * nf + f)] = desc.indexOf (px + std::to_string (k + 1) + (mel ? orbiMelFields[f] : orbiDrumFields[f]));
+        // préréglages
+        orbiPre = numParams();
+        {
+            std::vector<std::string> names { "-" };
+            for (const auto& pr : ex.orbiPresets) names.push_back (cut (fold (L (pr.name)), 24));
+            mpc::Param q;
+            q.id = "mpc_orbipre"; q.name = fold (L ("ORBI pr\xC3\xA9r\xC3\xA9glage")); q.kind = mpc::Param::Kind::Choice;
+            q.choices = names; q.min = 0; q.max = (float) names.size() - 1; q.def = 0;
+            if (names.size() == 1) { q.choices.push_back ("-"); q.max = 1; }
+            addParam (q);
+        }
+        // orbite choisie
+        orbiSel = numParams();
+        {
+            mpc::Param q;
+            q.id = "mpc_orbsel"; q.name = fold (L ("Orbite")); q.kind = mpc::Param::Kind::Choice;
+            q.choices.push_back (fold (L ("Centre")));
+            for (int k = 1; k < orbiCount; ++k) q.choices.push_back (fold (L ("Orbite")) + " " + std::to_string (k));
+            q.min = 0; q.max = (float) orbiCount - 1; q.def = 0;
+            addParam (q);
+        }
+        // miroirs : mêmes plages et choix que le champ de l'orbite (celui du centre)
+        orbiProxy = numParams();
+        static const std::vector<std::pair<std::string, std::string>> label {
+            { "note", "Note" }, { "len", "Cycle" }, { "hits", "Coups" }, { "rot", "D\xC3\xA9part" }, { "free", "Cycle libre" },
+            { "vel", "V\xC3\xA9locit\xC3\xA9" }, { "prob", "Probabilit\xC3\xA9" }, { "dir", "Sens" }, { "mute", "Muette" }, { "solo", "Solo" },
+            { "lock", "Cadenas" }, { "gate", "Dur\xC3\xA9" "e" }, { "grid", "Grille" }, { "acc", "Accents" }, { "var", "Variation" },
+            { "phrase", "Phrase" }, { "motif", "Motif" }, { "amb", "Ambitus" }, { "mlen", "Longueur du motif" }, { "follow", "Suit l'accord" },
+            { "step", "Pas du motif" }, { "shift", "D\xC3\xA9" "calage du motif" }, { "pad", "Son" }, { "rmotif", "Motif rythmique" } };
+        for (int f = 0; f < nf; ++f)
+        {
+            const int i = orbiIdx[(size_t) f];
+            if (i < 0) continue;
+            const std::string fid = mel ? orbiMelFields[f] : orbiDrumFields[f];
+            std::string nm = fid;
+            for (const auto& [a, b] : label) if (a == fid) nm = b;
+            auto q = mpcParam (desc.params[(size_t) i], cut (fold ("ORB " + L (nm)), maxName));
+            q.id = std::string ("mpc_orb_") + (mel ? orbiMelFields[f] : orbiDrumFields[f]);
+            addParam (q);
+            orbiFieldOf.push_back (f);
+        }
+        orbiLast.assign (orbiFieldOf.size(), -1.0e9f);
+    }
+
+    /** Index GOLEM du réglage que montre le miroir m (orbite choisie). */
+    int orbiTarget (int m, int k) const noexcept { return orbiIdx[(size_t) (k * orbiNF + orbiFieldOf[(size_t) m])]; }
+
+    /** Préréglage choisi, miroirs ↔ orbite choisie. Dans le fil audio, au début du bloc : écritures atomiques
+        seulement (la liste des valeurs est faite à la construction). */
+    void orbiSync() noexcept
+    {
+        if (orbiSel < 0) return;
+        const int pre = getInt (orbiPre);
+        if (orbiAdopt) { orbiApplied = pre; orbiShown = -1; orbiAdopt = false; }   // projet ouvert : rien n'est réappliqué
+        else if (pre != orbiApplied)
+        {
+            orbiApplied = pre;
+            if (pre >= 1 && pre <= (int) ex.orbiPresets.size())
+                for (const auto& [i, v] : ex.orbiPresets[(size_t) pre - 1].vals)
+                    if (i >= 0 && i < (int) desc.params.size()) { set (i + 1, v); notifyHostParameterChanged (i + 1); }
+        }
+        const int k = std::clamp (getInt (orbiSel), 0, orbiCount - 1);
+        for (int m = 0; m < (int) orbiFieldOf.size(); ++m)
+        {
+            const int t = orbiTarget (m, k);
+            const int mi = orbiProxy + m;
+            if (t < 0) continue;
+            const float real = get (t + 1), mirror = get (mi);
+            const float tol = 1.0e-4f * (1.0f + std::fabs (real));
+            if (k != orbiShown) { if (std::fabs (mirror - real) > tol) { set (mi, real); notifyHostParameterChanged (mi); } }
+            else if (std::fabs (mirror - orbiLast[(size_t) m]) > tol) { set (t + 1, mirror); }                 // le miroir a tourné
+            else if (std::fabs (mirror - real) > tol) { set (mi, real); notifyHostParameterChanged (mi); }    // l'orbite a changé
+            orbiLast[(size_t) m] = get (mi);
+        }
+        orbiShown = k;
     }
 
     bool formatValue (int index, float plainValue, std::string& out) override
     {
+        if (orbiProxy > 0 && index >= orbiProxy && index < orbiProxy + (int) orbiFieldOf.size())
+        {
+            const int t = orbiTarget (index - orbiProxy, 0);
+            if (t >= 0) return formatGolem (desc.params[(size_t) t], plainValue, out);
+        }
         // 26 nov. 2026 : nom du dossier et du fichier choisis, montrés en clair à côté des sélecteurs (les
         // sélecteurs eux-mêmes avancent d'un cran à la fois et affichent leur numéro)
         if (firstNav > 0 && index >= firstNav + navTxt && index <= firstNav + navTxt + navRows)
@@ -1554,10 +1671,11 @@ public:
         if (phraseParam >= 0) { appliedPhrase = -1; }
     }
 
-    void reset() override { arp.clear(); arpWasOn = false; numKeys = 0; direct.fill (false); module->allNotesOff(); module->reset(); }
+    void reset() override { arp.clear(); arpWasOn = false; numKeys = 0; direct.fill (false); sustained.fill (false); sustainDown = false; orbiAdopt = true; module->allNotesOff(); module->reset(); }
 
     void process (mpc::ProcessContext& ctx) override
     {
+        orbiSync();
         pullParams();
         applyMutes();
         const auto& tr = ctx.transport;
@@ -2107,33 +2225,48 @@ private:
         return -1;
     }
 
+    /** Relâchement d'une touche (aussi celui qui attendait la pédale de maintien). */
+    void releaseKey (int k) noexcept
+    {
+        arp.noteOff (k);
+        popKey (k);
+        // une note jouée sans l'arpège reçoit toujours son relâchement, même si l'arpège a été
+        // mis en marche entre-temps (sinon elle restait tenue)
+        if (direct[(size_t) k]) { module->noteOff (k); direct[(size_t) k] = false; }
+    }
+
     void handle (const mpc::MidiEvent& ev) noexcept
     {
         if (ev.isNoteOn())
         {
             const int k = mapNote (ev.note());
             const float vel = (float) ev.velocity() / 127.0f;
+            if (k >= 0 && sustained[(size_t) k]) { sustained[(size_t) k] = false; releaseKey (k); } // rejouée sous la pédale : on repart
             if (k >= 0 && arpActive()) { arp.noteOn (k, vel, plain[(size_t) arpParam + 4] > 0.5f); pushKey (k, vel); }
             else if (k >= 0) { module->noteOn (k, vel); direct[(size_t) k] = true; }
         }
         else if (ev.isNoteOff())
         {
             const int k = mapNote (ev.note());
-            if (k >= 0)
-            {
-                arp.noteOff (k);
-                popKey (k);
-                // une note jouée sans l'arpège reçoit toujours son relâchement, même si l'arpège a été
-                // mis en marche entre-temps (sinon elle restait tenue)
-                if (direct[(size_t) k]) { module->noteOff (k); direct[(size_t) k] = false; }
-            }
+            // 29 nov. 2026 : pédale de maintien (CC64) — le relâchement attend que la pédale remonte
+            if (k >= 0 && sustainDown) sustained[(size_t) k] = true;
+            else if (k >= 0) releaseKey (k);
         }
-        else if (ev.isAllNotesOff()) { arp.clear(); numKeys = 0; direct.fill (false); module->allNotesOff(); }
+        else if (ev.isAllNotesOff()) { arp.clear(); numKeys = 0; direct.fill (false); sustained.fill (false); sustainDown = false; module->allNotesOff(); }
         else if (ev.isPitchBend()) { bend = std::clamp ((float) ev.pitchBend() / 8192.0f, -1.0f, 1.0f); module->setExpression (bend, wheel, pressure); }
         else if (ev.isAftertouch()) { pressure = (float) ev.data[1] / 127.0f; module->setExpression (bend, wheel, pressure); }
         else if (ev.isController())
         {
             if (ev.controller() == 1) { wheel = (float) ev.controllerValue() / 127.0f; module->setExpression (bend, wheel, pressure); }
+            if (ev.controller() == 64)
+            {
+                // 29 nov. 2026 (demande d'Henrico, retour d'un utilisateur d'Octo Lyma) : pédale de maintien
+                const bool down = ev.controllerValue() >= 64;
+                if (sustainDown && ! down)
+                    for (int k = 0; k < 128; ++k)
+                        if (sustained[(size_t) k]) { sustained[(size_t) k] = false; releaseKey (k); }
+                sustainDown = down;
+            }
             module->controller (ev.controller(), (float) ev.controllerValue() / 127.0f);
         }
     }
@@ -2166,6 +2299,8 @@ private:
     std::array<float, 16> keyVel {};
     int numKeys = 0;
     std::array<bool, 128> direct {};      // notes envoyées directement à l'instrument (sans l'arpège)
+    std::array<bool, 128> sustained {};   // 29 nov. 2026 : relâchées pendant que la pédale de maintien est enfoncée
+    bool sustainDown = false;
     void pushKey (int k, float v) noexcept
     {
         for (int i = 0; i < numKeys; ++i) if (keys[(size_t) i] == k) { keyVel[(size_t) i] = v; return; }

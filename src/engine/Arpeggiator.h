@@ -59,7 +59,7 @@ public:
         numModes
     };
 
-    void clear() noexcept { numHeld = 0; numLatched = 0; physical = 0; index = 0; stepCount = 0; nextPpq = -1.0; started = false; walk = 0; shuffleLen = 0; }
+    void clear() noexcept { numHeld = 0; numLatched = 0; physical = 0; index = 0; stepCount = 0; nextPpq = -1.0; started = false; walk = 0; shuffleLen = 0; wasRunning = false; }
 
     void noteOn (int note, float velocity, bool hold) noexcept
     {
@@ -88,6 +88,19 @@ public:
         const auto now = transportRunning ? ppq : clock;
         const auto end = now + span;
         if (! transportRunning) clock += span;
+        // 29 nov. 2026 : la tête de lecture saute (boucle de la MPC / Force ou du DAW, retour au début, déplacement) :
+        // la grille repart de la nouvelle position et la note en cours est relâchée. Avant, le prochain pas restait
+        // calé sur l'ancienne position (tolérance de 16 noires) : sur une boucle de 1, 2 ou 4 mesures, l'arpège
+        // attendait une position qui ne revenait jamais et se taisait dès le premier tour (retour d'Henrico sur sa
+        // Force). Un écart de moins d'une demi-double croche entre deux blocs reste du bruit d'horloge.
+        const bool jumped = transportRunning && wasRunning && std::abs (now - lastEnd) > 0.125;
+        lastEnd = end; wasRunning = transportRunning;
+        if (jumped)
+        {
+            if (numSounding > 0) releaseAll (offNote);
+            offAt = -1.0;
+            nextPpq = -1.0; // recalé sur la grille plus bas
+        }
 
         // fin des notes jouées
         if (numSounding > 0 && offAt >= 0.0 && offAt < end) { releaseAll (offNote); offAt = -1.0; }
@@ -277,8 +290,8 @@ private:
     std::array<Held, maxHeld> held {}, latched {};
     std::array<int, maxHeld> sounding {};
     int numHeld = 0, numLatched = 0, numSounding = 0, physical = 0, index = 0, stepCount = 0;
-    double nextPpq = -1.0, offAt = -1.0, clock = 0.0;
-    bool started = false, immediate = false;
+    double nextPpq = -1.0, offAt = -1.0, clock = 0.0, lastEnd = 0.0;
+    bool started = false, immediate = false, wasRunning = false;
     std::uint32_t rng = 0x1234567u;
     std::array<std::uint8_t, maxHeld * 4> order {}; // tirage du mode « mélangé » (16 notes × 4 octaves)
     int shuffleLen = 0, walk = 0;

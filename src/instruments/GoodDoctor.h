@@ -279,6 +279,7 @@ namespace gdoc
                     for (auto& v : shape) v = std::round (v / pk * 1000.0f) / 1000.0f;
                     m.waveShapes.push_back (std::move (shape));
                 }
+            orbi::addMelodicAll (m); // 29 nov. 2026 : Orbitorium mélodique (réglages à la fin : projets plus anciens à l'arrêt)
             return m;
         }();
         return d;

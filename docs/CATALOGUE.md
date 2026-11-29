@@ -4,7 +4,7 @@ Fichier écrit par `scripts/gen-docs.py` à partir du catalogue du moteur (`groo
 Les noms sont propres au Groovebox ; chaque module reprend le **principe** d'une famille de machines, jamais son nom,
 sa façade ni ses sons.
 
-**43 instruments** (2818 sons d'usine) et **54 effets**.
+**44 instruments** (2905 sons d'usine) et **54 effets**.
 
 ## Instruments
 
@@ -54,6 +54,7 @@ sa façade ni ses sons.
 | <img src="../ui/public/thumbs/ob6.webp" width="120" alt=""> | **État de Grâce** | Polyphonique analogique à 2 oscillateurs à forme continue, filtre d'état 2 pôles passe-bas → réjection → passe-haut, X-Mod | 89 (Basses 20, Leads 16, Nappes 13, Plucks 11, Claviers 9, Cordes 5, Cuivres 5, Arpèges 4, Effets 6) |
 | <img src="../ui/public/thumbs/orbit.webp" width="120" alt=""> | **Orbiteur** | Synthèse vectorielle : 4 coins (générateurs d'harmoniques, mélange, filtre) mélangés par un orbe en orbite | 90 (Basses 18, Leads 14, Nappes 22, Plucks 9, Claviers 10, Cordes 3, Cuivres 3, Arpèges 5, Effets 6) |
 | <img src="../ui/public/thumbs/croc.webp" width="120" alt=""> | **Croc Glacé** | Synthé psy : tables d'ondes porteuse et modulateur, FM et distorsion créative, 8 LFO joués en séquence par 4 couloirs, et l'ORB : quatre sons dans les coins, mélangés par un point en orbite | 44 (Basses 3, Nappes 5, Plucks 1, Arpèges 1, Effets 6, Drones 6, Textures 5, Glitch 7, Métal 6, Séquences 4) |
+| <img src="../ui/public/thumbs/myc.webp" width="120" alt=""> | **Mycélium** | Instrument inventé : une étincelle traverse trois chambres imbriquées (des délais dans des délais), des gestes bougent plusieurs réglages à la fois, le son mute à chaque tour de la boucle | 87 (Basses 7, Leads 6, Nappes 6, Plucks 7, Claviers 1, Effets 11, Acide 4, Atmosphères 5, Glitch 7, Métal 3, Séquences 12, Percussions 6, Organiques 6, Gamelan 6) |
 
 ### Sampler
 

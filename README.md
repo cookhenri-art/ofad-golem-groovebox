@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/⬇_Télécharger_1.3.0-Windows_·_Mac_·_Android_·_iPhone-F5A623?style=for-the-badge" alt="Télécharger la 1.3.0 pour Windows, Mac, Android et iPhone"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/⬇_Télécharger_1.4.0-Windows_·_Mac_·_Android_·_iPhone-F5A623?style=for-the-badge" alt="Télécharger la 1.4.0 pour Windows, Mac, Android et iPhone"></a>
   <a href="docs/NOTICE.pdf"><img src="https://img.shields.io/badge/📘_Notice-PDF-2B2F3A?style=for-the-badge" alt="Notice de prise en main (PDF)"></a>
   <a href="docs/NOTICE-EN.pdf"><img src="https://img.shields.io/badge/📘_Manual_(English)-PDF-2B2F3A?style=for-the-badge" alt="Manual in English (PDF)"></a>
   <a href="docs/CATALOGUE.pdf"><img src="https://img.shields.io/badge/🎹_Catalogue-PDF-2B2F3A?style=for-the-badge" alt="Catalogue des sons et effets (PDF)"></a>
@@ -29,14 +29,29 @@
   <b><a href="../../releases/latest">Télécharger</a></b> ·
   <b><a href="docs/NOTICE.pdf">Notice de prise en main et raccourcis (PDF)</a></b> ·
   <b><a href="docs/NOTICE-EN.pdf">Manual in English (PDF)</a></b> ·
-  <b><a href="docs/CATALOGUE.pdf">Catalogue des 43 instruments et 54 effets (PDF)</a></b>
+  <b><a href="docs/CATALOGUE.pdf">Catalogue des 44 instruments et 54 effets (PDF)</a></b>
 </p>
 
 <p align="center"><b>🇬🇧 English speakers: <a href="#-english-summary">English summary below ↓</a></b></p>
 
 ---
 
-## 🆕 Nouveautés de la 1.3.0 — Gamer Lover et Croc Glacé
+## 🆕 Nouveautés de la 1.4.0 — Mycélium et l'Orbitorium
+
+<p align="center"><b><a href="../../releases/tag/v1.4.0">Tout le détail et les téléchargements sur la page de la version 1.4.0</a></b></p>
+
+- **Mycélium** : un instrument **inventé** pour GOLEM — une **étincelle** (12 au choix : frappes, souffle, archet, pluies, spores, échantillon) traverse **trois chambres imbriquées** (des délais dans des délais) qui chantent la note, résonnent ou font écho, et le son **mute à chaque tour** de la boucle selon une loi de croissance (Fougère, Lichen, Racines, Orage, Sentier). **16 gestes** qui bougent plusieurs réglages à la fois, **ORB** aux gestes dans les coins, **FM entre les chambres**, mémoire, voix intriquées, **réseau vivant** (un écho que toutes les notes nourrissent, avec son autorythme, son gel par à-coups, son bégaiement et son glitch), double filtre, vraie réverbération, **16 accordages** (slendro et pelog compris) ; **88 sons d'usine**, dont une banque **Gamelan**.
+- **L'Orbitorium** sur **tous les synthés et toutes les boîtes à rythmes** : des orbites qui tournent autour d'un centre, chacune à sa vitesse, et jouent des notes de la gamme ou les sons du kit — grilles, motifs mélodiques et rythmiques, accents, variations de fin de phrase, **variation d'ensemble** des batteries, **33 gammes** (dont **18 gammes du monde** : gamelan, Japon, ragas, hongroise, persane…), 25 progressions, **cycle des quintes** (changement automatique ou **ordre des tonalités** à la main), **95 préréglages par style**, hasard guidé, et **Imprimer** dans le pattern. Sur Mycélium accordé en slendro ou en pelog, les orbites jouent les vrais degrés du gamelan.
+- **Akai Force et MPC** : nouvelle version des greffons ([page des greffons 1.3.0](../../releases/tag/mpc-1.3.0)) — Mycélium et Croc Glacé arrivent, l'**Orbitorium** sur tous les instruments (touche ORBI, sans le schéma animé), la **pédale de maintien** et l'arpège qui ne s'arrête plus au retour de boucle.
+- Aussi : l'ORB de Croc Glacé bouge de nouveau en élastique et en gravité pendant la lecture au tempo ; plus de petit claquement sur les notes rejouées de Good Doctor 2 ; l'arpège repart juste quand on déplace la tête de lecture.
+
+<table>
+<tr><td align="center" colspan="2"><a href="docs/img/v140/pc-myc.jpg"><img src="docs/img/v140/pc-myc.jpg" alt="Mycélium"></a><br><b>Mycélium</b> · tout sur l'écran d'accueil</td></tr>
+<tr><td align="center"><a href="docs/img/v140/pc-myc-reseau.jpg"><img src="docs/img/v140/pc-myc-reseau.jpg" alt="Mycélium, page Réseau"></a><br><b>Réseau vivant</b> · l'écho que toutes les notes nourrissent</td><td align="center"><a href="docs/img/v140/pc-myc-gamelan.jpg"><img src="docs/img/v140/pc-myc-gamelan.jpg" alt="Mycélium accordé en gamelan, Orbitorium"></a><br><b>Gamelan</b> · les orbites jouent les degrés du slendro</td></tr>
+<tr><td align="center"><a href="docs/img/v140/pc-orbi.jpg"><img src="docs/img/v140/pc-orbi.jpg" alt="L'Orbitorium sur un synthé"></a><br><b>Orbitorium</b> · sur un synthé, avec la roue des quintes</td><td align="center"><a href="docs/img/v140/pc-orbi-batterie.jpg"><img src="docs/img/v140/pc-orbi-batterie.jpg" alt="L'Orbitorium sur une boîte à rythmes"></a><br><b>Orbitorium</b> · sur une boîte à rythmes</td></tr>
+</table>
+
+## Nouveautés de la 1.3.0 — Gamer Lover et Croc Glacé
 
 <p align="center"><b><a href="../../releases/tag/v1.3.0">Tout le détail et les téléchargements sur la page de la version 1.3.0</a></b></p>
 
@@ -117,7 +132,7 @@ vocodeurs, sampler de performance, échos à bande, réverbérations, compresseu
 
 - **Application Windows et Mac** (autonome), **plugins VST3 et AU** pour les logiciels de musique, **application Android** pour téléphone et tablette et version **iPhone / iPad** (essai), avec **contrôleur MIDI** USB ou Bluetooth prêt à jouer.
 - **Interface en français ou en anglais** (*English interface*) : la langue se choisit à l'installation sur Windows, au premier lancement sur Android, et se change dans Réglages.
-- **43 instruments**, **2818 sons d'usine**, **54 effets**, 16 pistes, 16 patterns par piste (A à P), 32 scènes.
+- **44 instruments**, **2905 sons d'usine**, **54 effets**, 16 pistes, 16 patterns par piste (A à P), 32 scènes.
 - **Vue live** pour le jeu en direct : crossfader ou **pavé vectoriel** à quatre scènes (formes en mouvement, taille, hauteur, rotation), console des 16 pistes avec faders, FX et M / S, et les **16 boutons assignables** avec leurs propres modulations.
 - Logiciel **libre** (AGPL-3.0) : les sources de chaque version sont fournies avec elle.
 
@@ -145,7 +160,7 @@ manque, un effet, une fonction de séquenceur, un geste de jeu ? Dites-le dans l
 
 <p align="center"><i>Les repères numérotés sont expliqués dans la <a href="docs/NOTICE.md">notice</a>.</i></p>
 
-### 🎹 Les 43 instruments
+### 🎹 Les 44 instruments
 
 <p align="center">
   <img src="docs/img/galerie/instruments-1.jpg" alt="Instruments : batteries et basses">
@@ -276,10 +291,10 @@ contrôleur.
 ## 🎹 Instruments
 
 <details>
-<summary><b>Les 43 instruments</b> (cliquer pour déplier)</summary>
+<summary><b>Les 44 instruments</b> (cliquer pour déplier)</summary>
 
 <!-- CATALOGUE:INSTRUMENTS -->
-43 instruments, 2818 sons d'usine rangés par catégories. Le détail (vignettes, principe, sons par catégorie) est dans [docs/CATALOGUE.md](docs/CATALOGUE.md).
+44 instruments, 2905 sons d'usine rangés par catégories. Le détail (vignettes, principe, sons par catégorie) est dans [docs/CATALOGUE.md](docs/CATALOGUE.md).
 
 ### Batteries
 
@@ -327,6 +342,7 @@ contrôleur.
 | **État de Grâce** | Polyphonique analogique à 2 oscillateurs à forme continue, filtre d'état 2 pôles passe-bas → réjection → passe-haut, X-Mod | 89 (Basses 20, Leads 16, Nappes 13, Plucks 11, Claviers 9, Cordes 5, Cuivres 5, Arpèges 4, Effets 6) |
 | **Orbiteur** | Synthèse vectorielle : 4 coins (générateurs d'harmoniques, mélange, filtre) mélangés par un orbe en orbite | 90 (Basses 18, Leads 14, Nappes 22, Plucks 9, Claviers 10, Cordes 3, Cuivres 3, Arpèges 5, Effets 6) |
 | **Croc Glacé** | Synthé psy : tables d'ondes porteuse et modulateur, FM et distorsion créative, 8 LFO joués en séquence par 4 couloirs, et l'ORB : quatre sons dans les coins, mélangés par un point en orbite | 44 (Basses 3, Nappes 5, Plucks 1, Arpèges 1, Effets 6, Drones 6, Textures 5, Glitch 7, Métal 6, Séquences 4) |
+| **Mycélium** | Instrument inventé : une étincelle traverse trois chambres imbriquées (des délais dans des délais), des gestes bougent plusieurs réglages à la fois, le son mute à chaque tour de la boucle | 87 (Basses 7, Leads 6, Nappes 6, Plucks 7, Claviers 1, Effets 11, Acide 4, Atmosphères 5, Glitch 7, Métal 3, Séquences 12, Percussions 6, Organiques 6, Gamelan 6) |
 
 ### Sampler
 
@@ -521,10 +537,16 @@ In English: **[Manual (PDF)](docs/NOTICE-EN.pdf)** · [text version](docs/NOTICE
 **OFAD GOLEM** is a complete groovebox for your computer, phone or tablet, made for all electronic music
 (techno, house, acid, hardtek, drum & bass, electro, ambient, beatmaking…). It follows the workflow of
 standalone pad-based production stations: 16 tracks, 16 pads, patterns launched like clips, scenes on a
-crossfader, song mode and audio editing. Its **43 instruments** and **54 effects** follow the architecture of
+crossfader, song mode and audio editing. Its **44 instruments** and **54 effects** follow the architecture of
 the machines that made this music, rebuilt from scratch with their own names, panels and sounds. The whole
 interface is available **in English** (choose it when installing on Windows, at first launch on Android, or in
 Settings). Free software (AGPL-3.0).
+
+**What's new in 1.4.0 — Mycelium and the Orbitorium**:
+- **Mycelium**: an instrument **invented** for GOLEM — a **spark** (12 to choose from: strikes, breath, bow, showers, spores, sample) travels through **three nested chambers** (delays inside delays) that sing the note, resonate or echo, and the sound **mutates on every pass** of the loop following a growth law (Fern, Lichen, Roots, Storm, Path). **16 gestures** that move several settings at once, an **ORB** with gestures in its corners, **FM between the chambers**, memory, entangled voices, a **living network** (an echo fed by every note, with its auto-rhythm, stutter freeze, stutter and glitch), dual filter, real reverb, **16 tunings** (slendro and pelog included); **88 factory sounds**, including a **Gamelan** bank.
+- **The Orbitorium** on **every synth and every drum machine**: orbits turning around a centre, each at its own speed, playing notes of the scale or the sounds of the kit — grids, melodic and rhythm motifs, accents, end-of-phrase variations, drum **ensemble variation**, **33 scales** (including **18 world scales**: gamelan, Japan, ragas, Hungarian, Persian…), 25 progressions, **circle of fifths** (automatic changes or a hand-made **key order**), **95 style presets**, guided random, and **Print** into the pattern. On a Mycelium tuned to slendro or pelog, the orbits play the real gamelan degrees.
+- **Akai Force and MPC**: new plugin release ([plugins page 1.3.0](../../releases/tag/mpc-1.3.0)) — Mycelium and Frost Fang arrive, the **Orbitorium** on every instrument (ORBI key, without the animated diagram), the **sustain pedal**, and the arpeggio no longer stops when the loop goes back.
+- Also: Frost Fang's ORB moves again in elastic and gravity during tempo-synced playback; no more small click on retriggered Good Doctor 2 notes; the arpeggio restarts cleanly when you move the playhead.
 
 **What's new in 1.3.0 — Gamer Lover and Frost Fang**:
 - **Gamer Lover**: **8 and 16-bit** game console chips in a single instrument — square, **stepped triangle**, noise, **4-bit table**, **4-operator FM**, **compressed samples**, **console drums** (16 pads, game sound effects), 60 or 50 Hz tables (fast arpeggios, drop, vibrato) and a **period-correct output** (bits, sample rate, TV filter, 8-tap echo); **95 factory sounds**.
@@ -550,10 +572,10 @@ Settings). Free software (AGPL-3.0).
 - **SOUND screen curves** that follow the sound and **can be dragged**; automatic **latency compensation** with its indicator.
 - **MIDI**: bank + program change and CC 102 to 105 (insert effects) **per track and channel**; see the [MIDI implementation](docs/MIDI-IMPLEMENTATION.en.md).
 
-Previous releases: [what's new in 1.2.0](../../releases/tag/v1.2.0) · [what's new in 1.1.0](../../releases/tag/v1.1.0) · [what's new in 1.0.0](../../releases/tag/v1.0.0) (FM Player and free FM-1 firmwares, single-view workflow, Play view, Big mode…).
+Previous releases: [what's new in 1.3.0](../../releases/tag/v1.3.0) · [what's new in 1.2.0](../../releases/tag/v1.2.0) · [what's new in 1.1.0](../../releases/tag/v1.1.0) · [what's new in 1.0.0](../../releases/tag/v1.0.0) (FM Player and free FM-1 firmwares, single-view workflow, Play view, Big mode…).
 
 <p align="center">
-  <b><a href="../../releases/tag/v1.3.0">Download 1.3.0 (Windows · Mac · Android · iPhone)</a></b> ·
+  <b><a href="../../releases/tag/v1.4.0">Download 1.4.0 (Windows · Mac · Android · iPhone)</a></b> ·
   <b><a href="docs/NOTICE-EN.pdf">Manual in English (PDF)</a></b> ·
   <b><a href="docs/CATALOGUE.pdf">Catalogue (PDF)</a></b>
 </p>
@@ -637,7 +659,7 @@ latence (AAudio) ; un appui long vaut un clic droit ; un contrôleur MIDI USB br
 GROOVEBOX/
 ├── src/
 │   ├── engine/        moteur : pistes, séquenceur, scènes, morceau, modulations
-│   ├── instruments/   les 43 instruments
+│   ├── instruments/   les 44 instruments
 │   ├── effects/       les 54 effets
 │   ├── dsp/, synth/   briques de traitement et de synthèse
 │   ├── Montage.*      montage audio

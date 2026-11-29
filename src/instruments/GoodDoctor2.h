@@ -33,6 +33,7 @@
 
 #include "gd2/Gd2Sources.h"
 #include "gd2/Gd2Fx.h"
+#include "Orbitorium.h"
 
 namespace grv::instruments
 {
@@ -401,6 +402,8 @@ namespace gd2
                     m.waveShapes.push_back (std::move (shape));
                 }
             m.sampleRuntime = "gooddoc2";
+            // 28 nov. 2026 (après-midi) : Orbitorium mélodique à l'essai (réglages à la fin : projets plus anciens à l'arrêt)
+            orbi::addMelodicAll (m); // v1, v2 (28 nov. 2026, soir : grilles, motifs, accords, variations), v3 (29 nov. : pas et décalage)
             return m;
         }();
         return d;
@@ -622,8 +625,13 @@ public:
     void start (int note, float velocity, bool legatoStart, int prevNote) noexcept
     {
         if (velocity >= 0.0f) vel = velocity;
+        // 29 nov. 2026 : la voix sonne encore (note rejouée par l'Orbitorium ou l'arpège, voix volée) : voir render
+        sounding = active && env[0].get() > 1.0e-4;
         target = note; from = prevNote; legatoPending = legatoStart && ! (pending && ! legatoPending); pending = true; active = true; releaseAfterStart = false;
-        pan = rand01() * 2.0 - 1.0;
+        // la place dans le stéréo (Largeur) est tirée à chaque note ; une voix qui sonne encore garde la sienne : avant,
+        // elle sautait d'un coup (jusqu'à 3 dB d'un côté), un petit claquement sur les notes rejouées
+        const auto np = rand01() * 2.0 - 1.0;
+        if (! sounding) pan = np;
     }
     void release() noexcept { for (auto& e : env) e.gate (false); if (pending) releaseAfterStart = true; }
     bool isActive() const noexcept { return active; }
@@ -646,25 +654,33 @@ public:
             {
                 for (auto& e : env) e.gate (true);
                 age = 0.0;
+                // 29 nov. 2026 (retour d'Henrico : petit claquement à l'attaque de certaines notes de l'Orbitorium) :
+                // quand la voix sonne encore (même note rejouée pendant son relâchement, voix volée), les oscillateurs
+                // à phase au hasard (le réglage de départ, celui de tous les sons d'usine) gardent leur phase au lieu
+                // de repartir d'une phase tirée au hasard. La forme d'onde reste continue, il n'y a plus de saut ; et
+                // comme la phase était de toute façon au hasard, l'attaque sonne pareil. L'enveloppe repart déjà du
+                // niveau où elle en était. Phase fixée (hasard à 0) : elle repart de sa phase, comme avant (l'anti-clic
+                // de la voix lisse le saut).
                 for (int o = 0; o < numOsc; ++o)
                 {
                     const auto b = oscBase + o * oscStride;
                     const auto r = std::clamp (p[b + ofRand] / 100.0, 0.0, 1.0);
+                    const bool keep = sounding && r > 0.0;
                     for (int u = 0; u < maxUni; ++u)
                     {
                         const auto x = p[b + ofPhase] / 360.0 + r * rand01();
-                        ph[(size_t) o][(size_t) u] = x - std::floor (x);
+                        if (! keep) ph[(size_t) o][(size_t) u] = x - std::floor (x);
                     }
                     gTimer[(size_t) o] = 1.0e9; // premier grain tout de suite
                     gScan[(size_t) o] = 0.0; sScan[(size_t) o] = 0.0;
-                    sph[(size_t) o].fill (0.0);
+                    if (! keep) sph[(size_t) o].fill (0.0);
                 }
                 for (int l = 0; l < numLfos; ++l)
                 {
                     const auto b = lfoBase + l * lfoStride;
                     lfo[(size_t) l].start ((int) p[b + lMode], p[b + lPhase] / 360.0);
                 }
-                sub.reset (0.0);
+                if (! sounding) sub.reset (0.0);
             }
             if (releaseAfterStart) { releaseAfterStart = false; for (auto& e : env) e.gate (false); }
         }
@@ -1194,7 +1210,7 @@ private:
     std::array<double, gd2::numLfos> lfoOut {};
     float vel = 1.0f;
     int target = 60, from = -1;
-    bool pending = false, legatoPending = false, active = false, releaseAfterStart = false;
+    bool pending = false, legatoPending = false, active = false, releaseAfterStart = false, sounding = false;
     std::uint32_t rng = 7;
     Osc sub;
     std::array<std::array<gd2::Filter, 2>, 2> filt;
@@ -1232,6 +1248,9 @@ public:
         ix.rvWidth = reverb.index ("width"); ix.rvMix = reverb.index ("mix");
     }
     const ModuleDesc& desc() const noexcept override { return gd2::desc(); }
+
+    // 29 nov. 2026 : l'Orbitorium mélodique (position, écran, notes, arpège des orbites) passe par SynthBase,
+    // commun à tous les synthés
 
     void prepare (double sampleRate, int maxBlock) override
     {
@@ -1275,7 +1294,10 @@ protected:
         }
     }
 
-    void blockStart (const float* common, int) noexcept override { shared.baseLevelDb = common[gd2::level]; }
+    void blockStart (const float* common, int n) noexcept override
+    {
+        shared.baseLevelDb = common[gd2::level];
+    }
 
     void postProcess (float* L, float* R, int n, const float* p) noexcept override
     {

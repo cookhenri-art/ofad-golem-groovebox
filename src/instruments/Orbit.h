@@ -271,6 +271,7 @@ namespace orbit
             }
             for (int k = 0; k < morph::bank().size(); ++k) add (morph::bank(), k);
             addFactoryBank (m); // v0.47 (maj. 5 nov.) : banque d'usine (au moins 90 sons par synthé)
+            orbi::addMelodicAll (m); // 29 nov. 2026 : Orbitorium mélodique (réglages à la fin : projets plus anciens à l'arrêt)
             return m;
         }();
         return d;
@@ -586,7 +587,7 @@ public:
     }
 
     /** Écran de l'orbite : orbes bleu et vert de la dernière voix jouée. */
-    int status (float* out, int max) const noexcept override
+    int ownStatus (float* out, int max) const noexcept override // 29 nov. 2026 : l'Orbitorium suit à partir de 64
     {
         if (max < 5) return 0;
         out[0] = shown[0].load (std::memory_order_relaxed); out[1] = shown[1].load (std::memory_order_relaxed);

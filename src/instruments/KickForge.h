@@ -26,6 +26,7 @@
 #pragma once
 
 #include "kf/KfStyles.h"
+#include "Orbitorium.h"
 
 #include <atomic>
 #include <chrono>
@@ -75,6 +76,7 @@ public:
     {
         stopWorker();
         sr = s > 0.0 ? s : 48000.0;
+        orbiHost.bind (kf::desc()); // 29 nov. 2026 : Orbitorium
         const auto cap = (size_t) (kf::maxSeconds * sr * 1.05) + 64;
         const auto ns = (size_t) kf::numSlots();
         for (int k = 0; k < numCache; ++k)
@@ -115,8 +117,13 @@ public:
 
     bool isActive() const noexcept override { return pending || voices[0].active || voices[1].active; }
 
+    // 29 nov. 2026 : Orbitorium (toutes les boîtes à rythmes) : chaque coup des orbites rejoue le kick (à sa tonalité)
+    void setPosition (double ppq, bool playing) noexcept override { orbiHost.setPosition (ppq, playing); }
+    int status (float* out, int max) const noexcept override { return orbiHost.status (out, max); }
+
     void render (float* left, float* right, int n, const float* p) noexcept override
     {
+        orbiHost.run (p, n, sr, bpm, [this, p] (int, float v) { noteOn (24 + std::clamp ((int) std::lround (p[kf::gKey]), 0, 23), v); });
         requestIfChanged (p);
         if (pending)
         {
@@ -481,6 +488,7 @@ private:
     }
 
     double sr = 48000.0, bpm = 120.0, lastBpm = -1.0;
+    orbi::DrumHost orbiHost; // 29 nov. 2026 : Orbitorium
     std::array<Buffer, numCache> bufs;
     std::atomic<int> published { -1 };
     std::atomic<unsigned> usedMask { 0 };
@@ -768,6 +776,7 @@ namespace kf
                         if (p[i] != def[i]) pr.values.push_back ({ m.params[i].id, p[i] });
                     m.presets.push_back (std::move (pr));
                 }
+            orbi::addDrumAll (m); // 29 nov. 2026 : Orbitorium sur toutes les boîtes à rythmes (réglages à la fin)
             return m;
         }();
         return d;

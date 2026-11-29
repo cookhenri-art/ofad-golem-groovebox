@@ -180,6 +180,7 @@ namespace hots
             addModHub (m, hub);
             resolveHubPresetDests (m);
             addFactoryBank (m); // banque d'usine, au moins 10 sons par catégorie (FactoryBanks.h)
+            orbi::addMelodicAll (m); // 29 nov. 2026 : Orbitorium mélodique (réglages à la fin : projets plus anciens à l'arrêt)
             return m;
         }();
         return d;

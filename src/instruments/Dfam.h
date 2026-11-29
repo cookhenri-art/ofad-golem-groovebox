@@ -23,6 +23,7 @@
 #include "../synth/SynthCore.h"
 #include "../dsp/DrumVoices.h"
 #include "../engine/Module.h"
+#include "Orbitorium.h"
 #include "FactoryBanks.h"
 
 #include <atomic>
@@ -147,6 +148,7 @@ namespace dfam
                     { { "volume", 1.6f }, { "seqmode", 1 }, { "vco1freq", 130 }, { "vco1eg", 20 }, { "vcodecay", 90 }, { "cutoff", 2500 }, { "vcfeg", 20 }, { "vcadecay", 420 }, { "velsens", 80 } }), PC },
             };
             addFactoryBank (m); // v0.47 (maj. 5 nov.) : banque d'usine (au moins 90 sons par synthé)
+            orbi::addDrumAll (m); // 29 nov. 2026 : Orbitorium sur toutes les boîtes à rythmes (réglages à la fin)
             return m;
         }();
         return d;
@@ -159,7 +161,10 @@ public:
     DfamSynth() : noise (0xDFA3u), drift (0xDFA1u) {}
     const ModuleDesc& desc() const noexcept override { return dfam::desc(); }
 
-    void prepare (double s, int) override { sr = s > 0.0 ? s : 48000.0; dc.prepare (sr, 10.0); reset(); }
+    void prepare (double s, int) override { sr = s > 0.0 ? s : 48000.0; dc.prepare (sr, 10.0); orbiHost.bind (dfam::desc()); reset(); }
+    // 29 nov. 2026 : Orbitorium (toutes les boîtes à rythmes) — chaque coup des orbites fait avancer la séquence
+    void setTempo (double b) noexcept override { bpm = b; }
+    void setPosition (double ppq, bool playing) noexcept override { orbiHost.setPosition (ppq, playing); }
     void reset() noexcept override
     {
         o1.reset(); o2.reset (0.25); ladder.reset(); dc.reset(); outClip.reset();
@@ -182,12 +187,16 @@ public:
     {
         if (max < 1) return 0;
         out[0] = (float) shownStep.load (std::memory_order_relaxed);
-        return 1;
+        // 29 nov. 2026 : l'écran de l'Orbitorium à partir de la valeur 64
+        if (! orbiHost.present() || max < 64 + 33) return 1;
+        for (int k = 1; k < 64; ++k) out[k] = 0.0f;
+        return 64 + orbiHost.status (out + 64, max - 64);
     }
 
     void render (float* L, float* R, int n, const float* p) noexcept override
     {
         using namespace dfam;
+        orbiHost.run (p, n, sr, bpm, [this] (int, float v) { noteOn (60, v); });
         if (pending) { pending = false; trigger (p, pendingNote, pendingVel); }
         if (! isActive()) return;
         const auto vcoCoef = dsp::decay60Coef (p[vcoDecay], sr), vcfCoef = dsp::decay60Coef (p[vcfDecay], sr);
@@ -274,6 +283,8 @@ private:
     };
 
     double sr = 48000.0, eVco = 0.0, eVcf = 0.0, eVca = 0.0, vcaTarget = 0.0, pitchOffset = 0.0;
+    double bpm = 120.0;
+    orbi::DrumHost orbiHost; // 29 nov. 2026 : Orbitorium
     bool attacking = false, pending = false;
     int step = -1, pendingNote = 60;
     float pendingVel = 1.0f;

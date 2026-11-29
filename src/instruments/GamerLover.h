@@ -32,6 +32,7 @@
 #pragma once
 
 #include "../engine/Module.h"
+#include "Orbitorium.h"
 
 #include <algorithm>
 #include <array>
@@ -317,6 +318,7 @@ inline engine::ModuleDesc makeDesc()
                 }
     }
 #endif
+    orbi::addMelodicAll (m); // 29 nov. 2026 : Orbitorium mélodique (réglages à la fin : projets plus anciens à l'arrêt)
     return m;
 }
 
@@ -560,6 +562,7 @@ public:
     {
         sr = sampleRate > 0 ? sampleRate : 44100.0;
         if (samples.empty()) samples = gamer::buildSamples();
+        orbiHost.bind (gamer::desc()); // 29 nov. 2026 : Orbitorium mélodique
         echoL.assign ((size_t) (sr * 0.26) + 8, 0.0f);
         echoR.assign (echoL.size(), 0.0f);
         reset();
@@ -576,7 +579,9 @@ public:
         holdL = holdR = 0.0f; holdPh = 1.0;
         lp1L = lp1R = lp2L = lp2R = hpL = hpR = hpxL = hpxR = 0.0f;
         lastNote = -1;
+        orbiHost.reset();
     }
+    void setTempo (double b) noexcept override { bpm = b; }
 
     void setExpression (float b, float, float) noexcept override { bend = b; }
 
@@ -592,7 +597,21 @@ public:
     }
     void allNotesOff() noexcept override { for (auto& v : vs) if (v.active) v.release(); }
 
-    void render (float* left, float* right, int n, const float* p) noexcept override
+    /** 29 nov. 2026 : Orbitorium mélodique — ses notes sont jouées par blocs de 64 échantillons au plus, avant le son. */
+    void render (float* L, float* R, int n, const float* p) noexcept override
+    {
+        if (! orbiHost.needed (p)) { renderBlock (L, R, n, p); return; }
+        for (int o = 0; o < n; o += 64)
+        {
+            const int k = std::min (64, n - o);
+            orbiHost.run (p, k, sr, bpm, [this] (int nt, float v) { noteOn (nt, v); }, [this] (int nt) { noteOff (nt); });
+            renderBlock (L + o, R + o, k, p);
+        }
+    }
+    void setPosition (double ppq, bool playing) noexcept override { orbiHost.setPosition (ppq, playing); }
+    int status (float* out, int max) const noexcept override { return orbiHost.status (out, max); }
+
+    void renderBlock (float* left, float* right, int n, const float* p) noexcept
     {
         const int chipNow = std::clamp ((int) p[S::chip], 0, 4);
         applyPending (p, chipNow);
@@ -1048,7 +1067,8 @@ private:
         if (on && numHeld < 16) held[(size_t) numHeld++] = note;
     }
 
-    double sr = 44100.0;
+    double sr = 44100.0, bpm = 120.0;
+    orbi::MelodicHost orbiHost; // 29 nov. 2026 : Orbitorium mélodique
     std::array<Voice, gamer::maxVoices> vs {};
     std::array<Drum, 16> drums {};
     std::vector<gamer::Smp> samples;

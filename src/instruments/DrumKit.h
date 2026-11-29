@@ -28,6 +28,7 @@
 
 #pragma once
 
+#include "Orbitorium.h"
 #include "../dsp/AnalogFilter.h"
 #include "../dsp/DrumVoices.h"
 #include "../dsp/ImpactVoices.h"
@@ -364,6 +365,7 @@ public:
         velSens.fill (1.0f);
         chokeGroup.fill (0);
         // réglages propres à certains kits (absents : -1)
+        orbiR.bind (d); // 28 nov. 2026 : Orbitorium (batteries qui l'ont)
         pcBase = d.indexOf ("p01_pcw");
         distIndex = d.indexOf ("kitdist");
         duckPadIndex = d.indexOf ("duckpad");
@@ -401,6 +403,9 @@ public:
 
     void setTempo (double b) noexcept override { bpm = b; }
     void setNextAccent (float amount) noexcept override { nextAccent = amount; }
+    /** 28 nov. 2026 : position du morceau (Orbitorium) et état de l'écran. */
+    void setPosition (double ppq, bool playing) noexcept override { orbiPpq = ppq; orbiPlaying = playing; }
+    int status (float* out, int max) const noexcept override { return orbiR.status (out, max); }
 
     void noteOn (int pad, float velocity) noexcept override
     {
@@ -466,6 +471,16 @@ public:
 
     void render (float* left, float* right, int n, const float* p) noexcept override
     {
+        // 28 nov. 2026 : Orbitorium — les orbites déclenchent les pads (au début du bloc, avant le rendu)
+        if (orbiR.present())
+        {
+            orbiR.run (p, orbiPpq, orbiPlaying, bpm, n, sr, [this] (int, int pad, float v, double) { nextAccent = 0.0f; noteOn (std::clamp (pad, 0, 15), v); });
+            orbiPpq += n / sr * std::clamp (bpm, 20.0, 400.0) / 60.0;
+            // gravité : chaque coup du centre baisse un instant les autres sons (150 ms)
+            if (orbiR.centreHit) orbiGrav = 1.0;
+            orbiGrav *= std::exp (-(double) n / (0.15 * sr));
+        }
+        const auto gravNow = orbiR.present() ? 1.0f - (float) (orbiR.gravity (p) * orbiGrav) : 1.0f;
         const auto inv = 1.0f / (float) std::max (1, n);
         const auto chokeCoef = std::exp (-1.0 / (0.004 * sr / 5.0)); // ~4 ms jusqu'au silence
         // compresseur interne (sidechain) : le pad choisi fait baisser tous les autres
@@ -515,7 +530,7 @@ public:
             const auto levelDb = v[5] + (dest == ldLevel ? 24.0f * (float) lfo : 0.0f);
             const auto gain = levelDb <= -47.9f ? 0.0f : std::pow (10.0f, std::min (12.0f, levelDb) / 20.0f);
             const auto pan = std::clamp (v[6] / 100.0f + (dest == ldPan ? (float) lfo : 0.0f), -1.0f, 1.0f);
-            const auto duck = duckPadIndex >= 0 && pad != duckSource ? duckNow : 1.0f;
+            const auto duck = (duckPadIndex >= 0 && pad != duckSource ? duckNow : 1.0f) * (pad != orbiR.centrePad ? gravNow : 1.0f);
             const auto tl = gain * duck * std::min (1.0f, 1.0f - pan), tr = gain * duck * std::min (1.0f, 1.0f + pan);
             const auto l0 = curL[(size_t) pad], r0 = curR[(size_t) pad];
             curL[(size_t) pad] = tl; curR[(size_t) pad] = tr;
@@ -843,6 +858,9 @@ private:
     std::array<bool, 16> layered {};
     std::array<PadLfo, 16> lfos {};
     double bpm = 120.0;
+    orbi::Runner orbiR;           // 28 nov. 2026 : Orbitorium
+    double orbiPpq = 0.0, orbiGrav = 0.0;
+    bool orbiPlaying = false;
 };
 
 //==============================================================================
@@ -936,21 +954,38 @@ inline const std::array<PadDef, 16>& kit90Pads()
 
 inline const ModuleDesc& kitAnalogDesc()
 {
-    static const ModuleDesc d = makeKitDesc ("drumA", "Machine \xC3\xA9lectronique",
-        "Batterie analogique \xC3\xA0 machines : 30 mod\xC3\xA8les de voix au choix par pad, chacun avec ses r\xC3\xA9glages, \xC3\xA9" "chantillon superpos\xC3\xA9, LFO, filtre analogique et VCA par pad",
-        kitAnalogPads(), true);
+    static const ModuleDesc d = []
+    {
+        auto m = makeKitDesc ("drumA", "Machine \xC3\xA9lectronique",
+            "Batterie analogique \xC3\xA0 machines : 30 mod\xC3\xA8les de voix au choix par pad, chacun avec ses r\xC3\xA9glages, \xC3\xA9" "chantillon superpos\xC3\xA9, LFO, filtre analogique et VCA par pad",
+            kitAnalogPads(), true);
+        orbi::addDrumAll (m); // 29 nov. 2026 : Orbitorium sur toutes les boîtes à rythmes (réglages à la fin)
+        return m;
+    }();
     return d;
 }
 inline const ModuleDesc& kit80Desc()
 {
-    static const ModuleDesc d = makeKitDesc ("drum80", "Boum 80",
-        "Bo\xC3\xAE" "te analogique du d\xC3\xA9" "but des ann\xC3\xA9" "es 80 : circuits en T pont\xC3\xA9, 6 oscillateurs pour les m\xC3\xA9taux", kit80Pads());
+    static const ModuleDesc d = []
+    {
+        auto m = makeKitDesc ("drum80", "Boum 80",
+            "Bo\xC3\xAE" "te analogique du d\xC3\xA9" "but des ann\xC3\xA9" "es 80 : circuits en T pont\xC3\xA9, 6 oscillateurs pour les m\xC3\xA9taux", kit80Pads());
+        orbi::addDrumAll (m); // 29 nov. 2026 : Orbitorium sur toutes les boîtes à rythmes (réglages à la fin)
+        return m;
+    }();
     return d;
 }
 inline const ModuleDesc& kit90Desc()
 {
-    static const ModuleDesc d = makeKitDesc ("drum90", "Club 90",
-        "Bo\xC3\xAE" "te hybride de la fin des ann\xC3\xA9" "es 80 : grosse caisse balay\xC3\xA9" "e, cymbales en basse r\xC3\xA9solution", kit90Pads());
+    static const ModuleDesc d = []
+    {
+        auto m = makeKitDesc ("drum90", "Club 90",
+            "Bo\xC3\xAE" "te hybride de la fin des ann\xC3\xA9" "es 80 : grosse caisse balay\xC3\xA9" "e, cymbales en basse r\xC3\xA9solution", kit90Pads());
+        orbi::addParams (m); // 28 nov. 2026 : Orbitorium, à l'essai sur cette batterie (réglages à la fin)
+        orbi::addParamsV2 (m); // v2 (28 nov. 2026, soir) : grilles, motifs rythmiques, montées, variations (à la fin)
+        orbi::addParamsV3 (m); // v3 (29 nov. 2026) : variation d'ensemble (phrase en mesures, premier temps) (à la fin)
+        return m;
+    }();
     return d;
 }
 
@@ -1003,6 +1038,7 @@ inline const ModuleDesc& kitImpactDesc()
         s.id = "kitmaster"; s.name = "Sortie du kit"; s.visual = "kit"; s.tab = "kit";
         s.params = { "kitdist" };
         m.sections.push_back (s);
+        orbi::addDrumAll (m); // 29 nov. 2026 : Orbitorium sur toutes les boîtes à rythmes (réglages à la fin)
         return m;
     }();
     return d;
@@ -1071,6 +1107,7 @@ inline const ModuleDesc& kitNerveDesc()
         s.id = "kitduck"; s.name = "Compresseur interne"; s.visual = "kit"; s.tab = "kit";
         s.params = { "duckpad", "duckamt", "duckrel" };
         m.sections.push_back (s);
+        orbi::addDrumAll (m); // 29 nov. 2026 : Orbitorium sur toutes les boîtes à rythmes (réglages à la fin)
         return m;
     }();
     return d;

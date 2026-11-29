@@ -1112,6 +1112,28 @@ juce::WebBrowserComponent::Options GrooveboxEditor::createOptions()
     patternFn ("seqSetNote",   [&seq, L, S] (const Args& a, int t) { seq.setNote (t, intArg (a, 1, 0, L, 0), intArg (a, 2, 0, S, 0), intArg (a, 3, 0, 127, 60)); });
     patternFn ("seqSetLength8",[&seq, L, S] (const Args& a, int t) { seq.setLength8 (t, intArg (a, 1, 0, L, 0), intArg (a, 2, 0, S, 0), intArg (a, 3, 1, Sequencer::maxLength8, 8)); });
     patternFn ("seqSetMicro",  [&seq, L, S] (const Args& a, int t) { seq.setMicro (t, intArg (a, 1, 0, L, 0), intArg (a, 2, 0, S, 0), intArg (a, 3, -32, 32, 0)); });
+    // 28 nov. 2026 : Orbitorium « Imprimer » — plusieurs pas d'un coup : (ligne, pas, vélocité, décalage) à la suite
+    patternFn ("seqSetSteps",  [&seq, L, S] (const Args& a, int t)
+    {
+        for (int i = 1; i + 3 < a.size(); i += 4)
+        {
+            const auto l = intArg (a, i, 0, L, 0), s = intArg (a, i + 1, 0, S, 0);
+            seq.setStep (t, l, s, intArg (a, i + 2, 1, 127, 100));
+            seq.setMicro (t, l, s, intArg (a, i + 3, -32, 32, 0));
+        }
+    });
+    // 28 nov. 2026 : Orbitorium mélodique « Imprimer » — plusieurs notes d'un coup : (ligne, pas, vélocité, décalage, note, durée en 1/8 de pas)
+    patternFn ("seqSetNotes",  [&seq, L, S] (const Args& a, int t)
+    {
+        for (int i = 1; i + 5 < a.size(); i += 6)
+        {
+            const auto l = intArg (a, i, 0, L, 0), s = intArg (a, i + 1, 0, S, 0);
+            seq.setStep (t, l, s, intArg (a, i + 2, 1, 127, 100));
+            seq.setMicro (t, l, s, intArg (a, i + 3, -32, 32, 0));
+            seq.setNote (t, l, s, intArg (a, i + 4, 0, 127, 60));
+            seq.setLength8 (t, l, s, intArg (a, i + 5, 1, Sequencer::maxLength8, 8));
+        }
+    });
     patternFn ("seqTrackLength", [&seq, S] (const Args& a, int t) { seq.setTrackLength (t, intArg (a, 1, 1, S + 1, 16)); });
     patternFn ("seqTrackSpeed",  [&seq] (const Args& a, int t) { seq.setTrackSpeed (t, intArg (a, 1, 0, numSpeeds - 1, 4)); });
     // v0.46 : coupure / solo enregistrés dans le morceau avec « Enr. les mouvements »
@@ -2445,8 +2467,8 @@ void GrooveboxEditor::timerCallback()
         o += (t ? "," : "") + std::string ("[") + std::to_string (seq.getPlaying (t)) + "," + std::to_string (seq.getQueued (t)) + "]";
     // État de l'instrument de la piste choisie (enregistreur, position de lecture…)
     {
-        float stv[48] {}; // v0.25 : jusqu'à 40 bandes d'un vocodeur
-        const auto k = eng.instrumentStatus (std::min (focusChannel, numTracks - 1), stv, 48);
+        float stv[112] {}; // v0.25 : jusqu'à 40 bandes d'un vocodeur ; 29 nov. 2026 : l'Orbitorium des synthés à partir de 64
+        const auto k = eng.instrumentStatus (std::min (focusChannel, numTracks - 1), stv, 112);
         o += "],\"inst\":[";
         for (int i = 0; i < k; ++i) o += (i ? "," : "") + num (stv[i]);
     }

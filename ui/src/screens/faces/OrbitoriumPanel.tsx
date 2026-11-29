@@ -1,0 +1,749 @@
+// Groovebox — OFAD — AGPL-3.0-or-later
+// Orbitorium (28 nov. 2026, essai sur la batterie Club 90) : une autre façon d'écrire un rythme, sans poser de
+// notes. Le centre (la grosse caisse) et les orbites des autres sons ; chaque planète tourne à la vitesse de son
+// cycle et s'allume à chaque coup (position lue dans l'état de l'instrument) ; quand deux planètes frappent
+// ensemble, un trait les relie (alignement). On choisit une orbite en la touchant : son (les places s'échangent),
+// cycle (au tempo ou libre, en secondes), coups par tour, départ, sens, vélocité, probabilité, coupure, solo,
+// cadenas. Swing et gravité communs. Hasard (places, cycles, coups) qui respecte les cadenas, avec retour en
+// arrière. « Imprimer » recopie N mesures dans le pattern de la piste ; « Lire le pattern » fait l'inverse.
+// 28 nov. 2026 (après-midi) : mode MÉLODIQUE pour les synthés (essai sur Good Doctor 2) — 8 orbites qui jouent des
+// notes (degrés de la gamme choisie, ou demi-tons), le centre joue la tonique ; hasard des notes limité à la gamme ;
+// durée des notes ; « Imprimer » écrit notes et durées dans le pattern (une ligne par orbite).
+// 28 nov. 2026 (soir) : v2 — grille musicale par orbite (croches, doubles, triples croches, triolets ; coups
+// répartis à l'euclidienne), départ et coups écrits en musique (temps 2, contretemps, croches pointées…),
+// rythme du tour en grille « x..x..x. », accents, phrase et variation de fin de phrase ; synthés : motif
+// mélodique, ambitus, longueur, progression d'accords, évolution ; batteries : motifs rythmiques (montée de
+// caisse claire, ralenti, roulements, flam, écho, galop), fill, roulement final, break. Préréglages par style,
+// hasard guidé par style (Nouveau / Varier) ; « Annuler » revient sur tout le dernier changement.
+// 29 nov. 2026 : v3 — synthés : pas du motif (seconde, tierce, quarte, quinte) et décalage (canon entre orbites),
+// 8 motifs de plus, 15 progressions de plus ; batteries : 4 motifs rythmiques de plus (fantôme avant, drag,
+// triolet, bégaiement) ; l'arpège de la piste en marche joue les notes des orbites (indiqué en tête).
+// 29 nov. 2026 (retours d'Henrico) : l'Orbitorium mélodique sur tous les synthés (son écran à partir de la valeur 64
+// de l'état de l'instrument) ; le système d'orbites reste visible quand on fait défiler la page ; les noms des notes
+// décalés de l'axe, sur fond sombre ; copier / coller les réglages d'une orbite sur une autre (ou sur l'orbite d'un
+// autre synthé) ; coupure, solo et cadenas sur une ligne ; batteries : variation d'ENSEMBLE (fill, plus dense,
+// silence, break, roulement final sur la dernière mesure de la phrase) et premier temps de la phrase (accent, crash).
+
+import { useEffect, useRef, useState } from "react";
+import { actions, hasNative, showMessage, useStore } from "../../engine/store";
+import { noteName as noteName12, toNorm, toPlain } from "../../engine/params";
+import { STEPS_PER_BAR, type ModuleDesc } from "../../engine/protocol";
+import { paramAddress } from "../../controls/bindings";
+import { Control, type Ctl } from "./SynthPanel";
+import { CHORD_Q, ENS_BARS, EVOL_Q, FREE, GRID_SPQ, KEY_PER_Q, LEN_Q, M, PHRASE, PROGS, SCALES, degreeSemis, ensembleHits, keyAt, motifScalable, pathKeyAt, noteValueName, orbitHitsQ, positionName, tourHits, type Ctx, type Orb } from "./orbiCore";
+import { OrbiFifths } from "./OrbiFifths";
+import { DRUM_PRESETS, MEL_PRESETS, STYLES, STYLE_DRUM, STYLE_MEL, resolveRoles, roleAccent, type OrbPreset } from "./orbiPresets";
+import { presetValues } from "./orbiApply";
+
+/** 29 nov. 2026 (soir) : nombre de degrés de chaque accordage de Mycélium (src/synth/Tuning.h, même ordre). */
+const TUN_COUNT = [12, 12, 12, 12, 12, 24, 19, 22, 31, 7, 5, 5, 7, 7, 8, 13];
+/** Arrondi comme std::lround (la moitié s'éloigne de zéro). */
+const lround = (x: number) => Math.sign(x) * Math.round(Math.abs(x));
+
+const COLORS = ["#ffd166", "#ef476f", "#06d6a0", "#118ab2", "#f78c6b", "#9b6bff", "#22e6ff", "#b6ff3b", "#ff3df2", "#ffb02e", "#8ecae6", "#e9c46a", "#f4a261", "#2ec4b6", "#cdb4db", "#90be6d"];
+const LEN_SHORT = ["1/4 t", "1/2 t", "1 t", "2 t", "3 t", "1 mes.", "5 t", "6 t", "7 t", "2 mes.", "3 mes.", "4 mes.", "8 mes.", "16 mes.", "libre"];
+const GRID_NAMES = ["", "croches", "doubles croches", "triples croches", "triolets de croches", "triolets de doubles"];
+const BARS = [1, 2, 4, 8, 16, 32];
+
+/** 29 nov. 2026 : réglages d'une orbite copiés (en unités réelles, par nom de champ) ; le son ou la note, la coupure,
+    le solo et le cadenas de l'orbite qui reçoit restent les siens. Se colle sur une orbite du même genre (synthé ou
+    batterie), aussi sur un autre instrument. */
+let orbitClip: { mel: boolean; from: string; values: Record<string, number> } | null = null;
+
+type Orbit = {
+  pad: number; gate: number; len: number; hits: number; rot: number; free: number; vel: number; prob: number; back: boolean; mute: boolean; solo: boolean; lock: boolean;
+  grid: number; acc: number; vari: number; phrase: number; motif: number; amb: number; mlen: number; follow: boolean;
+  step: number; shift: number;
+};
+
+function useInst(channel: number, m: ModuleDesc) {
+  const values = useStore((s) => s.channels[channel]?.inst);
+  const idx = (id: string) => m.params.findIndex((p) => p.id === id);
+  const has = (id: string) => idx(id) >= 0;
+  const get = (id: string) => { const i = idx(id); return i < 0 || !values ? 0 : toPlain(m.params[i], values[i] ?? 0); };
+  const set = (id: string, plain: number) => { const i = idx(id); if (i >= 0) actions.setParam(paramAddress(channel, "inst", 0, i), toNorm(m.params[i], plain)); };
+  const def = (id: string) => { const i = idx(id); return i < 0 ? 0 : m.params[i].def; };
+  return { get, set, has, def };
+}
+
+const rnd = (n: number) => Math.floor(Math.random() * n);
+const pick = <T,>(a: T[]): T => a[rnd(a.length)];
+
+/** La page Orbitorium : le système d'orbites à gauche, l'orbite choisie, le hasard et l'impression à droite. */
+export function OrbitoriumPanel({ channel, module: m }: { channel: number; module: ModuleDesc }) {
+  const { get, set, has, def } = useInst(channel, m);
+  const status = useStore((s) => (s.focus === channel ? s.tick.inst : undefined)) ?? [];
+  const phone = useStore((s) => !!s.ui.phone);
+  const focused = useStore((s) => s.focus === channel);
+  const pattern = useStore((s) => s.pattern);
+  const bpm = useStore((s) => s.tick.t.bpm);
+  const [sel, setSel] = useState(0);
+  const [bars, setBars] = useState(4);
+  const [confirm, setConfirm] = useState(false);
+  const [undo, setUndo] = useState<[string, number][] | null>(null);
+  const [style, setStyle] = useState("Trance");
+  const [presetName, setPresetName] = useState("");
+  const cv = useRef<HTMLCanvasElement>(null);
+  // 29 nov. 2026 : le ciel reste visible pendant le défilement (PC) et tient dans la hauteur du cadre qui défile
+  const skyRef = useRef<HTMLDivElement>(null);
+  const [skyMax, setSkyMax] = useState<number | null>(null);
+  // batterie (16 orbites, des sons) ou synthé (8 orbites, des notes)
+  const mel = m.params.some((p) => p.id === "omon");
+  const PX = mel ? "om" : "ob", ON = mel ? "omon" : "orbion", SW = mel ? "omswing" : "orbiswing", VAL = mel ? "note" : "pad";
+  const N = mel ? 8 : 16;
+  // 29 nov. 2026 : l'écran de l'Orbitorium suit celui de l'instrument à partir de la valeur 64 (synthés, DFAM)
+  const so = status.length >= 64 + 33 ? 64 : 0;
+  const ens = !mel && has("orbiensvar"); // 29 nov. 2026 : variation d'ensemble des batteries
+  const v2 = has(`${PX}1grid`);
+  const v3 = mel && has("om1step");
+  // 29 nov. 2026 : l'arpège de la piste en marche joue les notes des orbites (synthés qui ont un arpège)
+  const arpOn = mel && has("arp_mode") && get("arp_mode") >= 0.5 && (!has("arp_on") || get("arp_on") > 0.5);
+  const progIn = Array.from({ length: PROGS.length - 1 }, (_, i) => i + 1);
+  const scale = Math.round(get("omscale")), scaleOnly = get("omscaleonly") > 0.5;
+  const rootNote = 12 * (Math.round(get("omoct")) + 1) + Math.round(get("omroot"));
+  // 29 nov. 2026 (soir) : synthé accordé (Mycélium) dont l'accordage n'a pas 12 degrés : une touche = un degré de
+  // l'accordage, l'octave de l'Orbitorium vaut une période (même calcul que Runner::noteOf dans Orbitorium.h)
+  const tunN = has("tunsys") ? TUN_COUNT[Math.round(get("tunsys"))] ?? 12 : 12;
+  const tuned = mel && tunN !== 12;
+  const tunRoot = has("tunroot") ? ((Math.round(get("tunroot")) % 12) + 12) % 12 : 0;
+  const tunKey = (v: number, add = 0) => Math.max(0, Math.min(127, 60 + tunRoot + (Math.round(get("omoct")) - 4) * tunN
+    + lround(((((Math.round(get("omroot")) % 12) + 12) % 12) - tunRoot + add) * tunN / 12) + v));
+  const tunName = (key: number) => { const s = key - 60 - tunRoot, o = Math.floor(s / tunN); return `d${s - o * tunN + 1} o${o + 4}`; };
+  const melNote = (v: number) => tuned ? tunKey(v) : Math.max(0, Math.min(127, rootNote + (scaleOnly ? degreeSemis(scale, v) : v)));
+  const noteName = (key: number) => tuned ? tunName(key) : noteName12(key);
+  // batteries : les pads, ou le seul son des percussions à une voix (DFAM, Kick Forge)
+  const pads = mel ? Array.from({ length: 49 }, (_, i) => noteName(melNote(i - 24))) : m.padNames?.length ? m.padNames : m.params.find((p) => p.id === "ob1pad")?.choices ?? [];
+  const kinds = m.padKinds?.length ? m.padKinds : pads.map(() => "kick");
+  const label = (v: number) => (mel ? noteName(melNote(v)) + (scaleOnly && !tuned ? ` · degré ${v >= 0 ? v + 1 : v}` : "") : pads[v] ?? "");
+  const colorOf = (o: Orbit, k: number) => COLORS[(mel ? k : o.pad) % COLORS.length];
+  const orbit = (k: number): Orbit => {
+    const id = `${PX}${k + 1}`;
+    return {
+      pad: Math.round(get(`${id}${VAL}`)), gate: get(`${id}gate`) / 100, len: Math.round(get(`${id}len`)), hits: Math.round(get(`${id}hits`)), rot: get(`${id}rot`) / 100,
+      free: get(`${id}free`), vel: get(`${id}vel`) / 100, prob: get(`${id}prob`) / 100, back: get(`${id}dir`) > 0.5,
+      mute: get(`${id}mute`) > 0.5, solo: get(`${id}solo`) > 0.5, lock: get(`${id}lock`) > 0.5,
+      grid: Math.round(get(`${id}grid`)), acc: Math.round(get(`${id}acc`)), vari: Math.round(get(`${id}var`)), phrase: Math.round(get(`${id}phrase`) || 0),
+      motif: Math.round(get(mel ? `${id}motif` : `${id}rmotif`)), amb: Math.round(get(`${id}amb`)) || 4, mlen: Math.round(get(`${id}mlen`)), follow: !v2 || get(`${id}follow`) > 0.5,
+      step: Math.round(get(`${id}step`)), shift: Math.round(get(`${id}shift`)),
+    };
+  };
+  const orbits = Array.from({ length: N }, (_, k) => orbit(k));
+  const on = get(ON) > 0.5;
+  const running = (status[so] ?? 0) > 0.5;
+  const anySolo = orbits.some((o) => o.solo);
+  const qps = Math.max(20, bpm || 120) / 60;
+  // le contexte et les orbites du générateur (mêmes calculs que le moteur)
+  const ctx: Ctx = {
+    qps, swingQ: (Math.min(75, Math.max(50, get(SW))) / 100 - 0.5) * 0.5, ppqNow: 0, scale, scaleSize: SCALES[Math.max(0, Math.min(SCALES.length - 1, scale))].length, scaleOnly,
+    prog: v2 && mel ? Math.round(get("omprog")) : 0, chordQ: CHORD_Q[Math.round(get("omchord"))] ?? 4, evol: v2 && mel ? get("omevol") / 100 : 0,
+    evolQ: EVOL_Q[Math.round(get("omevolper"))] ?? 32, seed: Math.round(get(mel ? "omseed" : "orbiseed")),
+    ensVar: ens ? Math.round(get("orbiensvar")) : 0, ensBars: ENS_BARS[Math.round(get("orbiensphr"))] ?? 4, ensCentre: ens && get("orbiensscope") > 0.5,
+    ensFirst: ens ? Math.round(get("orbiensfirst")) : 0,
+  };
+  const coreOrb = (o: Orbit, k: number): Orb => ({
+    k, hits: o.hits, value: o.pad, lq: LEN_Q[o.len] ?? 1, T: Math.max(0.1, o.free), rot: o.rot, vel: o.vel, prob: o.prob, back: o.back, mel, follow: o.follow,
+    grid: o.grid, acc: o.acc, vari: o.vari, phrase: PHRASE[o.phrase] ?? 4, motif: o.motif, amb: o.amb, mlen: o.mlen, step: o.step, shift: o.shift,
+  });
+  /** Places des coups du premier tour (0..1), pour les marques de l'écran ; synthés : part du tour où la note est
+      tenue (Durée : part de l'écart jusqu'au coup suivant). */
+  const tourMarks = (o: Orbit, k: number) => {
+    const b = coreOrb(o, k), L = b.lq > 0 ? b.lq : b.T, out: number[] = [];
+    tourHits({ ...b, prob: 1 }, ctx, 0, (h) => out.push(((h.t / L) % 1 + 1) % 1));
+    return out;
+  };
+  const tourHolds = (o: Orbit, k: number) => {
+    const b = coreOrb(o, k), L = b.lq > 0 ? b.lq : b.T, out: [number, number][] = [];
+    tourHits({ ...b, prob: 1 }, ctx, 0, (h) => {
+      const lenSec = Math.min(8, Math.max(0.02, h.gapSec * o.gate));
+      out.push([((h.t / L) % 1 + 1) % 1, Math.min(0.98, (lenSec * (b.lq > 0 ? qps : 1)) / L)]);
+    });
+    return out;
+  };
+
+  useEffect(() => {
+    if (phone) { setSkyMax(null); return; }
+    const sky = skyRef.current;
+    let el = sky?.parentElement ?? null;
+    while (el && !/auto|scroll/.test(getComputedStyle(el).overflowY)) el = el.parentElement;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const box = el;
+    const ro = new ResizeObserver(() => setSkyMax(Math.max(220, Math.floor(box.clientHeight - 12))));
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [phone]);
+
+  useEffect(() => {
+    const c = cv.current, g = c?.getContext("2d");
+    if (!c || !g) return;
+    const W = c.width, H = c.height, cx = W / 2, cy = H / 2;
+    g.fillStyle = "#0b0b12"; g.fillRect(0, 0, W, H);
+    g.strokeStyle = "rgba(255,255,255,0.06)"; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(cx, 8); g.lineTo(cx, H - 8); g.moveTo(8, cy); g.lineTo(W - 8, cy); g.stroke();
+    const rMin = W * 0.1, rMax = W * 0.47;
+    const pos: ([number, number] | null)[] = [];
+    orbits.forEach((o, k) => {
+      const col = colorOf(o, k);
+      const phase = status[so + 1 + k] ?? -1, flash = status[so + 17 + k] ?? 0;
+      const silent = o.mute || (anySolo && !o.solo);
+      if (k === 0) {
+        // le centre : bat à chaque coup
+        const R = W * 0.055 * (1 + 0.35 * flash);
+        g.fillStyle = col; g.shadowColor = col; g.shadowBlur = 10 + 30 * flash;
+        g.globalAlpha = o.hits > 0 && !silent ? 1 : 0.3;
+        g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill(); g.shadowBlur = 0; g.globalAlpha = 1;
+        // 29 nov. 2026 : durée des notes du centre, en arcs sur un anneau autour de lui (synthés)
+        if (mel && o.hits > 0) {
+          const rr = W * 0.082;
+          g.strokeStyle = col + (sel === 0 ? "aa" : "55"); g.lineWidth = sel === 0 ? 4 : 3;
+          for (const [ph, d] of tourHolds(o, 0)) { const a0 = ph * Math.PI * 2 - Math.PI / 2; g.beginPath(); g.arc(cx, cy, rr, a0, a0 + d * Math.PI * 2); g.stroke(); }
+        }
+        if (sel === 0) { g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, R + 6, 0, Math.PI * 2); g.stroke(); }
+        pos.push(flash > 0.85 ? [cx, cy] : null);
+        return;
+      }
+      const r = rMin + (rMax - rMin) * ((k - 1) / (N - 2));
+      const live = o.hits > 0;
+      g.strokeStyle = sel === k ? "rgba(255,255,255,0.75)" : live && !silent ? col + "66" : "rgba(255,255,255,0.08)";
+      g.lineWidth = sel === k ? 2 : 1;
+      if (o.len === FREE && live) g.setLineDash([4, 4]);
+      g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+      if (!live) { pos.push(null); return; }
+      // v2 : graduations de la grille de l'orbite choisie
+      const steps = o.len !== FREE && o.grid > 0 ? Math.round((LEN_Q[o.len] ?? 1) * GRID_SPQ[o.grid]) : 0;
+      if (sel === k && steps > 0 && steps <= 64) {
+        g.strokeStyle = "rgba(255,255,255,0.35)"; g.lineWidth = 1;
+        for (let s = 0; s < steps; ++s) {
+          const a = (s / steps) * Math.PI * 2 - Math.PI / 2;
+          g.beginPath(); g.moveTo(cx + Math.cos(a) * (r - 4), cy + Math.sin(a) * (r - 4)); g.lineTo(cx + Math.cos(a) * (r + 4), cy + Math.sin(a) * (r + 4)); g.stroke();
+        }
+      }
+      g.globalAlpha = silent ? 0.3 : 1;
+      // 29 nov. 2026 : synthés — la durée de chaque note, en arc sur l'orbite (réglage Durée)
+      if (mel) {
+        g.strokeStyle = col + (sel === k ? "aa" : "44"); g.lineWidth = sel === k ? 4 : 3;
+        for (const [ph, d] of tourHolds(o, k)) { const a0 = ph * Math.PI * 2 - Math.PI / 2; g.beginPath(); g.arc(cx, cy, r, a0, a0 + d * Math.PI * 2); g.stroke(); }
+      }
+      // coups sur le tour (petites marques), puis la planète
+      for (const ph of tourMarks(o, k)) {
+        const a = ph * Math.PI * 2 - Math.PI / 2;
+        g.fillStyle = col + "aa";
+        g.beginPath(); g.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2.2, 0, Math.PI * 2); g.fill();
+      }
+      const a = (phase >= 0 ? phase : 0) * Math.PI * 2 - Math.PI / 2;
+      const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
+      const R = 6 + 7 * flash;
+      g.fillStyle = col; g.shadowColor = col; g.shadowBlur = 6 + 22 * flash;
+      g.beginPath(); g.arc(px, py, R, 0, Math.PI * 2); g.fill(); g.shadowBlur = 0; g.globalAlpha = 1;
+      if (o.lock) { g.fillStyle = "rgba(255,255,255,0.7)"; g.font = "10px system-ui"; g.fillText("🔒", px + R + 2, py - R); }
+      pos.push(flash > 0.85 ? [px, py] : null);
+    });
+    // alignements : les planètes qui frappent ensemble sont reliées
+    const lit = pos.filter((p): p is [number, number] => p !== null);
+    if (lit.length >= 2) {
+      g.strokeStyle = "rgba(255,255,255,0.85)"; g.lineWidth = 1.5; g.shadowColor = "#fff"; g.shadowBlur = 12;
+      g.beginPath(); g.moveTo(lit[0][0], lit[0][1]); for (const p of lit.slice(1)) g.lineTo(p[0], p[1]); g.stroke(); g.shadowBlur = 0;
+    }
+    // 29 nov. 2026 : les noms (note ou son, cycle) décalés à gauche de l'axe, sur un fond sombre : lisibles quand une
+    // planète passe (les coups tombent souvent sur le haut du cercle, le premier temps)
+    g.font = "11px ui-monospace, monospace"; g.textAlign = "right"; g.textBaseline = "middle";
+    orbits.forEach((o, k) => {
+      if (k === 0 || o.hits === 0) return;
+      const r = rMin + (rMax - rMin) * ((k - 1) / (N - 2));
+      const playing = mel && running && (status[so + 33 + k] ?? -1) >= 0 ? noteName(status[so + 33 + k]) : "";
+      const text = `${mel ? playing || noteName(melNote(o.pad)) : pads[o.pad] ?? ""} · ${o.len === FREE ? `${o.free.toFixed(1)} s` : LEN_SHORT[o.len] ?? ""}`;
+      const x = cx - 20, y = cy - r, w = g.measureText(text).width;
+      g.fillStyle = sel === k ? "rgba(11,11,18,0.9)" : "rgba(11,11,18,0.72)";
+      g.beginPath(); if (g.roundRect) g.roundRect(x - w - 5, y - 7, w + 10, 14, 4); else g.rect(x - w - 5, y - 7, w + 10, 14); g.fill();
+      g.fillStyle = colorOf(o, k); g.globalAlpha = o.mute || (anySolo && !o.solo) ? 0.5 : 1;
+      g.fillText(text, x, y + 0.5); g.globalAlpha = 1;
+    });
+    g.textBaseline = "alphabetic";
+    g.textAlign = "center"; g.fillStyle = "rgba(255,255,255,0.75)";
+    if (mel) {
+      const cn = running && (status[so + 33] ?? -1) >= 0 ? status[so + 33] : melNote(orbits[0].pad);
+      g.fillStyle = colorOf(orbits[0], 0); g.font = "600 12px system-ui"; g.fillText(noteName(cn), cx, cy + 4); g.font = "11px ui-monospace, monospace"; g.fillStyle = "rgba(255,255,255,0.75)";
+    }
+    g.fillText(on ? (running ? (lit.length >= 2 ? (mel ? "Accord !" : "Alignement !") : "Tout tourne autour du centre.") : "Lancez la lecture : les orbites tournent avec le morceau.") : "Orbitorium à l'arrêt", cx, H - 10);
+  });
+
+  // toucher : l'orbite la plus proche du point touché
+  const pickOrbit = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const c = e.currentTarget, r = c.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width - 0.5) * c.width, y = ((e.clientY - r.top) / r.height - 0.5) * c.height;
+    const d = Math.hypot(x, y), W = c.width, rMin = W * 0.1, rMax = W * 0.47;
+    if (d < rMin * 0.8) { setSel(0); return; }
+    setSel(Math.max(1, Math.min(N - 1, Math.round(((d - rMin) / (rMax - rMin)) * (N - 2)) + 1)));
+  };
+
+  // changer le son d'une orbite : l'orbite qui l'avait prend l'ancien son (les places s'échangent)
+  const swapPad = (k: number, pad: number) => {
+    const old = orbits[k].pad;
+    const other = orbits.findIndex((o, j) => j !== k && o.pad === pad);
+    set(`${PX}${k + 1}${VAL}`, pad);
+    if (other >= 0 && !mel) set(`${PX}${other + 1}${VAL}`, old);
+  };
+
+  // « Annuler » : tous les réglages de l'Orbitorium d'avant le dernier changement (hasard ou préréglage)
+  const ownIds = m.params.filter((p) => p.id.startsWith(PX) || p.id.startsWith("orbi")).map((p) => p.id);
+  const snapshot = () => setUndo(ownIds.map((id) => [id, get(id)]));
+  const restore = () => {
+    if (!undo) return;
+    for (const [id, v] of undo) set(id, v);
+    setUndo(null);
+    showMessage("Retour à l'état d'avant");
+  };
+  const free = orbits.map((o, k) => k > 0 && !o.lock);
+  const shufflePlaces = () => {
+    snapshot();
+    const ks = orbits.map((_, k) => k).filter((k) => free[k]);
+    const ps = ks.map((k) => orbits[k].pad);
+    for (let i = ps.length - 1; i > 0; --i) { const j = rnd(i + 1); [ps[i], ps[j]] = [ps[j], ps[i]]; }
+    ks.forEach((k, i) => set(`${PX}${k + 1}${VAL}`, ps[i]));
+  };
+  // synthé : de nouvelles notes (seulement celles de la gamme quand « notes de la gamme seulement » est en marche)
+  const shuffleNotes = () => {
+    snapshot();
+    const range = Math.max(1, Math.round(get("omrange")));
+    const n = SCALES[Math.max(0, Math.min(SCALES.length - 1, scale))].length;
+    orbits.forEach((_, k) => { if (free[k]) set(`${PX}${k + 1}note`, scaleOnly ? rnd(range * n + 1) - Math.floor(n / 2) : rnd(range * 12 + 1) - 5); });
+  };
+  const shuffleCycles = () => {
+    snapshot();
+    const choices = [1, 2, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    orbits.forEach((o, k) => { if (free[k] && o.hits > 0) set(`${PX}${k + 1}len`, choices[rnd(choices.length)]); });
+  };
+  const shuffleHits = () => {
+    snapshot();
+    orbits.forEach((_, k) => { if (free[k]) set(`${PX}${k + 1}hits`, Math.random() < 0.45 ? 0 : 1 + rnd(5)); });
+  };
+
+  // v2 : un départ sur un pas de la grille (en %)
+  const gridRot = (len: number, grid: number, bias = true) => {
+    const steps = Math.round((LEN_Q[len] ?? 1) * (GRID_SPQ[grid] || 4));
+    if (bias && Math.random() < 0.5) return pick([0, 25, 50, 75]);
+    return Math.round((rnd(Math.max(1, steps)) / Math.max(1, steps)) * 1000) / 10;
+  };
+  // hasard guidé : de nouvelles idées dans le style choisi (cadenas respectés, le centre ne bouge pas)
+  const guidedNew = () => {
+    // 29 nov. 2026 : batteries — un rythme du style (un des préréglages du style, au hasard), puis deux ou trois
+    // retouches dans le style (motif rythmique, variation de fin de phrase, probabilité) ; centre et cadenas
+    // respectés (le centre change seulement s'il n'est pas sous cadenas : un breakbeat n'a pas de kick 4/4)
+    const pool = mel ? [] : DRUM_PRESETS.filter((x) => x.style === style);
+    if (!mel && pool.length > 0) { guidedDrums(pick(pool)); return; }
+    snapshot();
+    const st = STYLE_MEL[style] ?? STYLE_MEL.Libre;
+    orbits.forEach((o, k) => {
+      if (!free[k]) return;
+      const id = `${PX}${k + 1}`;
+      if (mel) {
+        const active = k <= 3 || Math.random() < 0.35;
+        const len = pick(st.lens), grid = st.grid;
+        set(`${id}hits`, active ? pick(st.hits) : 0);
+        set(`${id}len`, len); set(`${id}grid`, grid); set(`${id}rot`, gridRot(len, grid));
+        set(`${id}note`, pick([0, 0, 2, 4, 4, 7, -3, 1, 3, 5]) + (k >= 4 ? 7 : 0));
+        const mo = pick(st.motifs);
+        set(`${id}motif`, mo); set(`${id}amb`, 2 + rnd(6)); set(`${id}mlen`, 0); set(`${id}follow`, 1);
+        if (v3) {
+          // pas : surtout la seconde, parfois la tierce (une montée en tierces), rarement la quarte ; décalage : les
+          // orbites qui partagent un motif partent décalées (canon), une sur deux
+          set(`${id}step`, motifScalable(mo) && mo !== M.fixed ? pick(st.steps ?? [0, 0, 0, 1, 1, 2]) : 0);
+          set(`${id}shift`, k > 0 && Math.random() < 0.5 ? pick([1, 2, 3, 4]) : 0);
+        }
+        set(`${id}gate`, 30 + rnd(50)); set(`${id}vel`, 60 + rnd(40)); set(`${id}acc`, pick([0, 0, 1, 2, 7]));
+        set(`${id}var`, Math.random() < 0.3 ? pick([1, 2, 3, 8]) : 0); set(`${id}phrase`, 1);
+        set(`${id}prob`, Math.random() < 0.2 ? 80 + rnd(20) : 100); set(`${id}dir`, 0);
+      } else {
+        const kind = kinds[o.pad] ?? "";
+        const hatGrid = style === "Dubstep" ? 4 : 2;
+        let hits = 0, len = 2, grid = 2, rot = 0, vel = 70, acc = 0, prob = 100, mo = 0;
+        if (kind === "snare" || kind === "clap") { if (Math.random() < 0.7) { len = 3; hits = 1; rot = 50; grid = 0; vel = 90; } else { len = 5; hits = pick([2, 3]); rot = gridRot(5, 2); } if (Math.random() < 0.15) mo = 5; }
+        else if (kind === "hatClosed") { hits = pick([2, 3, 4]); grid = hatGrid; acc = pick([0, 2, 3, 7, 6, 8, 9, 10, 14]); vel = 45 + rnd(30); if (style === "Techno") { len = 5; hits = 7; } }
+        else if (kind === "hatOpen" && Math.random() < 0.7) { hits = 1; rot = 50; grid = 0; vel = 70; }
+        else if (kind === "kick") { if (Math.random() < 0.4) { hits = pick([1, 3]); rot = hits === 3 ? 75 : 50; } }
+        else if (Math.random() < 0.45) { len = pick([5, 9]); hits = pick([3, 5, 7]); rot = gridRot(len, 2, false); prob = 75 + rnd(26); vel = 50 + rnd(30); if (Math.random() < 0.15) mo = pick([3, 6]); }
+        set(`${id}hits`, hits); set(`${id}len`, len); set(`${id}grid`, grid); set(`${id}rot`, rot); set(`${id}vel`, vel);
+        set(`${id}acc`, acc); set(`${id}prob`, prob); set(`${id}rmotif`, mo); set(`${id}var`, 0); set(`${id}dir`, 0);
+      }
+    });
+    showMessage(`Hasard guidé (${style}) : ${mel ? "notes, motifs et rythmes" : "rythmes"} dans le style. « Annuler » pour revenir.`, 3500);
+  };
+  const guidedDrums = (p: OrbPreset) => {
+    snapshot();
+    const roles = resolveRoles(pads, kinds);
+    const list = p.o.filter((o) => typeof o.v === "string" && (roles[o.v] ?? -1) >= 0);
+    const ks = orbits.map((_, k) => k).filter((k) => !orbits[k].lock);
+    const spice = STYLE_DRUM[style] ?? STYLE_DRUM.Libre;
+    for (const [gid, v] of Object.entries(p.g ?? {})) set(gid, v);
+    ks.forEach((k, i) => {
+      const id = `${PX}${k + 1}`, o = list[i];
+      if (!o) { set(`${id}hits`, 0); return; }
+      set(`${id}pad`, roles[o.v as string]); set(`${id}hits`, o.hits ?? 0); set(`${id}len`, o.len ?? 2);
+      set(`${id}rot`, o.rot ?? 0); set(`${id}vel`, o.vel ?? 100); set(`${id}prob`, o.prob ?? 100); set(`${id}dir`, 0); set(`${id}mute`, 0); set(`${id}solo`, 0);
+      set(`${id}grid`, o.grid ?? 0); set(`${id}acc`, o.acc ?? roleAccent(style, list, o, true) ?? 0); set(`${id}var`, o.var ?? 0); set(`${id}phrase`, o.phrase ?? 1); set(`${id}rmotif`, o.motif ?? 0);
+    });
+    // retouches : sur les orbites qui jouent autre chose que le kick
+    const live = ks.filter((_, i) => list[i] && list[i].v !== "kick" && (list[i].hits ?? 0) > 0);
+    const n = Math.min(live.length, 2 + rnd(2));
+    for (let i = 0; i < n; ++i) {
+      const k = pick(live), id = `${PX}${k + 1}`, what = rnd(3);
+      if (what === 0) set(`${id}rmotif`, pick(spice.rm));
+      else if (what === 1) { set(`${id}var`, pick(spice.vars)); set(`${id}phrase`, pick([1, 1, 2])); }
+      else set(`${id}prob`, pick([70, 80, 90]));
+    }
+    set(ON, 1);
+    showMessage(`Hasard guidé (${style}) : un rythme du style (« ${p.name} ») retouché. « Annuler » pour revenir.`, 3500);
+  };
+  const guidedVary = () => {
+    const ks = orbits.map((_, k) => k).filter((k) => free[k] && orbits[k].hits > 0);
+    if (ks.length === 0) { showMessage("Aucune orbite libre qui joue (cadenas ?)"); return; }
+    snapshot();
+    const st = STYLE_MEL[style] ?? STYLE_MEL.Libre;
+    const n = 1 + rnd(Math.min(2, ks.length));
+    for (let i = 0; i < n; ++i) {
+      const k = pick(ks), o = orbits[k], id = `${PX}${k + 1}`;
+      const kind = rnd(mel ? 5 : 4);
+      if (kind === 0) set(`${id}rot`, Math.min(100, Math.max(0, o.rot * 100 + pick([-1, 1]) * (100 / Math.max(1, Math.round((LEN_Q[o.len] ?? 1) * (GRID_SPQ[o.grid] || 4)))))));
+      else if (kind === 1) set(`${id}hits`, Math.max(1, Math.min(16, o.hits + pick([-1, 1]))));
+      else if (kind === 2) mel ? set(`${id}var`, pick([0, 1, 2, 4, 5, 8])) : set(`${id}acc`, pick([0, 2, 3, 6, 7]));
+      else if (kind === 3) mel ? set(`${id}motif`, pick(st.motifs)) : Math.random() < 0.5 ? set(`${id}prob`, pick([70, 85, 100])) : set(`${id}rmotif`, pick((STYLE_DRUM[style] ?? STYLE_DRUM.Libre).rm));
+      else if (v3 && Math.random() < 0.5) Math.random() < 0.5 ? set(`${id}shift`, (o.shift + pick([1, 2, 3])) % 16) : set(`${id}step`, motifScalable(o.motif) ? pick(st.steps ?? [0, 1]) : 0);
+      else set(`${id}note`, o.pad + pick([-2, -1, 1, 2]));
+    }
+    showMessage("Variation : une ou deux orbites changent un peu. « Annuler » pour revenir.", 3000);
+  };
+
+  // préréglages par style : tous les réglages de l'Orbitorium (le son de l'instrument ne change pas)
+  const presets = mel ? MEL_PRESETS : DRUM_PRESETS;
+  const applyPreset = (p: OrbPreset | null) => {
+    snapshot();
+    // 29 nov. 2026 (soir) : le calcul est dans orbiApply.ts (le même sert aux greffons MPC / Force)
+    for (const [id, v] of presetValues(m, p)) set(id, v);
+    if (!p) { setPresetName(""); showMessage("Réglages d'origine de l'Orbitorium"); return; }
+    setPresetName(p.name);
+    showMessage(`Préréglage « ${p.name} » (${p.style}, conseillé vers ${p.bpm} BPM). « Annuler » pour revenir.`, 4000);
+  };
+
+  // Imprimer : N mesures de l'Orbitorium recopiées dans le pattern édité de la piste (le pattern est remplacé)
+  const computeHits = (nBars: number) => {
+    const out: { pad: number; k: number; t: number; vel: number; gapSec: number; gate: number }[] = [];
+    orbits.forEach((o, k) => {
+      if (o.hits <= 0 || o.mute || (anySolo && !o.solo)) return;
+      for (const h of orbitHitsQ(coreOrb(o, k), ctx, nBars * 4)) out.push({ pad: h.value, k, t: h.t, vel: h.vel, gapSec: h.gapSec, gate: o.gate });
+    });
+    // variation d'ensemble : roulement final et son du premier temps (comme le moteur : pas en solo)
+    if (ens && !anySolo) ensembleHits(ctx, Math.round(get("orbiensroll")), Math.round(get("orbiensfpad")), 0, nBars * 4, (h) => out.push({ pad: h.value, k: -1, t: h.t, vel: h.vel, gapSec: h.gapSec, gate: 1 }));
+    return out;
+  };
+  const print = async () => {
+    setConfirm(false);
+    if (!focused) { showMessage("Choisissez d'abord cette piste"); return; }
+    const hits = computeHits(bars);
+    if (mel) {
+      // synthé : une ligne par orbite, sa note et sa durée (en 1/8 de pas)
+      const notes = new Map<string, [number, number, number, number, number, number]>();
+      for (const h of hits) {
+        const s16 = h.t * 4, st = Math.round(s16);
+        if (st >= bars * 16) continue;
+        const micro = Math.max(-32, Math.min(32, Math.round((s16 - st) * 64)));
+        const vel = Math.max(1, Math.min(127, Math.round(h.vel * 127)));
+        const len8 = Math.max(1, Math.min(128, Math.round(h.gapSec * qps * 4 * 8 * h.gate)));
+        // 29 nov. 2026 : dans la tonalité du moment (cycle des quintes)
+        const kPer = KEY_PER_Q[Math.round(get("omkeyper"))] ?? 32;
+        const ky = pathKeyAt([1, 2, 3, 4, 5].map((i) => Math.round(get(`omkp${i}`))), kPer, ((Math.round(get("omroot")) % 12) + 12) % 12, scale, h.t)
+          ?? keyAt(Math.round(get("omkeymove")), kPer, ctx.seed, scale, h.t);
+        notes.set(`${h.k}:${st}`, [h.k, st, vel, micro, tuned ? tunKey(h.pad, ky.add) : Math.max(0, Math.min(127, rootNote + ky.add + (scaleOnly ? degreeSemis(ky.scale, h.pad) : h.pad))), len8]);
+      }
+      await actions.seq("seqClearTrack");
+      await actions.seq("seqDivision", 2);
+      await actions.seq("seqTrackLength", bars * 16);
+      const flatN = [...notes.values()];
+      if (hasNative("seqSetNotes")) {
+        for (let i = 0; i < flatN.length; i += 170) await actions.seq("seqSetNotes", ...flatN.slice(i, i + 170).flat());
+      } else {
+        for (const [l, st, v, mi, nt, ln] of flatN) { await actions.seq("seqSetStep", l, st, v); await actions.seq("seqSetNote", l, st, nt); await actions.seq("seqSetLength8", l, st, ln); if (mi) await actions.seq("seqSetMicro", l, st, mi); }
+      }
+      set(ON, 0);
+      showMessage(`${flatN.length} notes imprimées sur ${bars} mesure${bars > 1 ? "s" : ""} dans le pattern (une ligne par orbite). Orbitorium mis à l'arrêt (sinon il jouerait en double).`, 5000);
+      return;
+    }
+    const steps = new Map<string, [number, number, number, number]>();
+    for (const h of hits) {
+      const s16 = h.t * 4, s = Math.round(s16);
+      if (s >= bars * 16) continue;
+      const micro = Math.max(-32, Math.min(32, Math.round((s16 - s) * 64)));
+      const vel = Math.max(1, Math.min(127, Math.round(h.vel * 127)));
+      const key = `${h.pad}:${s}`;
+      const prev = steps.get(key);
+      if (!prev || prev[2] < vel) steps.set(key, [h.pad, s, vel, micro]);
+    }
+    await actions.seq("seqClearTrack");
+    await actions.seq("seqDivision", 2); // double croche
+    await actions.seq("seqTrackLength", bars * 16);
+    const flat = [...steps.values()];
+    if (hasNative("seqSetSteps")) {
+      for (let i = 0; i < flat.length; i += 256) await actions.seq("seqSetSteps", ...flat.slice(i, i + 256).flat());
+    } else {
+      for (const [l, s, v, mi] of flat) { await actions.seq("seqSetStep", l, s, v); if (mi) await actions.seq("seqSetMicro", l, s, mi); }
+    }
+    set(ON, 0);
+    showMessage(`${flat.length} coups imprimés sur ${bars} mesure${bars > 1 ? "s" : ""} dans le pattern${hits.length > flat.length ? " (les coups plus serrés qu'une double croche sont regroupés : roulements et flams s'entendent mieux en laissant l'Orbitorium jouer)" : ""}. Orbitorium mis à l'arrêt (sinon il jouerait en double).`, 5500);
+  };
+
+  // Lire le pattern : chaque son du pattern édité devient une orbite (exacte quand ses coups sont réguliers)
+  const readPattern = () => {
+    if (!focused || !pattern) { showMessage("Choisissez d'abord cette piste"); return; }
+    snapshot();
+    const spb = STEPS_PER_BAR[pattern.division] ?? 16;
+    const stepQ = 4 / spb, totalQ = pattern.length * stepQ;
+    let exact = 0, approx = 0;
+    let outOfScale = false;
+    orbits.forEach((o, k) => {
+      // v2 : l'orbite repart d'une grille libre, sans motif ni variation (le pattern est repris tel quel)
+      if (v2) for (const f of ["grid", "acc", "var", mel ? "motif" : "rmotif", ...(v3 ? ["step", "shift"] : [])]) set(`${PX}${k + 1}${f}`, 0);
+      const lane = pattern.lanes[mel ? k : o.pad];
+      const ts: number[] = [];
+      if (lane) for (let s = 0; s < pattern.length; ++s) if ((lane.vel[s] ?? 0) > 0) ts.push((s + (lane.micro[s] ?? 0) / 64) * stepQ);
+      if (ts.length === 0) { set(`${PX}${k + 1}hits`, 0); return; }
+      if (mel && lane) {
+        // la note la plus jouée de la ligne : un degré de la gamme si elle en fait partie, sinon des demi-tons
+        const count = new Map<number, number>();
+        for (let s = 0; s < pattern.length; ++s) if ((lane.vel[s] ?? 0) > 0) { const nt = lane.note[s] ?? 60; count.set(nt, (count.get(nt) ?? 0) + 1); }
+        const nt = [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? rootNote;
+        const sc = SCALES[Math.max(0, Math.min(SCALES.length - 1, scale))];
+        const rel = nt - rootNote, oc = Math.floor(rel / 12), idx = sc.indexOf(rel - oc * 12);
+        if (idx >= 0) set(`${PX}${k + 1}note`, oc * sc.length + idx);
+        else { outOfScale = true; set(`${PX}${k + 1}note`, Math.max(-24, Math.min(24, rel))); }
+      }
+      const near = (a: number, b: number) => Math.abs(a - b) < 1e-3;
+      let done = false;
+      for (let li = 0; li < FREE && !done; ++li) {
+        const lq = LEN_Q[li];
+        if (lq > totalQ + 1e-9 || !near(totalQ / lq, Math.round(totalQ / lq))) continue;
+        const first = ts.filter((t) => t < lq - 1e-9);
+        if (first.length === 0 || first.length > 16) continue;
+        const repeats = ts.every((t) => first.some((f) => near((t - f) / lq, Math.round((t - f) / lq))));
+        const even = first.every((t, i) => i === 0 || near(t - first[i - 1], lq / first.length));
+        if (repeats && even && ts.length === first.length * Math.round(totalQ / lq)) {
+          set(`${PX}${k + 1}len`, li); set(`${PX}${k + 1}hits`, first.length); set(`${PX}${k + 1}rot`, Math.round((first[0] / lq) * 1000) / 10);
+          set(`${PX}${k + 1}dir`, 0); done = true; ++exact;
+        }
+      }
+      if (!done) {
+        // motif irrégulier : un tour = la longueur du pattern la plus proche ; v2 : sur la grille des doubles quand
+        // les coups y tombent (répartition euclidienne), sinon répartis régulièrement
+        let li = 0; for (let i = 0; i < FREE; ++i) if (LEN_Q[i] <= totalQ + 1e-9) li = i;
+        const lq = LEN_Q[li], first = ts.filter((t) => t < lq - 1e-9);
+        set(`${PX}${k + 1}len`, li); set(`${PX}${k + 1}hits`, Math.min(16, Math.max(1, first.length))); set(`${PX}${k + 1}rot`, Math.round(((first[0] ?? 0) / lq) * 1000) / 10);
+        if (v2 && first.every((t) => near(t * 4, Math.round(t * 4)))) set(`${PX}${k + 1}grid`, 2);
+        ++approx;
+      }
+    });
+    if (mel && outOfScale) set("omscaleonly", 0);
+    set(ON, 1);
+    if (mel) showMessage(`Pattern lu : ${exact} orbite${exact > 1 ? "s" : ""} reprise${exact > 1 ? "s" : ""} exactement${approx ? `, ${approx} approchée${approx > 1 ? "s" : ""} (coups irréguliers répartis régulièrement)` : ""}${outOfScale ? " ; des notes hors de la gamme : « Gamme seulement » coupé" : ""}. Coupez ou videz le pattern pour ne pas l'entendre en double.`, 6500);
+    else showMessage(`Pattern lu : ${exact} son${exact > 1 ? "s" : ""} repris exactement${approx ? `, ${approx} approché${approx > 1 ? "s" : ""} (coups irréguliers répartis régulièrement)` : ""}. Coupez ou videz le pattern pour ne pas l'entendre en double.`, 6500);
+  };
+
+  const s = sel + 1;
+  const cur = orbits[sel];
+  // 29 nov. 2026 : copier / coller les réglages d'une orbite (le son ou la note, coupure, solo, cadenas restent)
+  const [, setClipTick] = useState(0);
+  const KEEP = new Set([VAL, "mute", "solo", "lock"]);
+  const fieldsOf = (k: number) => {
+    const re = new RegExp(`^${PX}(\\d+)(\\D.*)$`);
+    return m.params.map((p) => re.exec(p.id)).filter((r): r is RegExpExecArray => !!r && Number(r[1]) === k + 1).map((r) => r[2]).filter((f) => !KEEP.has(f));
+  };
+  const orbitName = (k: number) => (k === 0 ? "le centre" : `l'orbite ${k}`);
+  const copyOrbit = () => {
+    const values: Record<string, number> = {};
+    for (const f of fieldsOf(sel)) values[f] = get(`${PX}${s}${f}`);
+    orbitClip = { mel, from: `${m.name} · ${sel === 0 ? "Centre" : `Orbite ${sel}`}`, values };
+    setClipTick((x) => x + 1);
+    showMessage(`Copié : ${orbitName(sel)} (${Object.keys(values).length} réglages) — choisissez une autre orbite, puis « Coller »`);
+  };
+  const clipOk = !!orbitClip && orbitClip.mel === mel;
+  const pasteOrbit = () => {
+    const c = orbitClip;
+    if (!c || c.mel !== mel) return;
+    snapshot();
+    let n = 0;
+    for (const f of fieldsOf(sel)) if (f in c.values) { set(`${PX}${s}${f}`, c.values[f]); ++n; }
+    showMessage(`Collé sur ${orbitName(sel)} : ${n} réglages de ${c.from} (${mel ? "la note" : "le son"}, la coupure, le solo et le cadenas restent). « Annuler » pour revenir.`, 4000);
+  };
+  const resetOrbit = () => {
+    snapshot();
+    for (const f of fieldsOf(sel)) set(`${PX}${s}${f}`, def(`${PX}${s}${f}`));
+    showMessage(`${orbitName(sel) === "le centre" ? "Le centre" : `L'orbite ${sel}`} revient aux réglages d'origine (${mel ? "la note" : "le son"} reste). « Annuler » pour revenir.`);
+  };
+  const tempoOrbit = { id: `${PX}${s}len`, in: Array.from({ length: FREE }, (_, i) => i), msg: "Au tempo seulement (pas en cycle libre)" };
+  const ctls: Ctl[] = [
+    ...(mel ? [{ id: `${PX}${s}gate`, label: "Durée", tip: "Durée de chaque note : part de l'écart jusqu'au coup suivant de l'orbite (dessinée en arc sur l'orbite). Elle s'entend sur un son qui tient (maintien de l'enveloppe au-dessus de 0 : nappes, leads, basses tenues) ; un pluck ou un son percussif s'éteint de lui-même avant la fin de la note : seules les durées très courtes le raccourcissent" } as Ctl] : []),
+    { id: `${PX}${s}len`, k: "menu", label: "Cycle", tip: "Longueur d'un tour : de 1/4 de temps à 16 mesures, ou libre (en secondes, hors tempo)" },
+    { id: `${PX}${s}hits`, k: "big", label: "Coups par tour", tip: "Coups par tour (0 : orbite muette) : répartis régulièrement, ou sur les pas de la grille (euclidien)" },
+    { id: `${PX}${s}rot`, label: "Départ", tip: "Fait tourner les coups sur le cercle ; avec une grille, avance d'un pas de grille (la position en musique s'écrit dessous)" },
+    { id: `${PX}${s}dir`, k: "menu", label: "Sens" },
+    { id: `${PX}${s}free`, label: "Cycle libre", dimUnless: { id: `${PX}${s}len`, eq: FREE }, tip: "Durée d'un tour en secondes : l'orbite tourne hors tempo" },
+    { id: `${PX}${s}vel`, label: "Vélocité" },
+    { id: `${PX}${s}prob`, label: "Probabilité", tip: "Chance de jouer chaque coup (le même tour rejoue toujours pareil)" },
+    { id: `${PX}${s}mute`, k: "toggle", label: "Coupure", on: 1 },
+    { id: `${PX}${s}solo`, k: "toggle", label: "Solo", on: 1 },
+    { id: `${PX}${s}lock`, k: "toggle", label: "Cadenas", on: 1, tip: "Le hasard ne touche pas cette orbite" },
+  ];
+  const musicCtls: Ctl[] = !v2 ? [] : [
+    { id: `${PX}${s}grid`, k: "menu", label: "Grille", dimUnless: tempoOrbit, tip: "Libre : coups répartis exactement. Croches, doubles, triples croches, triolets : les coups se posent sur les pas de la grille, répartis au mieux (3 coups sur 8 doubles = 3-3-2)" },
+    ...(mel
+      ? [
+        { id: `${PX}${s}motif`, k: "menu", label: "Motif", tip: "La note avance d'un pas du motif à chaque coup (en degrés de la gamme ; arpèges 1-3-5 en gammes à 7 notes)" } as Ctl,
+        { id: `${PX}${s}amb`, k: "small", label: "Ambitus", dimUnless: { id: `${PX}${s}motif`, in: [1, 2, 3, 4, 5, 6, 7, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33], msg: "Pour les motifs qui montent, descendent ou tirent des notes" }, tip: "Nombre de degrés parcourus par le motif" } as Ctl,
+        { id: `${PX}${s}mlen`, k: "small", label: "Longueur", dimUnless: { id: `${PX}${s}motif`, in: Array.from({ length: 33 }, (_, i) => i + 1), msg: "Pour un motif" }, tip: "Notes du motif avant de reboucler (0 : longueur naturelle du motif)" } as Ctl,
+        ...(v3 ? [
+          { id: `${PX}${s}step`, k: "menu", label: "Pas", dimUnless: { id: `${PX}${s}motif`, in: Array.from({ length: 33 }, (_, i) => i + 1).filter((x) => motifScalable(x)), msg: "Pour les motifs qui avancent degré par degré (pas les arpèges)" }, tip: "Taille de chaque cran du motif : seconde (degré voisin), tierce, quarte ou quinte. Une montée en tierces donne 1-3-5-7-9" } as Ctl,
+          { id: `${PX}${s}shift`, k: "small", label: "Décalage", dimUnless: { id: `${PX}${s}motif`, in: Array.from({ length: 33 }, (_, i) => i + 1), msg: "Pour un motif" }, tip: "Le motif démarre plus loin : deux orbites avec le même motif décalé se répondent en canon (ou montent ensemble en tierces avec un pas de tierce)" } as Ctl,
+        ] : []),
+        { id: `${PX}${s}follow`, k: "toggle", label: "Suit l'accord", on: 1, dimUnless: { id: "omprog", in: progIn, msg: "Choisissez une progression" }, tip: "Les notes de l'orbite partent de la fondamentale de l'accord en cours (sinon : pédale)" } as Ctl,
+      ]
+      : [{ id: `${PX}${s}rmotif`, k: "menu", label: "Motif rythmique", tip: "Montée : des noires aux triples croches sur la phrase, en crescendo (montée de caisse claire). Roulements, flam, écho fantôme, galop, triolet, bégaiement : de petits coups ajoutés après chaque coup ; fantôme avant, drag : juste avant" } as Ctl]),
+    { id: `${PX}${s}acc`, k: "menu", label: "Accents", tip: "Volume des coups : premier coup, temps forts, contretemps, crescendo ou decrescendo de phrase, hasard figé, accents psy ; selon la place dans le temps (1, e, &, a) : shaker, goa (relance), trance (vers le contretemps), charley house, galop, fantômes, doubles balancées, crescendo par temps, temps 2 et 4, tribe ; hasard vivant (change à chaque tour)" },
+    { id: `${PX}${s}var`, k: "menu", label: "Variation", tip: mel ? "Ce qui change sur le dernier tour de chaque phrase : réponse à la quinte, tierce, octave, renversé, à l'envers, plus dense, silence, envolée" : "Ce qui change sur le dernier tour de chaque phrase : fill, plus dense, silence, décalé, roulement final, break du dernier temps" },
+    { id: `${PX}${s}phrase`, k: "menu", label: "Phrase", tip: "Longueur de la phrase en tours (la variation tombe sur son dernier tour ; la montée dure la phrase)" },
+  ];
+
+  // v2 : ce que joue l'orbite choisie, écrit en musique
+  const musicLine = (() => {
+    if (cur.hits <= 0) return "Orbite muette (0 coup).";
+    if (cur.len === FREE) return `Cycle libre de ${cur.free.toFixed(1)} s (hors tempo) : ${cur.hits} coup${cur.hits > 1 ? "s" : ""} par tour.`;
+    const lq = LEN_Q[cur.len] ?? 1;
+    const S = cur.grid > 0 ? Math.round(lq * GRID_SPQ[cur.grid]) : 0;
+    const h = S > 0 ? Math.min(cur.hits, S) : cur.hits;
+    const gap = lq / h;
+    const even = S === 0 || S % h === 0;
+    const val = even ? noteValueName(gap) : "";
+    const rhythm = S > 0 && S <= 32 ? (() => {
+      const g = Array.from({ length: S }, () => ".");
+      tourHits({ ...coreOrb(cur, sel), prob: 1, vari: 0, motif: mel ? cur.motif : 0 }, { ...ctx, swingQ: 0 }, 0, (x) => { const st = Math.round((x.t / lq) * S); if (st >= 0 && st < S) g[st] = "x"; });
+      return g.join("");
+    })() : "";
+    const rotQ = (S > 0 ? Math.round(cur.rot * S) / S : cur.rot) * lq;
+    const where = positionName(rotQ, lq);
+    const parts = [
+      S > 0 ? `${h} coup${h > 1 ? "s" : ""} sur ${S} ${GRID_NAMES[cur.grid]}${val ? ` = des ${val}` : " (répartis au mieux)"}` : val ? `${h} coup${h > 1 ? "s" : ""} par tour = des ${val}` : `${h} contre ${lq} temps (polyrythmie)`,
+      where ? `départ : ${where}` : "",
+      rhythm ? `rythme : ${rhythm}` : "",
+    ].filter(Boolean);
+    return parts.join(" · ");
+  })();
+
+  return (
+    <div className={`orbi${phone ? " orbi--phone" : ""}`}>
+      <div className="orbi-sky" ref={skyRef} style={skyMax ? { maxWidth: Math.min(520, skyMax) } : undefined}>
+        <canvas ref={cv} width={520} height={520} className="orbi-cv" onPointerDown={pickOrbit} aria-label="Orbitorium : le centre et les orbites des sons" />
+      </div>
+      <div className="orbi-side">
+        <div className="orbi-head">
+          <Control channel={channel} module={m} ctl={{ id: ON, k: "toggle", label: "Orbitorium", on: 1, tip: mel ? "Les orbites jouent leurs notes pendant la lecture (le séquenceur à pas et le clavier jouent aussi)" : "Les orbites jouent la batterie pendant la lecture (le séquenceur à pas joue aussi)" }} />
+          <Control channel={channel} module={m} ctl={{ id: SW, k: "small", label: "Swing", tip: "Retarde la deuxième double croche de chaque croche (50 % : droit, 66 % : ternaire)" }} />
+          {!mel && pads.length > 1 && <Control channel={channel} module={m} ctl={{ id: "orbigrav", k: "small", label: "Gravité", tip: "À chaque coup du centre, les autres sons sont un instant baissés" }} />}
+          {mel && <>
+            <Control channel={channel} module={m} ctl={{ id: "omscale", k: "menu", label: "Gamme", tip: "Les notes des orbites sont des degrés de cette gamme (à la fin de la liste : gammes du monde — gamelan slendro et pelog, Japon, Inde, Hongrie, Perse…)" }} />
+            <Control channel={channel} module={m} ctl={{ id: "omroot", k: "menu", label: "Tonique", tip: "La note du centre" }} />
+            <Control channel={channel} module={m} ctl={{ id: "omoct", k: "small", label: "Octave" }} />
+            <Control channel={channel} module={m} ctl={{ id: "omscaleonly", k: "toggle", label: "Gamme seulement", on: 1, tip: "Notes de la gamme seulement : les notes se choisissent par degré, les hasards ne tirent que des notes de la gamme (sinon : demi-tons libres)" }} />
+            <Control channel={channel} module={m} ctl={{ id: "omrange", k: "small", label: "Étendue", tip: "Étendue du hasard des notes, en octaves" }} />
+          </>}
+          {/* 29 nov. 2026 : synthé accordé (Mycélium) dans un accordage qui n'a pas 12 degrés : une orbite = un degré */}
+          {mel && m.params.some((q) => q.id === "tunsys") && Math.round(get("tunsys")) >= 5 && (
+            <p className="orbi-tun" title="Slendro, Pelog, 19 égaux… : le moteur joue les vrais degrés de l'accordage du synthé">
+              Accordage du synthé : chaque note d'orbite est un degré de l'accordage (vrai gamelan en Slendro ou Pelog) ; l'octave vaut une période, la gamme choisie ne compte plus. « d3 o4 » : degré 3, octave 4.
+            </p>
+          )}
+        </div>
+        {ens && <div className="orbi-head orbi-ens">
+          <span className="orbi-ens-tag" title="Pour tout le kit, sur la dernière mesure de chaque phrase (orbites au tempo)">Tout le kit</span>
+          <Control channel={channel} module={m} ctl={{ id: "orbiensvar", k: "menu", label: "Variation d'ensemble", tip: "Sur la dernière mesure de chaque phrase, pour toutes les orbites au tempo : fill de la deuxième moitié (doubles ou triolets jusqu'au coup suivant, en crescendo), plus dense, silence, break du dernier temps ou des deux derniers, roulement final (le dernier temps en doubles sur le son choisi). S'ajoute à la variation de chaque orbite" }} />
+          <Control channel={channel} module={m} ctl={{ id: "orbiensphr", k: "menu", label: "Phrase", tip: "Longueur de la phrase d'ensemble, en mesures : la variation tombe sur sa dernière mesure, le premier temps sur son 1" }} />
+          <Control channel={channel} module={m} ctl={{ id: "orbiensscope", k: "toggle", label: "Avec le centre", on: 1, dimUnless: { id: "orbiensvar", in: [1, 2, 3, 4, 5, 6], msg: "Choisissez une variation d'ensemble" }, tip: "La variation touche aussi le centre (la grosse caisse) : roulement de kick au fill, break complet" }} />
+          <Control channel={channel} module={m} ctl={{ id: "orbiensroll", k: "menu", label: "Son du roulement", dimUnless: { id: "orbiensvar", eq: 7, msg: "Pour le roulement final" }, tip: "Le son qui roule sur le dernier temps de la phrase" }} />
+          <Control channel={channel} module={m} ctl={{ id: "orbiensfirst", k: "menu", label: "Premier temps", tip: "Sur le 1 de chaque phrase (juste après la variation) : accent de tout ce qui frappe, un son choisi (une crash), ou les deux" }} />
+          <Control channel={channel} module={m} ctl={{ id: "orbiensfpad", k: "menu", label: "Son du 1er temps", dimUnless: { id: "orbiensfirst", in: [2, 3], msg: "Choisissez « Son choisi »" }, tip: "Le son joué sur le 1 de chaque phrase" }} />
+        </div>}
+        {arpOn && <p className="orbi-arp" title="Les notes des orbites sont tenues le temps de leur durée ; l'arpège (mêmes réglages que celui de la piste) joue les notes tenues. Coupez l'arpège de la piste pour les entendre telles quelles.">Arpège en marche : les orbites jouent par l'arpège</p>}
+        {mel && has("omkeymove") && <OrbiFifths channel={channel} module={m} get={get} set={set} before={snapshot} status={status} so={so} running={running} />}
+        {mel && v2 && <div className="orbi-head">
+          <Control channel={channel} module={m} ctl={{ id: "omprog", k: "menu", label: "Progression", tip: "Grille d'accords commune : les orbites qui « suivent l'accord » partent de la fondamentale de l'accord en cours" }} />
+          <Control channel={channel} module={m} ctl={{ id: "omchord", k: "menu", label: "Accord", dimUnless: { id: "omprog", in: progIn, msg: "Choisissez une progression" }, tip: "Durée de chaque accord" }} />
+          <Control channel={channel} module={m} ctl={{ id: "omevol", k: "small", label: "Évolution", tip: "Chance qu'une orbite change un peu (transposée, octave, renversée, à l'envers) à chaque période ; toujours la même pour une même graine" }} />
+          <Control channel={channel} module={m} ctl={{ id: "omevolper", k: "menu", label: "Tous les", dimUnless: { any: [{ id: "omevol", in: Array.from({ length: 100 }, (_, i) => i + 1) }], msg: "Montez l'évolution" }, tip: "Période de l'évolution" }} />
+        </div>}
+        {v2 && <div className="orbi-presets">
+          <label>Préréglage
+            <select value={presetName} onChange={(e) => { const p = presets.find((x) => x.name === e.target.value); applyPreset(p ?? null); }} title="Réglages de l'Orbitorium par style (le son de l'instrument ne change pas)">
+              <option value="">— Réglages d'origine —</option>
+              {[...new Set(presets.map((p) => p.style))].map((st) => (
+                <optgroup key={st} label={st}>{presets.filter((p) => p.style === st).map((p) => <option key={p.name} value={p.name} title={p.tip}>{p.name} · {p.bpm} BPM</option>)}</optgroup>
+              ))}
+            </select>
+          </label>
+          {presetName && <em>{presets.find((p) => p.name === presetName)?.tip}</em>}
+        </div>}
+        <div className="orbi-dice">
+          {v2 && <>
+            <select className="orbi-style" value={style} onChange={(e) => setStyle(e.target.value)} title="Style du hasard guidé">{STYLES.map((st) => <option key={st} value={st}>{st}</option>)}</select>
+            <button type="button" onClick={guidedNew} title={mel ? "De nouvelles notes, motifs et rythmes dans le style choisi (le centre et les cadenas restent)" : "De nouveaux rythmes dans le style choisi (le centre et les cadenas restent)"}>Nouveau</button>
+            <button type="button" onClick={guidedVary} title="Change un peu une ou deux orbites (départ, coups, motif, variation…)">Varier</button>
+          </>}
+          <button type="button" onClick={shufflePlaces} title={mel ? "Mélange les notes des orbites (le centre et les orbites sous cadenas restent)" : "Mélange les sons des orbites (le centre et les orbites sous cadenas restent)"}>Hasard : places</button>
+          {mel && <button type="button" onClick={shuffleNotes} title="De nouvelles notes pour les orbites (seulement celles de la gamme quand « Gamme seulement » est en marche ; cadenas respectés)">Hasard : notes</button>}
+          <button type="button" onClick={shuffleCycles} title="Garde les sons à leur place, tire de nouveaux temps de cycle">Hasard : cycles</button>
+          <button type="button" onClick={shuffleHits} title="Tire de nouveaux nombres de coups">Hasard : coups</button>
+          <button type="button" onClick={restore} disabled={!undo} title="Revient à l'état d'avant le dernier hasard, préréglage ou lecture du pattern">Annuler</button>
+        </div>
+        <div className="orbi-print">
+          <span>Imprimer</span>
+          {BARS.map((b) => <button key={b} type="button" className={bars === b ? "on" : ""} onClick={() => setBars(b)}>{b} mes.</button>)}
+          {!confirm
+            ? <button type="button" className="orbi-go" onClick={() => setConfirm(true)} title="Recopie ce que jouent les orbites dans le pattern de la piste, pour le retoucher à la main">Imprimer dans le pattern</button>
+            : <><button type="button" className="orbi-go warn" onClick={() => void print()}>Remplacer le pattern</button><button type="button" onClick={() => setConfirm(false)}>Annuler</button></>}
+          <button type="button" onClick={readPattern} title="L'inverse : chaque son du pattern édité devient une orbite (exacte quand ses coups sont réguliers)">Lire le pattern</button>
+        </div>
+        <div className="orbi-title-row">
+          <h4 className="orbi-title" style={{ color: colorOf(cur, sel) }}>{sel === 0 ? "Centre" : `Orbite ${sel}`} · {label(cur.pad)}</h4>
+          <span className="orbi-clip">
+            <button type="button" onClick={copyOrbit} title={`Copie les réglages de ${orbitName(sel)} (cycle, coups, départ, grille, motif, variation…) pour les coller sur une autre orbite`}>Copier</button>
+            <button type="button" onClick={pasteOrbit} disabled={!clipOk} title={clipOk ? `Colle les réglages de ${orbitClip?.from} sur ${orbitName(sel)} (${mel ? "la note" : "le son"}, la coupure, le solo et le cadenas restent)` : orbitClip ? `Copié sur ${orbitClip.mel ? "un synthé" : "une batterie"} : se colle sur une orbite du même genre` : "Copiez d'abord une orbite"}>Coller</button>
+            <button type="button" onClick={resetOrbit} title={`Remet ${orbitName(sel)} aux réglages d'origine (${mel ? "la note" : "le son"} reste)`}>Origine</button>
+          </span>
+        </div>
+        {mel
+          ? <label className="orbi-pad">Note
+              <select value={cur.pad} onChange={(e) => swapPad(sel, Number(e.target.value))}>
+                {Array.from({ length: 49 }, (_, i) => i - 24).map((v) => <option key={v} value={v}>{label(v)}</option>)}
+              </select>
+            </label>
+          : <label className="orbi-pad">Son
+              <select value={cur.pad} onChange={(e) => swapPad(sel, Number(e.target.value))}>
+                {pads.map((p, i) => <option key={i} value={i}>{p}</option>)}
+              </select>
+            </label>}
+        {v2 && <p className="orbi-music">{musicLine}</p>}
+        <div className="fp-grid cg-grid" style={{ "--cols": 5 } as React.CSSProperties}>
+          {ctls.filter((c) => c.k !== "toggle").map((c) => <Control key={c.id} channel={channel} module={m} ctl={c} />)}
+        </div>
+        {/* 29 nov. 2026 : coupure, solo et cadenas sur une seule ligne */}
+        <div className="orbi-toggles">
+          {ctls.filter((c) => c.k === "toggle").map((c) => <Control key={c.id} channel={channel} module={m} ctl={c} />)}
+        </div>
+        {v2 && <div className="fp-grid cg-grid orbi-music-ctls" style={{ "--cols": 4 } as React.CSSProperties}>
+          {musicCtls.map((c) => <Control key={c.id} channel={channel} module={m} ctl={c} />)}
+        </div>}
+        <div className="orbi-list">
+          {orbits.map((o, k) => (
+            <button key={k} type="button" className={`orbi-chip${k === sel ? " on" : ""}${o.hits === 0 || o.mute || (anySolo && !o.solo) ? " mute" : ""}`} onClick={() => setSel(k)} style={{ "--oc": colorOf(o, k) } as React.CSSProperties}>
+              <i />{k === 0 ? "Centre" : String(k)} · {mel ? noteName(melNote(o.pad)) : pads[o.pad] ?? ""}{o.lock ? " 🔒" : ""}{o.solo ? " S" : ""}
+              <em>{o.hits > 0 ? `${o.hits} × ${o.len === FREE ? `${o.free.toFixed(1)} s` : LEN_SHORT[o.len]}` : "muette"}</em>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

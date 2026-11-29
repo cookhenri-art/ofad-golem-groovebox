@@ -64,6 +64,7 @@ namespace acid
                 { "Squelch", { { "cutoff", 180 }, { "reso", 95 }, { "envmod", 95 }, { "decay", 220 }, { "accent", 100 }, { "drive", 12 } } },
             };
             addFactoryBank (m); // banque d'usine : 50 sons par catégories (FactoryBanks.h)
+            orbi::addMelodicAll (m); // 29 nov. 2026 : Orbitorium mélodique (réglages à la fin : projets plus anciens à l'arrêt)
             return m;
         }();
         return d;

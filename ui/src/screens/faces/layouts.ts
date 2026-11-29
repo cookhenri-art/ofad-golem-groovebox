@@ -164,6 +164,10 @@ const drum90: FaceLayout = {
       [{ title: "Instruments", ctl: [], custom: "kitcols" }],
       [{ title: "Accent", ctl: [], custom: "accent", grow: 0 }, { title: "Pas de l'instrument choisi", ctl: [], custom: "stepkeys9" }],
     ],
+  }, {
+    // 28 nov. 2026 : Orbitorium (essai) — écrire le rythme avec des orbites au lieu de pas
+    id: "orbi", label: "Orbitorium",
+    rows: [[{ title: "Orbitorium · chaque son tourne sur son orbite, à sa vitesse, autour du centre", ctl: [], custom: "orbitorium", grow: 1 }]],
   }],
 };
 
@@ -1926,6 +1930,11 @@ const gooddoc2: FaceLayout = {
       id: "editor", label: "Éditeur de tables",
       rows: [[{ title: "Éditeur de tables d'ondes · Perso 1 à 3 (emplacements d'échantillon 2 à 4)", ctl: [], custom: "gd2editor", grow: 2 }]],
     },
+    {
+      // 28 nov. 2026 (après-midi) : Orbitorium mélodique (essai) — des notes de la gamme qui tournent autour de la tonique
+      id: "orbi", label: "Orbitorium",
+      rows: [[{ title: "Orbitorium · chaque orbite joue une note de la gamme, à sa vitesse, autour de la tonique", ctl: [], custom: "orbitorium", grow: 1 }]],
+    },
   ],
 };
 
@@ -2280,4 +2289,296 @@ const croc: FaceLayout = {
   ],
 };
 
-export const FACE_LAYOUTS: Record<string, FaceLayout> = { mono, acid, drumA, drum80, drum90, poly5, polyj, hybrid, morph, pads, octa, ms20, sh101, blo, ob6, orbit, fm6, fm4, fmx, muse, hots, lyra, bitm, drumImp, drumNrv, dfam, voc16, vocstr, vocspec, vocsyn, sampler, keys, sp, gluta, gooddoc, gooddoc2, fmplayer, microton, kickforge, gamer, croc };
+/* 28 nov. 2026 : Mycélium — instrument inventé. Couleurs psytrance sur indigo profond. Pages : SON (étincelles,
+   réseau vivant, voix, accordage), CHAMBRES (les trois chambres imbriquées, FM entre chambres, générations,
+   mémoire), GESTES (les 16 gestes, liens d'un geste), ORB (un geste dans chaque coin), SORTIE (distorsion,
+   double filtre, phaser), MATRICE et ARPÈGE. */
+const MYC_CH = [1, 2, 3].map((n) => ({ label: `Chambre ${n}`, value: String(n) }));
+const MYC_GESTES = ["Matière", "Tension", "Distance", "Chaos", "Respiration", "Étirement", "Liquide", "Électrique",
+  "Organique", "Squelch", "Zap", "Tourbillon", "Cristal", "Grondement", "Glitch", "Cloche"].map((n, i) => ({ label: n, value: String(i + 1) }));
+const MYC_LANES = [1, 2, 3, 4].map((n) => ({ label: `Couloir ${n}`, value: String(n) }));
+const MYC_LFOS = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ label: String(n), value: String(n) }));
+// une étincelle choisie en A (indice) ou en B (indice + 1, « Aucune » d'abord)
+const mycSpark = (ks: number[], msg: string) => ({ any: [{ id: "spa", in: ks }, { id: "spb", in: ks.map((k) => k + 1) }], msg });
+const myc: FaceLayout = {
+  theme: "myc",
+  wheels: true,
+  pages: [
+    {
+      // 28 nov. 2026 (après-midi) : la page d'accueil de la maquette, tout sur un seul écran
+      id: "sound", label: "Accueil",
+      rows: [[{ title: "Mycélium · tout sur un seul écran (le réseau s'allume sur ce que vous touchez)", ctl: [], custom: "mychome", grow: 1 }]],
+    },
+    {
+      id: "spark", label: "Son",
+      rows: [
+        [
+          { title: "Étincelles · le son naît d'une étincelle, pas d'un oscillateur", cols: 4, grow: 1.5, tone: "#ffb02e", ctl: [
+            { id: "spa", k: "menu", label: "Étincelle A", tip: "Frappes (clic, frappe, pincé, goutte, zap), sons tenus (souffle, archet, grain), pluies (crépitement, rafale), sources vivantes (spores de la mémoire, échantillon ou piste précédente)" },
+            { id: "spb", k: "menu", label: "Étincelle B", tip: "Une deuxième étincelle mêlée à la première (« Aucune » : A seule)" },
+            { id: "spmix", k: "big", label: "A → B", tip: "Dosage entre l'étincelle A et l étincelle B" },
+            { id: "spforce", label: "Force" },
+            { id: "spcolor", label: "Couleur", tip: "Sombre → brillant" }, { id: "sphard", label: "Dureté", tip: "Frappe : feutre → bois → métal ; archet : pression ; grain : table d'ondes" },
+            { id: "splen", label: "Durée", tip: "Longueur des frappes, des gouttes, des zaps et des grains de spores" },
+            { id: "spnoise", k: "menu", label: "Bruit", tip: "Couleur du souffle : blanc, rose, brun, bleu", dimUnless: mycSpark([5], "agit seulement avec l'étincelle Souffle") },
+          ] },
+          { title: "Pluies, archet et source", cols: 3, grow: 1, tone: "#ffb02e", ctl: [
+            { id: "spdensity", label: "Densité", tip: "Crépitement et spores : nombre de grains par seconde", dimUnless: mycSpark([8, 10], "agit seulement avec l'étincelle Crépitement ou Spores") },
+            { id: "spsync", k: "menu", label: "Rafale", tip: "Écart entre deux pas de la rafale, au tempo", dimUnless: mycSpark([9], "agit seulement avec l'étincelle Rafale") },
+            { id: "sprafmode", k: "menu", label: "Motif", tip: "Euclidienne : les coups répartis régulièrement ; Dessinée : les 16 pas allumés à la main", dimUnless: mycSpark([9], "agit seulement avec l'étincelle Rafale") },
+            { id: "sppulses", label: "Coups / 16", tip: "Rafale euclidienne : coups répartis régulièrement sur 16 pas",
+              dimUnless: { ...mycSpark([9], "agit seulement avec l'étincelle Rafale, motif Euclidienne"), all: [{ id: "sprafmode", eq: 0 }] } },
+            { id: "spbow", label: "Vitesse d'archet", tip: "Archet : plus vite, plus fort et plus brillant (la Dureté règle la pression)", dimUnless: mycSpark([6], "agit seulement avec l'étincelle Archet") },
+            { id: "spsrc", k: "menu", label: "Source", tip: "Étincelle « Échantillon / piste » : l'échantillon chargé, ou le son de la piste précédente qui traverse les chambres", dimUnless: mycSpark([11], "agit seulement avec l'étincelle Échantillon / piste") },
+          ] },
+          { title: "Enveloppes · Étincelle, Filtre, Hauteur", ctl: [], custom: "mycenv", grow: 1.1, tone: "#ffb02e" },
+        ],
+        [
+          { title: "Rafale dessinée · 16 pas", ctl: [], custom: "mycpattern", grow: 1.4, tone: "#ffb02e" },
+          { title: "Échantillon de l'étincelle", cols: 2, custom: "mycsample", grow: 1, tone: "#ffb02e", ctl: [
+            { id: "smpgain", label: "Gain", tip: "Monte ou baisse l'échantillon (ou la piste précédente) quand il est trop fort ou trop faible par rapport à l'autre étincelle", dimUnless: mycSpark([11], "agit seulement avec l'étincelle Échantillon / piste") },
+            { id: "smpauto", k: "toggle", label: "Niveau auto", on: 1, tip: "Au chargement, le niveau de l'échantillon est ramené à une valeur moyenne ; le Gain affine", dimUnless: mycSpark([11], "agit seulement avec l'étincelle Échantillon / piste") },
+          ] },
+        ],
+        [
+          { title: "Le réseau · l'étincelle traverse les trois chambres", ctl: [], custom: "mycnet", grow: 1.7 },
+          { title: "Voix et sortie", cols: 3, grow: 1, ctl: [
+            { id: "vmode", k: "vswitch", label: "Jeu", short: ["Poly", "Mono", "Legato", "Unisson"] }, { id: "level", k: "big", label: "Volume" }, { id: "glide", k: "small", label: "Glissé" },
+            { id: "voices", k: "small", label: "Voix" }, { id: "univoices", k: "small", label: "Unisson" }, { id: "unidetune", k: "small", label: "Désacc." },
+            { id: "spread", k: "small", label: "Largeur" }, { id: "tune", k: "small", label: "Accord" },
+            { id: "tail", label: "Queue", tip: "Temps que met une note relâchée à s'éteindre complètement, échos et chambres gelées compris" },
+            { id: "velamp", k: "small", label: "Vélocité" },
+          ] },
+          { title: "Accordage · le même motif, une autre gamme", cols: 1, grow: 0.7, tone: "#9b6bff", ctl: [
+            { id: "tunsys", k: "menu", label: "Accordage", tip: "Tempéraments historiques, divisions égales autres que 12, gamelan, maqam, série harmonique… Une touche = un degré de la gamme" },
+            { id: "tunroot", k: "menu", label: "Tonique", tip: "La touche qui garde sa hauteur" },
+            { id: "tunref", label: "Diapason", tip: "Hauteur du la (440 Hz d'habitude)" },
+          ] },
+        ],
+      ],
+    },
+    {
+      id: "chambers", label: "Chambres",
+      rows: [
+        [
+          { title: "Chambre · la 1 est dans la boucle de la 2, elle-même dans la boucle de la 3", banks: MYC_CH, bankGroup: "mycch", cols: 4, grow: 1.4, ctl: [
+            { id: "c{b}mode", k: "menu", label: "Temps sur", tip: "Libre (ms) ; Note jouée : la chambre chante la note (corde, résonateur) ; Tempo : écho calé" },
+            { id: "c{b}time", k: "big", label: "Temps", dimUnless: { id: "c{b}mode", eq: 0 } },
+            { id: "c{b}pitch", label: "Hauteur", dimUnless: { id: "c{b}mode", eq: 1 } }, { id: "c{b}fine", k: "small", label: "Fin", dimUnless: { id: "c{b}mode", eq: 1 } },
+            { id: "c{b}div", k: "menu", label: "Division", dimUnless: { id: "c{b}mode", eq: 2 } },
+            { id: "c{b}fb", k: "big", label: "Réinjection", tip: "Chambre 1 : sa propre boucle (corde) ; chambres 2 et 3 : retour à l'entrée de la chambre 1 (imbrication). Au-delà de 100 % elle s'entretient" },
+            { id: "c{b}level", label: "Niveau" }, { id: "c{b}offset", label: "Gauche / droite", tip: "Décale la sortie de la chambre vers la gauche ou la droite (jusqu'à 20 ms)" },
+          ] },
+          { title: "Dans la boucle", banks: MYC_CH, bankGroup: "mycch", cols: 5, grow: 1.6, tone: "#22e6ff", ctl: [
+            { id: "c{b}ftype", k: "menu", label: "Filtre" }, { id: "c{b}cut", k: "big", label: "Coupure" }, { id: "c{b}res", label: "Résonance" },
+            { id: "c{b}sat", label: "Saturation" }, { id: "c{b}verb", label: "Flou", tip: "Diffusion dans la boucle : chaque passage devient plus flou. Ce n'est pas une réverbération de salle : la vraie est en page Sortie" },
+            { id: "c{b}shift", label: "Transpo", tip: "Transposition à chaque passage (shimmer, spirale)" },
+            { id: "c{b}phaser", label: "Phaser" }, { id: "c{b}phrate", k: "small", label: "Vit. phaser" },
+            { id: "c{b}stretch", label: "Étirer", tip: "La résonance dure plus longtemps, sans changer la hauteur" },
+            { id: "c{b}freeze", k: "toggle", label: "Geler", on: 1, tip: "La boucle tourne seule, plus rien n'entre (la Queue l'éteint après le relâchement)" },
+          ] },
+        ],
+        [
+          { title: "FM entre chambres · facultative", cols: 4, grow: 1.3, tone: "#9b6bff", ctl: [
+            { id: "fmmode", k: "vswitch", label: "Mode", short: ["Accordée", "Sauvage"], tip: "Accordée : une vraie FM (onde pure au rapport choisi, sur une chambre qui chante la note) ; Sauvage : la sortie brute d'une chambre secoue l'autre (crachements, glitch)" },
+            { id: "fm12", label: "1 → 2", dimUnless: { any: [{ id: "fmmode", eq: 1 }, { id: "c2mode", eq: 1 }], msg: "en FM accordée, la chambre modulée (2) doit chanter la note : Temps sur « Note jouée »" } },
+            { id: "fm23", label: "2 → 3", dimUnless: { any: [{ id: "fmmode", eq: 1 }, { id: "c3mode", eq: 1 }], msg: "en FM accordée, la chambre modulée (3) doit chanter la note : Temps sur « Note jouée »" } },
+            { id: "fm31", label: "3 → 1", dimUnless: { any: [{ id: "fmmode", eq: 1 }, { id: "c1mode", eq: 1 }], msg: "en FM accordée, la chambre modulée (1) doit chanter la note : Temps sur « Note jouée »" } },
+            { id: "fmr12", k: "menu", label: "Rapport 1 → 2", tip: "Rapport de la FM accordée : 1:1, 2:1… harmoniques ; √2, π : métal ; Chambres : la hauteur réelle de la chambre qui module", dimUnless: { id: "fmmode", eq: 0, msg: "seulement en FM accordée" } },
+            { id: "fmr23", k: "menu", label: "Rapport 2 → 3", dimUnless: { id: "fmmode", eq: 0, msg: "seulement en FM accordée" } },
+            { id: "fmr31", k: "menu", label: "Rapport 3 → 1", dimUnless: { id: "fmmode", eq: 0, msg: "seulement en FM accordée" } },
+            { id: "fmsoft", label: "Douceur", tip: "La chambre qui module est filtrée : FM ronde, pas de bouillie", dimUnless: { id: "fmmode", eq: 1, msg: "Douceur : seulement en mode Sauvage (en Accordée, le modulateur est déjà une onde pure)" } },
+            { id: "fmbreath", label: "Respire", tip: "L'indice suit l'énergie de la chambre qui module (fort à l'attaque, s'éteint avec la queue)" },
+            { id: "fmgen", label: "Par génération", tip: "L'indice change à chaque passage dans la boucle, selon la loi des générations" },
+          ] },
+          { title: "Générations · le son mute à chaque tour", cols: 4, grow: 1.3, tone: "#b6ff3b", custom: "mycgenwarn", ctl: [
+            { id: "genon", k: "toggle", label: "Marche", on: 1 },
+            { id: "genlaw", k: "vswitch", label: "Loi", short: ["Fougère", "Lichen", "Racines", "Orage", "Sentier"], tip: "Fougère : pousse en spirale, comme le vivant · Lichen : ne revient jamais au même endroit · Racines : mute en restant juste · Orage : du calme à la tempête · Sentier : pas à pas, régulier" },
+            { id: "genmut", k: "menu", label: "Mutation" }, { id: "genamt", k: "big", label: "Ampleur" },
+            { id: "gench", k: "menu", label: "Boucle comptée", tip: "La chambre qui mute, et dont un tour fait une génération (une corde de quelques ms : un grain dans le timbre ; un écho : une évolution)" },
+            { id: "genlen", k: "small", label: "Cycle", tip: "Nombre de générations avant de revenir au début", dimUnless: { id: "genlaw", in: [0, 1, 2, 4], msg: "sans effet avec la loi Orage (elle ne revient jamais en arrière)" } },
+            { id: "genchaos", k: "small", label: "Vivacité", tip: "Orage : du calme (bas) à la tempête (haut)", dimUnless: { id: "genlaw", eq: 3, msg: "agit seulement avec la loi Orage" } },
+          ] },
+          { title: "Mémoire et intrication", cols: 3, grow: 1, tone: "#ff3df2", ctl: [
+            { id: "memamt", k: "big", label: "Mémoire", tip: "Les notes traversent la trace laissée par le son déjà joué" },
+            { id: "memtrace", k: "menu", label: "Trace", tip: "Ce que la mémoire enregistre : rien, le son de Mycélium, ou la piste précédente (une batterie : vos notes en portent les fantômes, les spores en font des grains)" },
+            { id: "memhold", k: "toggle", label: "Récolte", on: 1, tip: "Fige la mémoire" },
+            { id: "memclear", k: "toggle", label: "Vider", on: 1 }, { id: "memlen", k: "small", label: "Fenêtre" },
+            { id: "intric", label: "Intrication", tip: "Les notes d'un accord s'échangent de l'énergie (vibration par sympathie)", dimUnless: { id: "vmode", in: [0, 3], msg: "agit seulement en Poly ou Unisson, entre plusieurs notes" } },
+          ] },
+        ],
+      ],
+    },
+    {
+      // 29 nov. 2026 : Mycélium 2 — le réseau vivant (retours d'essais d'Henrico : de la vie, des réinjections, des autorythmes)
+      id: "net", label: "Réseau",
+      rows: [
+        [
+          { title: "Réseau vivant · toutes les notes nourrissent le même écho, qui peut revenir dans leurs cordes", cols: 4, grow: 1.5, tone: "#b6ff3b", ctl: [
+            { id: "neton", k: "toggle", label: "Marche", on: 1 },
+            { id: "netsend", k: "big", label: "Envoi", tip: "Ce que les notes envoient dans le réseau" },
+            { id: "netfb", k: "big", label: "Réinjection", tip: "Au-delà de 100 %, le réseau s'entretient seul : il enfle et se retient au rythme de la Respiration, puis s'éteint avec la Queue quand plus aucune touche n'est tenue" },
+            { id: "netlevel", label: "Niveau" },
+            { id: "netcross", label: "Croisement", tip: "La gauche et la droite s'échangent à chaque tour (ping-pong)" },
+            { id: "netcolor", label: "Couleur", tip: "Sombre (le grave reste) ↔ brillant (le grave s'en va : la basse reste sèche)" },
+            { id: "netdrive", label: "Morsure", tip: "Saturation dans la boucle : chaque tour mord un peu plus" },
+            { id: "netback", label: "Retour aux cordes", tip: "Le réseau revient dans la chambre 1 de toutes les notes jouées : elles vibrent avec lui", dimUnless: { id: "neton", eq: 1, msg: "le réseau est à l'arrêt" } },
+          ] },
+          { title: "Temps et vie du réseau", cols: 4, grow: 1.3, tone: "#22e6ff", ctl: [
+            { id: "netsync", k: "vswitch", label: "Temps sur", short: ["Libre", "Tempo"] },
+            { id: "nettime", k: "big", label: "Temps", dimUnless: { id: "netsync", eq: 0, msg: "temps au tempo : voir Division" } },
+            { id: "netdiv", k: "menu", label: "Division", dimUnless: { id: "netsync", eq: 1, msg: "temps libre : voir Temps" } },
+            { id: "netratio", k: "menu", label: "Droite", tip: "Temps de la ligne de droite par rapport à celle de gauche : les échos se croisent" },
+            { id: "netshift", label: "Transpo", tip: "Chaque tour monte ou descend (12 : une spirale à l'octave)" },
+            { id: "netwob", label: "Flottement", tip: "Le temps bouge doucement : une bande qui vit" },
+            { id: "netbreath", label: "Respiration", tip: "Réinjection au-delà de 100 % : le réseau enfle et se retient sur deux mesures (0 : il reste au plus haut)" },
+            { id: "netglitch", label: "Glitch", tip: "À chaque pas de l'autorythme, une chance qu'un morceau soit relu à l'envers, à double vitesse, à demi-vitesse ou broyé, puis réenregistré : le son se transforme tout seul" },
+          ] },
+        ],
+        [
+          { title: "Autorythme · une porte au tempo (le hasard vient de la graine : le même motif revient à chaque cycle)", cols: 6, grow: 1.7, tone: "#ff3df2", ctl: [
+            { id: "ngmode", k: "vswitch", label: "Motif", short: ["Arrêt", "Euclidien", "Dessiné", "Hasard"] },
+            { id: "ngtarget", k: "menu", label: "Coupe", tip: "La réinjection : les échos s'arrêtent net puis repartent · Le retour : le réseau tourne, on l'entend en rythme · L'entrée : seuls les pas allumés entrent · Tout le son : les notes et le réseau hachés ensemble (sans réseau, la porte coupe toujours tout le son)" },
+            { id: "ngdiv", k: "menu", label: "Pas" },
+            { id: "nghits", label: "Coups", dimUnless: { id: "ngmode", eq: 1, msg: "seulement en Euclidien" } },
+            { id: "ngsteps", label: "Longueur", dimUnless: { id: "ngmode", in: [1, 2], msg: "seulement en Euclidien ou Dessiné" } },
+            { id: "ngrot", label: "Décalage", dimUnless: { id: "ngmode", eq: 1, msg: "seulement en Euclidien" } },
+            { id: "ngprob", label: "Probabilité", tip: "Hasard : chance de chaque pas ; Euclidien et Dessiné : chance qu'un pas allumé joue" },
+            { id: "ngdepth", label: "Profondeur", tip: "Ce que la porte enlève sur les pas éteints (100 % : tout)" },
+            { id: "ngglide", k: "small", label: "Fondu", tip: "Ouverture et fermeture de la porte (court : ça claque, long : ça respire)" },
+            { id: "ngcycle", k: "menu", label: "Le hasard revient" },
+            { id: "netseed", k: "small", label: "Graine", tip: "Une autre graine : un autre motif, qui revient lui aussi à chaque cycle" },
+          ] },
+          { title: "Les 16 pas · le pas en cours s'allume", ctl: [], custom: "mycgate", grow: 1.1, tone: "#ff3df2" },
+        ],
+        [
+          { title: "Événements au tempo · sur les pas de l'autorythme, même quand sa porte est à l'arrêt", cols: 3, grow: 1, tone: "#ffb02e", ctl: [
+            { id: "ngfreeze", k: "big", label: "Gel par à-coups", tip: "Chance qu'un pas gèle le réseau : il rejoue ce qu'il tient, plus rien n'entre", dimUnless: { id: "neton", eq: 1, msg: "le gel agit sur le réseau : mettez-le en marche" } },
+            { id: "ngstut", k: "big", label: "Bégaiement", tip: "Chance qu'un pas soit bégayé : son premier morceau est rejoué jusqu'au pas suivant" },
+            { id: "ngstdiv", k: "menu", label: "Morceau" },
+          ] },
+          { title: "Vie des boucles", cols: 1, grow: 0.6, tone: "#b6ff3b", ctl: [
+            { id: "selfosc", k: "big", label: "Vie des boucles", tip: "Chambres réinjectées au-delà de 100 % : elles s'entretiennent et respirent au lieu d'être freinées (0 : comme avant)" },
+          ] },
+        ],
+      ],
+    },
+    {
+      id: "gestes", label: "Gestes",
+      rows: [
+        [{ title: "Les 16 gestes · chacun bouge plusieurs réglages à la fois (la jauge : sa valeur réelle, ORB compris)", ctl: [], custom: "mycgestes", grow: 1 }],
+        [
+          { title: "Intrication · les quatre liens du geste choisi", banks: MYC_GESTES, bankGroup: "mycg", cols: 8, grow: 2, wideLabels: true, ctl: [
+            { id: "g{b}l1dst", k: "menu", label: "Lien 1" }, { id: "g{b}l1kind", k: "menu", label: "Sorte" }, { id: "g{b}l1amt", label: "Quantité" }, { id: "g{b}l1th", k: "small", label: "Seuil" },
+            { id: "g{b}l2dst", k: "menu", label: "Lien 2" }, { id: "g{b}l2kind", k: "menu", label: "Sorte" }, { id: "g{b}l2amt", label: "Quantité" }, { id: "g{b}l2th", k: "small", label: "Seuil" },
+            { id: "g{b}l3dst", k: "menu", label: "Lien 3" }, { id: "g{b}l3kind", k: "menu", label: "Sorte" }, { id: "g{b}l3amt", label: "Quantité" }, { id: "g{b}l3th", k: "small", label: "Seuil" },
+            { id: "g{b}l4dst", k: "menu", label: "Lien 4" }, { id: "g{b}l4kind", k: "menu", label: "Sorte" }, { id: "g{b}l4amt", label: "Quantité" }, { id: "g{b}l4th", k: "small", label: "Seuil" },
+          ] },
+          { title: "Réponse des liens", banks: MYC_GESTES, bankGroup: "mycg", ctl: [], custom: "myclinks:{b}", grow: 1 },
+        ],
+      ],
+    },
+    {
+      id: "orb", label: "ORB",
+      rows: [[{ title: "ORB · le point pousse les gestes des quatre coins", ctl: [], custom: "mycorbpage", grow: 1 }]],
+    },
+    {
+      id: "out", label: "Sortie",
+      rows: [
+        [
+          { title: "Distorsion", cols: 2, grow: 1, tone: "#ff3df2", ctl: [
+            { id: "odtype", k: "vswitch", label: "Type", short: ["Lampe", "Écrêtage", "Repli", "Grain", "Fuzz", "Granulaire"], tip: "Grain : bits et échantillonnage réduits ; Granulaire : le son découpé en petits morceaux rejoués et mêlés" },
+            { id: "oddrive", k: "big", label: "Drive" }, { id: "odmix", label: "Mélange" },
+            { id: "odplace", k: "menu", label: "Place" },
+          ] },
+          { title: "Double filtre", cols: 2, grow: 1, tone: "#22e6ff", ctl: [
+            { id: "ofroute", k: "vswitch", label: "Branchement", short: ["Arrêt", "Série", "Parallèle", "Stéréo", "Morph"], tip: "Série : A puis B ; Parallèle : A et B ensemble (balance) ; Stéréo : A à gauche, B à droite ; Morph : même coupure, le type glisse de A vers B" },
+            { id: "ofbal", k: "big", label: "A ↔ B", tip: "L'enveloppe des filtres est l'enveloppe Filtre (page Son, onglet Filtre)" },
+          ] },
+          { title: "Phaser et stéréo", cols: 3, grow: 1, tone: "#9b6bff", ctl: [
+            { id: "phmix", k: "big", label: "Phaser" }, { id: "phrate", label: "Vitesse" }, { id: "phdepth", label: "Profondeur" },
+            { id: "phfb", label: "Rétroaction" }, { id: "phfreq", label: "Fréquence" }, { id: "stwidth", label: "Largeur" },
+          ] },
+        ],
+        [
+          { title: "Filtre A", cols: 4, grow: 1, tone: "#22e6ff", ctl: [
+            { id: "fatype", k: "menu", label: "Type" }, { id: "facut", k: "big", label: "Coupure" }, { id: "fares", label: "Résonance" }, { id: "fadrive", label: "Drive", tip: "Saturation dans le filtre (le grain)" },
+            { id: "faenv", label: "Enveloppe" }, { id: "fakey", k: "small", label: "Clavier" }, { id: "fafollow", k: "small", label: "Suiveur", tip: "La coupure suit le volume du son (vivant sur les échos)" },
+          ] },
+          { title: "Filtre B", cols: 4, grow: 1, tone: "#b6ff3b", ctl: [
+            { id: "fbtype", k: "menu", label: "Type" }, { id: "fbcut", k: "big", label: "Coupure" }, { id: "fbres", label: "Résonance" }, { id: "fbdrive", label: "Drive" },
+            { id: "fbenv", label: "Enveloppe" }, { id: "fbkey", k: "small", label: "Clavier" }, { id: "fbfollow", k: "small", label: "Suiveur" },
+          ] },
+        ],
+        [
+          // 29 nov. 2026 : Mycélium 2 — une vraie réverbération de sortie, le mordant et la densité
+          { title: "Réverbération · la vraie, en sortie (le Flou des chambres n'en est pas une)", cols: 5, grow: 1.6, tone: "#9b6bff", ctl: [
+            { id: "rvmix", k: "big", label: "Réverb." }, { id: "rvsize", label: "Espace" }, { id: "rvdecay", label: "Durée" },
+            { id: "rvpre", k: "menu", label: "Pré-délai", tip: "En millisecondes, ou au tempo : le son passe, puis la salle répond" },
+            { id: "rvbright", label: "Brillance" }, { id: "rvlow", k: "small", label: "Coupe-bas", tip: "Le grave reste sec : la basse ne bave pas" }, { id: "rvhigh", k: "small", label: "Coupe-haut" },
+            { id: "rvduck", label: "Effacement", tip: "La réverbération s'efface pendant que le son joue et revient dans les silences : de l'espace sans brouillard" },
+            { id: "rvwidth", k: "small", label: "Largeur" }, { id: "rvfreeze", k: "toggle", label: "Gel", on: 1 },
+          ] },
+          { title: "Mordant et densité", cols: 2, grow: 0.8, tone: "#ff3df2", ctl: [
+            { id: "punch", k: "big", label: "Mordant", tip: "Les attaques ressortent : ça claque" },
+            { id: "dense", k: "big", label: "Densité", tip: "Le corps du son monte et tient, les crêtes ne dépassent plus : plus fort, plus dense (après le Volume)" },
+          ] },
+        ],
+      ],
+    },
+    {
+      // 28 nov. 2026 (après-midi) : faire bouger la note, comme Croc Glacé
+      id: "move", label: "Mouvement",
+      rows: [
+        [
+          { title: "Couloir · chaque pas joue l'un des 8 LFO (L1 à L8) ou un niveau fixe (F) — toucher L : suivant, glisser : niveau", banks: MYC_LANES, cols: 7, grow: 3, custom: "mycsteps:{b}", tone: "#ff3df2", ctl: [
+            { id: "co{b}on", k: "toggle", label: "En marche", on: 1 }, { id: "co{b}len", label: "Longueur" }, { id: "co{b}div", k: "menu", label: "Division" },
+            { id: "co{b}dir", k: "menu", label: "Sens" }, { id: "co{b}mode", k: "menu", label: "Mode", tip: "Grille du morceau : calé sur la mesure ; À chaque note : repart au début ; Libre : ne s'arrête jamais" },
+            { id: "co{b}swing", label: "Swing" },
+            { id: "co{b}dst", k: "menu", label: "Destination", tip: "La note (hauteur, chambre 1), l'étincelle, les chambres, la sortie… ou un geste entier (Squelch, Liquide…)" }, { id: "co{b}amt", k: "big", label: "Quantité" },
+            { id: "co{b}smooth", k: "small", label: "Lissage", tip: "Adoucit le passage d'un pas au suivant (0 : marches franches)" },
+            { id: "co{b}quant", k: "small", label: "Quantif.", tip: "Ramène la sortie sur n niveaux : 0 = libre" },
+            { id: "co{b}curve", k: "small", label: "Courbe" }, { id: "co{b}fold", k: "small", label: "Repli" },
+            { id: "co{b}jit", k: "small", label: "Hasard / pas", tip: "Chaque pas reçoit un écart au hasard, jusqu'à ±100 %" },
+          ] },
+        ],
+        [
+          { title: "LFO du mouvement", banks: MYC_LFOS, cols: 7, grow: 2, tone: "#9b6bff", wideLabels: true, ctl: [
+            { id: "lf{b}shape", k: "menu", label: "Forme", tip: "Sinus, triangle, scie, rampe, carré, hasard, chaos en sauts ou lissé, bruit blanc ou rose" },
+            { id: "lf{b}sync", k: "menu", label: "Tempo", tip: "« Libre » : la vitesse se règle en Hz ; sinon calé sur le tempo" },
+            { id: "lf{b}rate", label: "Vitesse", dimUnless: { id: "lf{b}sync", eq: 0 } }, { id: "lf{b}amt", label: "Quantité" },
+            { id: "lf{b}steps", k: "small", label: "Lisse → marches" }, { id: "lf{b}phase", k: "small", label: "Phase" },
+            { id: "lf{b}retrig", k: "toggle", label: "Repart", on: 1, tip: "Repart de sa phase à chaque nouvelle note" },
+          ] },
+          { title: "Vie de la note", cols: 1, grow: 0.6, tone: "#ff3df2", ctl: [
+            { id: "vie", k: "big", label: "Vie", tip: "Défauts de la note : dérive lente de la hauteur, léger flottement, tension de la corde qui varie à chaque tour — une corde vivante plutôt que synthétique" },
+          ] },
+        ],
+      ],
+    },
+    {
+      id: "matrix", label: "Matrice et arpège",
+      rows: [
+        [{ title: "Matrice de modulation · 16 routages (ORB, énergie des chambres, génération, enveloppes Filtre et Hauteur, couloirs sont des sources)", ctl: [], custom: "matrix", grow: 2 }],
+        [
+          { title: "LFO 1 et 2", banks: [{ label: "LFO 1", value: "1" }, { label: "LFO 2", value: "2" }], cols: 4, grow: 1.1, ctl: [
+            { id: "lf{b}_shape", k: "menu", label: "Forme" }, { id: "lf{b}_sync", k: "menu", label: "Tempo" }, { id: "lf{b}_rate", label: "Vitesse", dimUnless: { id: "lf{b}_sync", eq: 0 } },
+            { id: "lf{b}_mode", k: "menu", label: "Mode" }, { id: "lf{b}_fade", k: "small", label: "Fondu" }, { id: "lf{b}_phase", k: "small", label: "Phase" },
+          ] },
+          { title: "Enveloppes libres", banks: [{ label: "Env. libre 1", value: "1" }, { label: "Env. libre 2", value: "2" }], cols: 4, grow: 1.1, ctl: [
+            { id: "me{b}_att", label: "Attaque" }, { id: "me{b}_dec", label: "Déclin" }, { id: "me{b}_sus", label: "Niveau" }, { id: "me{b}_rel", label: "Relâch." },
+            { id: "me{b}_dly", k: "small", label: "Retard" }, { id: "me{b}_hld", k: "small", label: "Tenue" }, { id: "me{b}_vel", k: "small", label: "Vélocité" },
+          ] },
+          { title: "Mod", cols: 2, grow: 0.6, ctl: [{ id: "macro1", label: "Mod 1" }, { id: "macro2", label: "Mod 2" }, { id: "macro3", label: "Mod 3" }, { id: "macro4", label: "Mod 4" }] },
+          { title: "Arpège", cols: 4, grow: 1, ctl: [
+            { stack: [{ id: "arp_on", label: "En marche" }, { id: "arp_mode", label: "Mode" }] }, { id: "arp_rate", label: "Division" }, { id: "arp_gate", k: "small", label: "Durée" }, { id: "arp_swing", k: "small", label: "Swing" },
+            { id: "arp_hold", label: "Maintien" }, { id: "arp_oct", k: "switch", label: "Octaves" }, { id: "arp_steps", k: "small", label: "Pas" },
+          ] },
+          { title: "Pas de l'arpège", banks: [{ label: "Transposition", value: "t" }, { label: "Vélocité", value: "v" }], ctl: [], custom: "steps:arp_{b}:arp_steps", grow: 1.4 },
+        ],
+      ],
+    },
+  ],
+};
+
+export const FACE_LAYOUTS: Record<string, FaceLayout> = { mono, acid, drumA, drum80, drum90, poly5, polyj, hybrid, morph, pads, octa, ms20, sh101, blo, ob6, orbit, fm6, fm4, fmx, muse, hots, lyra, bitm, drumImp, drumNrv, dfam, voc16, vocstr, vocspec, vocsyn, sampler, keys, sp, gluta, gooddoc, gooddoc2, fmplayer, microton, kickforge, gamer, croc, myc };

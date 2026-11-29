@@ -1082,6 +1082,95 @@ lasers et quelques séquences squelch.
 
 <figure><img src="img/v130/pc-croc-fx.jpg" alt="Croc Glacé, page Effets : distorsion, flanger, phaser, écho avec le mode peigne, réverbération avec le gel, stéréo"><figcaption>Page Effets : peigne qui suit la note, phaser, gel de la réverbération</figcaption></figure>
 
+### 20. Mycélium : l'instrument qui pousse (1.4)
+
+**Mycélium** (famille **Nappes**) est un instrument inventé pour GOLEM : ni soustractif, ni FM, ni tables d'ondes.
+Le son naît d'une **étincelle** qui traverse **trois chambres imbriquées** — des délais dans des délais : la
+chambre 1 est dans la boucle de la 2, elle-même dans la boucle de la 3. Une chambre peut **chanter la note jouée**
+(temps de quelques microsecondes), **résonner** ou faire un **écho** de plusieurs secondes, au tempo. Et le son
+**mute à chaque tour** de la boucle : il n'est jamais deux fois le même, tout en restant cadré.
+
+- **Accueil** : tout sur un seul écran, le schéma du réseau s'allume sur ce que vous touchez.
+- **Son** : **12 étincelles** en quatre familles — frappes (clic, frappe du feutre au métal, pincé, goutte, zap),
+  continues (souffle, archet, grain), pluies (crépitement, rafale au tempo, euclidienne ou dessinée sur 16 pas),
+  vivantes (spores, échantillon ou son de la piste précédente). Deux étincelles A et B se mélangent. Enveloppes,
+  voix et **accordage**.
+- **Chambres** : temps, réinjection, réverbération et décalage gauche / droite dans la boucle, transposition,
+  saturation, phaser long, filtre, **Étirer** et **Geler** ; **FM entre les chambres** (trois liens, coupés au
+  départ, avec garde-fous) ; **générations** : à chaque passage dans la boucle, le son est transposé, filtré,
+  raccourci, retourné, saturé ou modulé selon une **loi de croissance** — **Fougère** (pousse en spirale, comme le
+  vivant), **Lichen** (ne revient jamais au même endroit), **Racines** (mute en restant juste), **Orage** (du calme
+  à la tempête), **Sentier** (pas à pas, régulier) ; **mémoire** (chaque note laisse une trace que les suivantes
+  traversent) et **intrication** (dans un accord, les notes s'échangent de l'énergie).
+- **Réseau** (Mycélium 2) : un **réseau vivant**, un écho que toutes les notes nourrissent et qui peut **revenir
+  dans leurs cordes**. Temps libre ou au tempo, ligne de droite décalée, croisement, couleur, **morsure**,
+  transposition et flottement ; **Vie** jusqu'à 130 % : le réseau s'entretient sans s'emballer et **respire** sur
+  deux mesures. **Autorythme** au tempo (euclidien, 16 pas dessinés ou hasard, figé par la graine) : il coupe la
+  réinjection, le retour, l'entrée ou tout le son ; sur les mêmes pas, **gel par à-coups**, **bégaiement** et
+  **glitch** (lecture à l'envers, double ou demi-vitesse, broyée) : le son se transforme tout seul.
+- **Gestes** : **16 gestes**, un par Q-Link sur la Force — Matière, Tension, Distance, Chaos, Respiration,
+  Étirement, Liquide, Électrique, Organique, Squelch, Zap, Tourbillon, Cristal, Grondement, Glitch, Cloche. Chaque
+  geste bouge **plusieurs réglages à la fois** par quatre liens (ensemble, conservation, seuil, cycle), visibles et
+  modifiables sur la page.
+- **ORB** : comme celui de Croc Glacé, mais avec un **geste dans chaque coin** ; orbites, sous-orbite, orbe 3 et
+  physiques rigide, élastique ou gravité.
+- **Sortie** : distorsion (lampe, écrêtage, repli, grain, fuzz, granulaire) avant, entre ou après **deux filtres**
+  (série, parallèle, stéréo ou morph), phaser long, **vraie réverbération** (espace, durée, pré-délai au tempo,
+  brillance, gel, **effacement** sous le son), **Mordant** (les attaques ressortent) et **Densité** (le corps du
+  son monte, les fins de notes tiennent).
+- **Mouvement**, **Matrice et arpège** : couloirs de LFO, 16 routages (l'ORB, l'énergie des chambres et la
+  génération en cours sont des sources), arpège à 16 pas — tout le fonctionnement commun des synthés de GOLEM.
+- **Accordage** : 16 accordages — 12 tons égaux, juste, pythagoricien, mésotonique, Werckmeister III, quarts de
+  ton, 19, 22, 31, 7 et 5 égaux, **slendro** et **pelog** (gamelan), maqam Rast, série harmonique, 13 degrés de la
+  douzième — avec la tonique et le diapason (415 à 466 Hz).
+- **88 sons d'usine** : Acide, Basses, Leads, Nappes, Plucks, Claviers, Effets, Atmosphères, Glitch, Métal,
+  Séquences, Percussions, Organiques et **Gamelan** (1.4) : Saron de bronze, Gender qui bat (deux chambres
+  légèrement désaccordées qui battent, comme les paires d'un gamelan), Bonang des racines, Gong ageng, Kempul
+  brumeux et Gamelan balinais, accordés en slendro ou en pelog.
+
+<figure><img src="img/v140/pc-myc.jpg" alt="Mycélium, page Accueil : le schéma du réseau, les étincelles, les chambres, les gestes et la sortie sur un seul écran"><figcaption>Mycélium : tout sur l'écran d'accueil</figcaption></figure>
+
+<figure><img src="img/v140/pc-myc-reseau.jpg" alt="Mycélium, page Réseau : le réseau vivant, sa vie, l'autorythme et ses 16 pas, le gel par à-coups, le bégaiement et le glitch"><figcaption>Page Réseau : l'écho que toutes les notes nourrissent, et son autorythme</figcaption></figure>
+
+### 21. L'Orbitorium : des orbites qui jouent (1.4)
+
+L'**Orbitorium** est sur **tous les synthés** et **toutes les boîtes à rythmes** de GOLEM (page **Orbitorium** de la
+façade). Des **orbites** tournent autour d'un **centre** ; chacune joue à sa vitesse, et c'est leur rencontre qui
+fait la musique : polyrythmies, mélodies qui ne se répètent pas, phrases qui évoluent. Les orbites jouent pendant
+la lecture, avec le séquenceur à pas et le clavier.
+
+- **Synthés** : le centre et **7 orbites**, chacune joue une **note de la gamme** (un degré) autour de la tonique.
+  **Batteries** : le centre et **15 orbites**, chacune joue un **son du kit**.
+- **Chaque orbite** : cycle (de ¼ de temps à 16 mesures, ou libre en secondes), **coups** répartis sur le tour,
+  **départ**, **grille** (libre, croches, doubles, triples, triolets), vélocité, probabilité, durée, sens, **accents**
+  (premier coup, temps forts, contretemps, shaker, goa, galop, fantômes…), **variation** de fin de phrase, coupure,
+  solo, cadenas. Synthés : **motif** mélodique (une note fixe ou 33 motifs : montées, arpèges, pédales, cascades, spirales…), ambitus,
+  pas (seconde à quinte), décalage (canon entre orbites), **suit l'accord**. Batteries : **motif rythmique**
+  (roulements, flam, galop, drag, triolet, bégaiement…) et, pour **tout le kit**, la **variation d'ensemble** sur
+  la dernière mesure de chaque phrase (fill, break, roulement final) et le **premier temps** (accent, crash).
+- **Harmonie** : **33 gammes** — majeure, mineures, modes, pentatoniques, blues, par tons, chromatique, et **18
+  gammes du monde** (1.4) : **slendro** et **pelog** (gamelan), kumoi, iwato, yo, ryūkyū, double harmonique (raga
+  Bhairav), raga Todi, hongroise mineure, persane, napolitaine mineure, mineure mélodique, locrien, énigmatique,
+  diminuée, bebop dominante, Prométhée. **25 progressions** d'accords (trance, psytrance, andalouse, goa…),
+  **évolution** (une orbite change un peu toutes les 4 à 32 mesures, toujours la même pour une même graine).
+- **Cycle des quintes** : la roue (majeures dehors, relatives mineures dedans) ; toucher une case change de
+  tonalité, les orbites suivent. Changement automatique tous les 2 à 32 mesures (quintes, relatif, homonyme,
+  dominante, tour I-IV-V-I, tons voisins…) ; **ordre des tonalités** (1.4) : jusqu'à **5 cases** remplies à la
+  main, jouées dans l'ordre — les progressions continuent de jouer à l'intérieur de chaque tonalité.
+- **Sur Mycélium accordé** en slendro, pelog, 19 égaux… (1.4) : chaque note d'orbite est un **degré de
+  l'accordage** (un vrai gamelan) ; l'octave de l'Orbitorium vaut une période, la gamme choisie ne compte plus
+  (les orbites affichent « d3 o4 » : degré 3, octave 4).
+- **Préréglages par style** (le son de l'instrument ne change pas) : 37 pour les synthés (trance, psytrance,
+  techno, drum & bass, dubstep, hardcore, free party), 58 pour les batteries (trance, psytrance, techno, breakbeat,
+  big beat, électro, drum & bass, dubstep, hardcore, free party, montées et breaks). **Hasard guidé** dans le style
+  (Nouveau, Varier, Annuler), **Copier / Coller** une orbite (aussi vers un autre instrument), et **Imprimer** :
+  1 à 32 mesures de l'Orbitorium recopiées dans le pattern de la piste.
+- **Arpège** : quand l'arpège de la piste est en marche, les orbites jouent par l'arpège.
+
+<figure><img src="img/v140/pc-orbi.jpg" alt="L'Orbitorium sur un synthé : le système d'orbites, la roue des quintes, l'orbite choisie, les préréglages par style"><figcaption>L'Orbitorium sur un synthé : les orbites, la roue des quintes, l'orbite choisie</figcaption></figure>
+
+<figure><img src="img/v140/pc-orbi-batterie.jpg" alt="L'Orbitorium sur une boîte à rythmes : 16 orbites, la variation d'ensemble, le premier temps, les préréglages par style"><figcaption>Sur une boîte à rythmes : chaque orbite joue un son du kit</figcaption></figure>
+
 ## Contrôleur MIDI
 
 ### Brancher un contrôleur : prêt à jouer

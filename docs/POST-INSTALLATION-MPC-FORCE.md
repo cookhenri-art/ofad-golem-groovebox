@@ -12,7 +12,7 @@ Points clés (repris de la notice d'installation 1.2.0 et du guide du kit Akai) 
 - **redémarrer** après la copie et après chaque mise à jour (la machine garde les anciens écrans et Q-Links
   jusqu'au redémarrage).
 
-Lien des greffons : https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.2.0
+Lien des greffons : https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.3.0
 
 ---
 
@@ -30,7 +30,7 @@ Lien des greffons : https://github.com/cookhenri-art/ofad-golem-groovebox/releas
 ⬆️ **Updating**: copy the new "OFAD - VST - …" folder over the old one (same name), then **restart** the MPC / Force (it keeps the old screens and Q-Links in memory until it restarts).
 ⚠️ As with any third-party plugin, save your project before trying them.
 
-👉 https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.2.0
+👉 https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.3.0
 
 ---
 
@@ -48,4 +48,4 @@ Lien des greffons : https://github.com/cookhenri-art/ofad-golem-groovebox/releas
 ⬆️ **Mise à jour** : copier le nouveau dossier « OFAD - VST - … » à la place de l'ancien (même nom), puis **redémarrer** la MPC / Force (elle garde les anciens écrans et Q-Links jusqu'au redémarrage).
 ⚠️ Comme pour tout greffon tiers, enregistrez votre projet avant d'essayer.
 
-👉 https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.2.0
+👉 https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.3.0

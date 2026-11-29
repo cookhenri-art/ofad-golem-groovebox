@@ -11,6 +11,8 @@
 #include "instruments/Glutamake.h"
 #include "instruments/GamerLover.h"
 #include "instruments/CrocGlace.h"
+#include "instruments/Mycelium.h"
+#include "instruments/Orbitorium.h"
 #include "instruments/GoodDoctor.h"
 #include "instruments/GoodDoctor2.h"
 #include "instruments/KickForge.h"
@@ -478,7 +480,7 @@ static void testCrocGlace()
            && d.indexOf ("r1src") == cg::routeBase && d.indexOf ("l8phase") == cg::laneBase - 1, "croc : positions des r\xC3\xA9glages");
     CHECK (d.indexOf ("ka_on") > d.indexOf ("mx16_amt") && d.indexOf ("kd_rvmix") + 1 == d.indexOf ("dlcomb"), "croc : coins apr\xC3\xA8s la matrice");
     // 27 nov. : peigne, phaser, stéréo, gel et ordre ajoutés APRÈS les coins (positions et coins inchangés)
-    CHECK (d.indexOf ("fxorder") == (int) d.params.size() - 1 && d.params[(size_t) d.indexOf ("c1dst")].choices.size() == (size_t) cg::numDests, "croc : effets extr\xC3\xAAmes \xC3\xA0 la fin");
+    CHECK (d.indexOf ("omon") == d.indexOf ("fxorder") + 1 && d.params[(size_t) d.indexOf ("c1dst")].choices.size() == (size_t) cg::numDests, "croc : effets extr\xC3\xAAmes \xC3\xA0 la fin");
     CHECK (d.params[(size_t) d.indexOf ("mx1_src")].choices.size() == 26 + 16, "croc : 16 sources propres");
     auto run = [&] (std::initializer_list<std::pair<const char*, float>> set, bool sampleWav = false) {
         auto inst = createInstrument ("croc");
@@ -553,6 +555,998 @@ static void testCrocGlace()
         CHECK (std::abs (wSum - 1.0f) < 0.01f, "croc : poids des coins");
         CHECK (finite && peak > 0.001f && peak < 4.0f, "croc : son du morph");
     }
+}
+
+// 28 nov. 2026 : Mycélium — étincelles, trois chambres imbriquées, FM entre chambres, générations, gestes et liens,
+// ORB, mémoire, intrication, sortie (distorsion, double filtre, phaser) ; positions des réglages figées
+// 28 nov. 2026 (après-midi, retours d'essais d'Henrico) : FM accordée (harmonique, métal), mémoire de la piste
+// précédente, vie, enveloppes Filtre et Hauteur, couloirs (et les gestes), gain de l'échantillon, intrication
+// audible, sons d'usine bien distincts les uns des autres
+static void testMyceliumRetours()
+{
+    const std::string name = "myc\xC3\xA9lium : retours d'essais";
+    namespace my = grv::instruments::myc;
+    const auto& d = my::desc();
+    auto render = [&] (std::vector<std::pair<const char*, float>> set, std::vector<int> notes, int blocks, const float* nb = nullptr, const grv::engine::SampleBuffer* smp = nullptr) {
+        auto inst = createInstrument ("myc");
+        inst->prepare (48000.0, 32);
+        inst->setTempo (130.0);
+        auto p = defaults (d);
+        for (const auto& [id, v] : set) { const auto i = d.indexOf (id); CHECK (i >= 0, "myc : réglage connu"); if (i >= 0) p[(size_t) i] = v; }
+        if (smp != nullptr) inst->setSample (0, smp);
+        std::vector<float> L (32), R (32), out;
+        for (int n : notes) inst->noteOn (n, 1.0f);
+        for (int k = 0; k < blocks; ++k)
+        {
+            if (nb != nullptr) inst->setNeighbor (nb + (size_t) (k % 64) * 32, nb + (size_t) (k % 64) * 32);
+            std::fill (L.begin(), L.end(), 0.0f); std::fill (R.begin(), R.end(), 0.0f);
+            inst->setPosition (k * 32 / 48000.0 * 130.0 / 60.0, true);
+            inst->render (L.data(), R.data(), 32, p.data());
+            for (int i = 0; i < 32; ++i) out.push_back (L[(size_t) i]);
+        }
+        return out;
+    };
+    auto ok = [] (const std::vector<float>& x) { float pk = 0.0f; for (float v : x) { if (! std::isfinite (v)) return false; pk = std::max (pk, std::abs (v)); } return pk > 0.0005f && pk < 1.0f; };
+    auto gap = [] (const std::vector<float>& a, const std::vector<float>& b) { double e = 0.0, s = 0.0; for (size_t i = 0; i < a.size(); ++i) { e += (a[i] - b[i]) * (a[i] - b[i]); s += a[i] * a[i]; } return std::sqrt (e / std::max (1.0e-12, s)); };
+    // FM accordée : rapports entiers → spectre harmonique ; √2 → métal (inharmonique) ; sauvage toujours possible
+    {
+        auto harm = [] (const std::vector<float>& x, double f0) {
+            double tot = 0.0, hm = 0.0;
+            for (double f = 40.0; f < 6000.0; f += 8.0)
+            {
+                double re = 0.0, im = 0.0;
+                for (size_t n = 9600; n < 9600 + 4096; n += 2)
+                {
+                    const auto w = 0.5 - 0.5 * std::cos (6.283185307 * (double) (n - 9600) / 4096.0);
+                    re += x[n] * w * std::cos (6.283185307 * f * (double) n / 48000.0); im -= x[n] * w * std::sin (6.283185307 * f * (double) n / 48000.0);
+                }
+                const auto e = re * re + im * im;
+                tot += e;
+                const auto h = f / f0;
+                if (std::abs (h - std::round (h)) * f0 < std::max (8.0, 0.015 * f)) hm += e;
+            }
+            return hm / std::max (1.0e-30, tot);
+        };
+        const auto f0 = 440.0 * std::pow (2.0, (48 - 69) / 12.0);
+        const auto plain = render ({}, { 48 }, 500);
+        const auto tuned = render ({ { "fm31", 80.0f }, { "fmr31", 1.0f } }, { 48 }, 500);
+        const auto metal = render ({ { "fm31", 80.0f }, { "fmr31", 11.0f } }, { 48 }, 500);
+        CHECK (ok (tuned) && ok (metal) && gap (tuned, plain) > 0.1, "myc : FM accordée (elle change le son)");
+        CHECK (harm (tuned, f0) > 0.8 && harm (metal, f0) < 0.7, "myc : FM accordée harmonique (1:1), métal (\xE2\x88\x9A" "2)");
+        for (int r = 0; r < my::numFmRatios; ++r)
+            for (float fmm : { 0.0f, 1.0f })
+                CHECK (ok (render ({ { "fmmode", fmm }, { "fm12", 100.0f }, { "fm23", 100.0f }, { "fm31", 100.0f }, { "fmr12", (float) r }, { "fmr23", (float) r }, { "fmr31", (float) r },
+                                     { "c2mode", 1.0f }, { "c3mode", 1.0f }, { "c2level", 60.0f }, { "c3level", 60.0f }, { "c2fb", 90.0f } }, { 36, 60 }, 400)), "myc : FM, tous les rapports");
+        // accordée sur une chambre en écho : sans effet (le réglage est grisé)
+        CHECK (gap (render ({ { "fm12", 80.0f } }, { 48 }, 300), render ({}, { 48 }, 300)) < 1.0e-6, "myc : FM accordée sans effet sur un écho");
+    }
+    // mémoire : la piste précédente laisse sa trace, les spores la font entendre
+    {
+        std::vector<float> nb (64 * 32);
+        for (size_t i = 0; i < nb.size(); ++i) nb[i] = 0.4f * (float) std::sin (6.283185 * 330.0 * (double) i / 48000.0);
+        const auto withNb = render ({ { "memtrace", 2.0f }, { "memamt", 100.0f }, { "spa", (float) my::skSpores }, { "spdensity", 200.0f } }, { 48 }, 800, nb.data());
+        const auto noNb = render ({ { "memtrace", 2.0f }, { "memamt", 100.0f }, { "spa", (float) my::skSpores }, { "spdensity", 200.0f } }, { 48 }, 800);
+        CHECK (ok (withNb) && gap (withNb, noNb) > 0.2, "myc : mémoire de la piste précédente");
+    }
+    // vie, enveloppes, couloirs (toutes les cibles, gestes compris), gain de l'échantillon
+    {
+        const auto base = render ({}, { 48 }, 500);
+        CHECK (gap (render ({ { "vie", 100.0f } }, { 48 }, 500), base) > 0.05, "myc : vie (défauts de la note)");
+        CHECK (gap (render ({ { "peamt", 24.0f }, { "ped", 100.0f } }, { 48 }, 500), base) > 0.05, "myc : enveloppe Hauteur");
+        CHECK (gap (render ({ { "feamt", -100.0f } }, { 48 }, 500), base) > 0.05, "myc : enveloppe Filtre (chambre 1)");
+        CHECK (ok (render ({ { "ofroute", 1.0f }, { "faenv", 100.0f }, { "fes", 50.0f }, { "fer", 2000.0f } }, { 48 }, 500)), "myc : enveloppe Filtre (sortie)");
+        for (int dst = 1; dst < my::numDests + my::numGestes; dst += 3)
+            CHECK (ok (render ({ { "co1on", 1.0f }, { "co1dst", (float) dst }, { "co1amt", 100.0f }, { "co1motif", (float) (dst % 20) }, { "co2on", 1.0f }, { "co2dst", (float) ((dst * 7) % (my::numDests + my::numGestes)) },
+                                 { "co2amt", -100.0f }, { "co2src", (float) (1 + dst % 8) }, { "lf1shape", (float) (dst % 11) }, { "co2jit", 50.0f }, { "c2level", 40.0f } }, { 48 }, 300))
+                   || dst == my::dch (0, my::xFreeze), (std::string ("myc : couloir vers ") + std::to_string (dst)).c_str());
+        for (int sh = 0; sh < 11; ++sh)
+            CHECK (ok (render ({ { "co1on", 1.0f }, { "co1src", 1.0f }, { "co1dst", (float) my::dch (0, my::xCut) }, { "co1amt", 100.0f }, { "lf1shape", (float) sh }, { "lf1sync", 0.0f },
+                                 { "lf1rate", 30.0f }, { "lf1steps", (float) (sh % 3 * 4) } }, { 48 }, 300)), "myc : formes des LFO du mouvement");
+        grv::engine::SampleBuffer wav;
+        wav.data.resize (24000);
+        for (size_t i = 0; i < wav.data.size(); ++i) wav.data[i] = 0.05f * (float) std::sin (6.283185 * (double) i * 220.0 / 48000.0);
+        wav.sampleRate = 48000.0;
+        auto rms = [] (const std::vector<float>& x) { double e = 0.0; for (float v : x) e += v * v; return std::sqrt (e / (double) x.size()); };
+        const auto lo = render ({ { "spa", (float) my::skSample }, { "smpgain", -24.0f }, { "smpauto", 0.0f }, { "c1fb", 0.0f } }, { 60 }, 300, nullptr, &wav);
+        const auto hi = render ({ { "spa", (float) my::skSample }, { "smpgain", 12.0f }, { "smpauto", 0.0f }, { "c1fb", 0.0f } }, { 60 }, 300, nullptr, &wav);
+        const auto au = render ({ { "spa", (float) my::skSample }, { "smpgain", 0.0f }, { "smpauto", 1.0f }, { "c1fb", 0.0f } }, { 60 }, 300, nullptr, &wav);
+        const auto no = render ({ { "spa", (float) my::skSample }, { "smpgain", 0.0f }, { "smpauto", 0.0f }, { "c1fb", 0.0f } }, { 60 }, 300, nullptr, &wav);
+        CHECK (rms (hi) > rms (lo) * 10.0 && rms (au) > rms (no) * 2.0, "myc : gain et niveau auto de l'échantillon");
+    }
+    // intrication : un accord n'est plus le même
+    CHECK (gap (render ({ { "intric", 100.0f }, { "c1fb", 99.0f } }, { 48, 55, 60 }, 600), render ({ { "c1fb", 99.0f } }, { 48, 55, 60 }, 600)) > 0.05, "myc : intrication audible");
+    // sons d'usine bien distincts : énergie par bandes et par moments d'une même phrase, à niveau égal ;
+    // l'ancienne paire « Archet vivant » / « Lead électrique », jugée trop proche à l'écoute, mesurait 1,3 dB
+    {
+        struct Bq { double b0, b2, a1, a2, z1 = 0.0, z2 = 0.0; double run (double x) { const auto y = b0 * x + z1; z1 = -a1 * y + z2; z2 = b2 * x - a2 * y; return y; } };
+        auto feat = [&] (const std::vector<std::pair<std::string, float>>& vals) {
+            auto inst = createInstrument ("myc");
+            inst->prepare (48000.0, 32);
+            inst->setTempo (130.0);
+            auto p = defaults (d);
+            for (const auto& [id, v] : vals) { const auto i = d.indexOf (id); if (i >= 0) p[(size_t) i] = v; }
+            p[(size_t) d.indexOf ("level")] = -20.0f;
+            static const double fc[6] { 120, 350, 900, 2200, 5000, 10000 };
+            std::vector<Bq> bq;
+            for (double f : fc) { const auto w = 6.283185307 * f / 48000.0, al = std::sin (w) / 2.4, a0 = 1.0 + al; bq.push_back ({ al / a0, -al / a0, -2.0 * std::cos (w) / a0, (1.0 - al) / a0 }); }
+            constexpr int segs = 6, blocks = 3600;
+            std::vector<double> e (segs * 6, 1.0e-12);
+            std::vector<float> L (32), R (32);
+            for (int k = 0; k < blocks; ++k)
+            {
+                if (k == 0) inst->noteOn (48, 1.0f);
+                if (k == 700) inst->noteOff (48);
+                if (k == 900) { inst->noteOn (60, 0.9f); inst->noteOn (64, 0.9f); inst->noteOn (67, 0.9f); }
+                if (k == 2200) { inst->noteOff (60); inst->noteOff (64); inst->noteOff (67); }
+                if (k == 2500) inst->noteOn (36, 1.0f);
+                if (k == 3000) inst->noteOff (36);
+                std::fill (L.begin(), L.end(), 0.0f); std::fill (R.begin(), R.end(), 0.0f);
+                inst->setPosition (k * 32 / 48000.0 * 130.0 / 60.0, true);
+                inst->render (L.data(), R.data(), 32, p.data());
+                const int sg = k * segs / blocks;
+                for (int i = 0; i < 32; ++i) { const double x = 0.5 * (L[(size_t) i] + R[(size_t) i]); for (int b = 0; b < 6; ++b) { const auto y = bq[(size_t) b].run (x); e[(size_t) (sg * 6 + b)] += y * y; } }
+            }
+            double mean = 0.0;
+            for (auto v : e) mean += 10.0 * std::log10 (v);
+            mean /= (double) e.size();
+            std::vector<double> out;
+            for (auto v : e) out.push_back (std::max (-60.0, 10.0 * std::log10 (v) - mean));
+            return out;
+        };
+        std::vector<std::vector<double>> F;
+        for (const auto& pr : d.presets) F.push_back (feat (pr.values));
+        for (size_t a = 0; a < F.size(); ++a)
+            for (size_t b = a + 1; b < F.size(); ++b)
+            {
+                double s2 = 0.0;
+                for (size_t k = 0; k < F[a].size(); ++k) s2 += (F[a][k] - F[b][k]) * (F[a][k] - F[b][k]);
+                const auto dist = std::sqrt (s2 / (double) F[a].size());
+                if (dist < 1.5) std::printf ("  sons trop proches : %s ~ %s (%.2f dB)\n", d.presets[a].name.c_str(), d.presets[b].name.c_str(), dist);
+                CHECK (dist >= 1.5, "myc : sons d'usine distincts");
+            }
+    }
+    // 29 nov. 2026 (retour d'Henrico) : l'enveloppe de l'étincelle agit aussi sur les frappes (pincé, zap…) — attaque,
+    // déclin / maintien et relâchement s'entendent ; une étincelle tenue garde son enveloppe comme avant
+    {
+        auto run = [&] (std::vector<std::pair<const char*, float>> set, int offBlock, int blocks)
+        {
+            auto inst = createInstrument ("myc");
+            inst->prepare (48000.0, 32);
+            auto p = defaults (d);
+            for (const auto& [id, v] : set) { const auto i = d.indexOf (id); CHECK (i >= 0, "myc : réglage connu (enveloppe)"); if (i >= 0) p[(size_t) i] = v; }
+            std::vector<float> L (32), R (32);
+            std::vector<double> e;
+            inst->noteOn (57, 1.0f);
+            for (int k = 0; k < blocks; ++k)
+            {
+                if (k == offBlock) inst->noteOff (57);
+                std::fill (L.begin(), L.end(), 0.0f); std::fill (R.begin(), R.end(), 0.0f);
+                inst->render (L.data(), R.data(), 32, p.data());
+                double a = 0.0; for (int i = 0; i < 32; ++i) a += L[(size_t) i] * L[(size_t) i];
+                e.push_back (a);
+            }
+            return e;
+        };
+        auto db = [] (const std::vector<double>& e, int a, int b) { double s = 0.0; for (int k = a; k < b; ++k) s += e[(size_t) k]; return 10.0 * std::log10 (s + 1.0e-30); };
+        // (blocs de 32 échantillons à 48 kHz : 1 500 blocs = 1 s)
+        for (float spark : { (float) my::skPince, (float) my::skZap })
+        {
+            const auto base = run ({ { "spa", spark } }, 1500, 2400);              // tenu 1 s, relâché
+            const auto slow = run ({ { "spa", spark }, { "sa", 300 } }, 1500, 2400);
+            const auto choke = run ({ { "spa", spark }, { "sd", 120 }, { "ss", 0 } }, 1500, 2400);
+            const auto quick = run ({ { "spa", spark }, { "sr", 40 } }, 300, 900);  // relâché à 0,2 s
+            const auto ring = run ({ { "spa", spark } }, 300, 900);
+            CHECK (db (base, 0, 45) - db (slow, 0, 45) > 10.0, "myc : l'attaque agit sur une frappe");
+            CHECK (db (base, 300, 900) - db (choke, 300, 900) > 15.0, "myc : déclin et maintien agissent sur une frappe");
+            CHECK (db (ring, 330, 600) - db (quick, 330, 600) > 15.0, "myc : le relâchement agit sur une frappe");
+        }
+        // étincelle tenue : l'enveloppe façonne l'étincelle (comme avant) — attaque lente = son qui monte
+        const auto sBase = run ({ { "spa", (float) my::skSouffle } }, 1500, 1600);
+        const auto sSlow = run ({ { "spa", (float) my::skSouffle }, { "sa", 600 } }, 1500, 1600);
+        CHECK (db (sBase, 0, 150) - db (sSlow, 0, 150) > 6.0, "myc : l'attaque agit toujours sur une étincelle tenue");
+    }
+}
+
+static void testMycelium()
+{
+    const std::string name = "myc\xC3\xA9lium : \xC3\xA9tincelles, chambres, FM, g\xC3\xA9n\xC3\xA9rations, gestes, ORB, sortie";
+    namespace my = grv::instruments::myc;
+    const auto& d = my::desc();
+    CHECK (d.indexOf ("vmode") == 0 && d.indexOf ("c1mode") == my::chBase && d.indexOf ("c3level") == my::fm12 - 1 && d.indexOf ("g1") == my::gBase
+           && d.indexOf ("orbon") == my::orbOn && d.indexOf ("r1src") == my::routeBase && d.indexOf ("g1l1dst") == my::linkBase
+           && d.indexOf ("g16l4th") == my::smpGain - 1 && d.indexOf ("co4v32") == my::numSlots - 1 && d.indexOf ("memclear") == my::memClear && d.indexOf ("fatype") == my::faBase
+           && d.indexOf ("fbtype") == my::fbBase && d.indexOf ("stwidth") == my::orbOn - 1 && d.indexOf ("kd") == my::routeBase - 1, "myc : positions des r\xC3\xA9glages");
+    CHECK (d.indexOf ("mx1_src") > d.indexOf ("g16l4th"), "myc : matrice apr\xC3\xA8s les liens");
+    CHECK (d.indexOf ("spr1") == my::spRafBase && d.indexOf ("spr16") == my::spRafBase + 15 && d.indexOf ("sa") == my::sA && d.indexOf ("spbow") == my::spBow
+           && d.indexOf ("tunsys") == my::tunSys, "myc : positions (rafale dessin\xC3\xA9" "e, archet, accordage)");
+    CHECK (d.params[(size_t) d.indexOf ("g1l1dst")].choices.size() == (size_t) my::numDests && d.params[(size_t) d.indexOf ("r1dst")].choices.size() == (size_t) my::numDests, "myc : cibles");
+    CHECK (d.params[(size_t) d.indexOf ("mx1_src")].choices.size() == 26 + 12, "myc : 12 sources propres (dont les 4 couloirs)");
+    CHECK (d.indexOf ("smpgain") == my::smpGain && d.indexOf ("fes") == my::feS && d.indexOf ("pea") == my::peA && d.indexOf ("fmmode") == my::fmMode
+           && d.indexOf ("vie") == my::vie && d.indexOf ("lf1shape") == my::lfoBase && d.indexOf ("co1on") == my::laneBase && d.indexOf ("co1l1") == my::laneBase + my::laneHead,
+           "myc : positions (retours d'essais : échantillon, enveloppes, FM, vie, mouvement)");
+    CHECK (d.params[(size_t) d.indexOf ("co1dst")].choices.size() == (size_t) (my::numDests + my::numGestes), "myc : cibles des couloirs (et les gestes)");
+    CHECK (d.params[(size_t) d.indexOf ("memtrace")].choices.size() == 3, "myc : trace (arrêt, Mycélium, piste précédente)");
+    CHECK (d.params[(size_t) my::memClear].momentary, "myc : Vider est un bouton");
+    auto run = [&] (std::initializer_list<std::pair<const char*, float>> set, std::initializer_list<int> notes = { 36, 48 }, int blocks = 1500, bool withSample = false, bool needSound = true) {
+        auto inst = createInstrument ("myc");
+        inst->prepare (48000.0, 32);
+        inst->setTempo (145.0);
+        auto p = defaults (d);
+        for (const auto& [id, v] : set) { const auto i = d.indexOf (id); if (i < 0) return false; p[(size_t) i] = v; }
+        grv::engine::SampleBuffer wav;
+        if (withSample)
+        {
+            wav.data.resize (24000);
+            for (size_t i = 0; i < wav.data.size(); ++i) wav.data[i] = (float) (std::sin (6.283185 * (double) i * 220.0 / 48000.0) * std::exp (-(double) i / 8000.0));
+            wav.sampleRate = 48000.0;
+            inst->setSample (0, &wav);
+        }
+        std::vector<float> L (32), R (32);
+        for (int n : notes) inst->noteOn (n, 1.0f);
+        float peak = 0.0f; bool finite = true;
+        for (int k = 0; k < blocks; ++k)
+        {
+            if (k == blocks / 2) for (int n : notes) inst->noteOff (n);
+            if (k == blocks * 3 / 4) for (int n : notes) inst->noteOn (n + 7, 0.7f);
+            std::fill (L.begin(), L.end(), 0.0f); std::fill (R.begin(), R.end(), 0.0f);
+            inst->setPosition (k * 32 / 48000.0 * 145.0 / 60.0, true);
+            inst->render (L.data(), R.data(), 32, p.data());
+            for (int i = 0; i < 32; ++i) { finite = finite && std::isfinite (L[(size_t) i]) && std::isfinite (R[(size_t) i]); peak = std::max (peak, std::max (std::abs (L[(size_t) i]), std::abs (R[(size_t) i]))); }
+        }
+        return finite && (peak > 0.0005f || ! needSound) && peak < 1.0f;
+    };
+    CHECK (run ({}), "myc : Init");
+    for (int s = 0; s < my::numSparks; ++s)
+    {
+        if (s == my::skSpores) continue; // plus bas, avec la mémoire
+        CHECK (run ({ { "spa", (float) s }, { "spforce", 100.0f } }, { 36, 48 }, 1500, s == my::skSample), (std::string ("myc : \xC3\xA9tincelle ") + std::to_string (s)).c_str());
+        CHECK (run ({ { "spa", (float) s }, { "spb", (float) ((s + 5) % my::numSparks + 1) }, { "spmix", 50.0f }, { "spnoise", (float) (s % 4) }, { "sphard", 100.0f }, { "spcolor", 0.0f },
+                     { "spdensity", 2000.0f }, { "sppulses", 16.0f }, { "splen", 2000.0f } }, { 36, 48 }, 1500, s == my::skSample), "myc : deux \xC3\xA9tincelles");
+    }
+    CHECK (run ({ { "spa", (float) my::skSpores }, { "memamt", 100.0f }, { "memlen", 50.0f }, { "spdensity", 500.0f } }), "myc : spores et m\xC3\xA9moire");
+    CHECK (run ({ { "spa", (float) my::skRafale }, { "sprafmode", 1.0f }, { "spr2", 1.0f }, { "spr1", 0.0f } }), "myc : rafale dessin\xC3\xA9" "e");
+    CHECK (run ({ { "spa", (float) my::skRafale }, { "sprafmode", 1.0f }, { "spr1", 0.0f }, { "spr4", 0.0f }, { "spr7", 0.0f }, { "spr9", 0.0f }, { "spr12", 0.0f }, { "spr15", 0.0f } }, { 36 }, 600, false, false),
+           "myc : rafale dessin\xC3\xA9" "e vide");
+    for (float bow : { 0.0f, 100.0f }) CHECK (run ({ { "spa", (float) my::skArchet }, { "spbow", bow }, { "sphard", 100.0f - bow } }), "myc : archet (vitesse, pression)");
+    CHECK (run ({ { "spa", (float) my::skSpores }, { "memhold", 1.0f }, { "memclear", 1.0f } }, { 36 }), "myc : spores sans m\xC3\xA9moire");
+    for (int c = 1; c <= 3; ++c)
+        for (int mode = 0; mode < 3; ++mode)
+            for (int ft = 0; ft < 3; ++ft)
+            {
+                const auto id = [c] (const char* f) { static std::string b[16]; static int k = 0; auto& x = b[k++ & 15]; x = "c" + std::to_string (c) + f; return x.c_str(); };
+                CHECK (run ({ { id ("mode"), (float) mode }, { id ("time"), 0.05f }, { id ("fb"), 120.0f }, { id ("verb"), 100.0f }, { id ("offset"), -100.0f }, { id ("shift"), 24.0f },
+                             { id ("sat"), 100.0f }, { id ("phaser"), 100.0f }, { id ("phrate"), 10.0f }, { id ("ftype"), (float) ft }, { id ("res"), 100.0f }, { id ("stretch"), 100.0f },
+                             { id ("level"), 100.0f }, { id ("pitch"), 36.0f } }), "myc : chambre \xC3\xA0 l'exc\xC3\xA8s");
+                CHECK (run ({ { id ("mode"), (float) mode }, { id ("freeze"), 1.0f }, { id ("level"), 100.0f }, { id ("fb"), 100.0f }, { id ("div"), 0.0f }, { id ("time"), 4000.0f } }, { 36, 48 }, 1500, false, c > 1), "myc : geler"); // chambre 1 gelée avant la note : silence
+            }
+    CHECK (run ({ { "fm12", 100.0f }, { "fm23", 100.0f }, { "fm31", 100.0f }, { "fmsoft", 0.0f }, { "fmbreath", 0.0f }, { "fmgen", 100.0f }, { "c2mode", 1.0f }, { "c3mode", 1.0f },
+                 { "c2level", 100.0f }, { "c3level", 100.0f }, { "c2fb", 100.0f }, { "c3fb", 100.0f } }), "myc : FM \xC3\xA0 fond");
+    for (int law = 0; law < my::laws; ++law)
+        for (int mut = 0; mut < 6; ++mut)
+            CHECK (run ({ { "genon", 1.0f }, { "genlaw", (float) law }, { "genmut", (float) mut }, { "genamt", 100.0f }, { "gench", (float) (mut % 3) }, { "genlen", (float) (2 + mut * 10) },
+                         { "genchaos", 100.0f }, { "c2mode", 2.0f }, { "c2div", 5.0f }, { "c2fb", 80.0f }, { "c2level", 80.0f }, { "fmgen", 50.0f }, { "fm12", 50.0f } }),
+                   (std::string ("myc : loi ") + std::to_string (law) + " mutation " + std::to_string (mut)).c_str());
+    for (int g = 1; g <= my::numGestes; ++g)
+    {
+        const auto gid = "g" + std::to_string (g);
+        CHECK (run ({ { gid.c_str(), 100.0f }, { "c2level", 60.0f }, { "c2fb", 50.0f }, { "c3level", 50.0f }, { "c3fb", 40.0f } }), (std::string ("myc : geste ") + gid).c_str());
+    }
+    for (int k = 0; k < 4; ++k)
+    {
+        const auto kind = "g1l1kind", dst = "g1l1dst";
+        CHECK (run ({ { "g1", 70.0f }, { kind, (float) k }, { dst, (float) (5 + k * 11) }, { "g1l1th", 40.0f }, { "g1l1amt", -100.0f } }), "myc : sortes de liens");
+    }
+    for (int dst = 0; dst < my::numDests; ++dst)
+        CHECK (run ({ { "g2", 100.0f }, { "g2l1dst", (float) dst }, { "g2l1amt", 100.0f }, { "g2l2dst", (float) dst }, { "g2l2amt", -100.0f }, { "g2l2kind", 1.0f },
+                     { "c2level", 50.0f }, { "ofroute", 2.0f } }, { 48 }, 600, false, dst != my::dch (0, my::xFreeze)), (std::string ("myc : cible ") + std::to_string (dst)).c_str());
+    for (int t = 0; t < 6; ++t)
+        for (int pl = 0; pl < 3; ++pl)
+            for (int route = 0; route < 5; ++route)
+                CHECK (run ({ { "odtype", (float) t }, { "odplace", (float) pl }, { "oddrive", 100.0f }, { "odmix", 100.0f }, { "ofroute", (float) route }, { "fatype", (float) ((t + route) % 8) },
+                             { "fbtype", (float) ((t + pl + 3) % 8) }, { "fares", 100.0f }, { "fbres", 100.0f }, { "fadrive", 100.0f }, { "fbdrive", 100.0f }, { "faenv", 100.0f },
+                             { "fbfollow", -100.0f }, { "fakey", 100.0f }, { "phmix", 100.0f }, { "phfb", 95.0f }, { "stwidth", 200.0f } }, { 36, 48 }, 500, false, false), "myc : sortie"); // coupures aux extrêmes : le silence est permis
+    for (int ft = 0; ft < 8; ++ft)
+        CHECK (run ({ { "ofroute", 1.0f }, { "fatype", (float) ft }, { "fbtype", (float) ft }, { "facut", 20.0f }, { "fbcut", 20000.0f }, { "fares", 100.0f } }, { 36 }, 500, false, false), "myc : types de filtre");
+    for (int s = 0; s < grv::instruments::croc::numOrbShapes; ++s)
+        for (int ph = 0; ph < 3; ++ph)
+            CHECK (run ({ { "orbon", 1.0f }, { "morphon", 1.0f }, { "o1shape", (float) s }, { "orbphys", (float) ph }, { "o1sync", 0.0f }, { "o1rate", 80.0f }, { "o2size", 40.0f },
+                         { "o1chaos", 100.0f }, { "r1amt", 100.0f }, { "r2amt", 100.0f }, { "r3amt", 100.0f }, { "r4amt", 100.0f }, { "r5amt", 100.0f }, { "r6amt", -100.0f },
+                         { "orbretrig", (float) (ph == 1) } }, { 36, 48 }, 500), "myc : ORB");
+    for (int v = 0; v < 4; ++v) CHECK (run ({ { "vmode", (float) v }, { "glide", 80.0f }, { "intric", 100.0f } }, { 36, 40, 43, 48 }), "myc : mode de jeu et intrication");
+    // accordages : la tonique garde sa hauteur, une touche = un degré, la période se répète
+    {
+        namespace tu = grv::synth::tuning;
+        CHECK (std::abs (tu::map (0, 0, 61.3) - 61.3) < 1.0e-9 && std::abs (tu::map (5, 0, 61.0) - 60.5) < 1.0e-9 && std::abs (tu::map (5, 0, 84.0) - 72.0) < 1.0e-9
+               && std::abs (tu::map (1, 9, 69.0) - 69.0) < 1.0e-9 && std::abs (tu::map (15, 0, 73.0) - (60.0 + 19.01955)) < 1.0e-6 && std::abs (tu::map (11, 0, 59.0) - (60.0 - 2.45)) < 1.0e-9 && std::abs (tu::map (11, 0, 55.0) - 48.0) < 1.0e-9,
+               "myc : calcul des accordages");
+        for (int k = 0; k < tu::count; ++k) CHECK (run ({ { "tunsys", (float) k }, { "tunroot", (float) (k % 12) }, { "tunref", 432.0f }, { "c2mode", 1.0f }, { "c2level", 50.0f } }, { 30, 61, 95 }),
+                                                  (std::string ("myc : accordage ") + std::to_string (k)).c_str());
+    }
+    // la voix se tait après sa queue (effets de sortie coupés)
+    {
+        auto inst = createInstrument ("myc");
+        inst->prepare (48000.0, 32);
+        auto p = defaults (d);
+        p[(size_t) d.indexOf ("tail")] = 300.0f;
+        p[(size_t) d.indexOf ("c1fb")] = 120.0f;
+        std::vector<float> L (32), R (32);
+        inst->noteOn (48, 1.0f);
+        for (int k = 0; k < 1200; ++k)
+        {
+            if (k == 100) p[(size_t) d.indexOf ("c1freeze")] = 1.0f; // gelée pendant la note : la boucle tourne seule
+            inst->render (L.data(), R.data(), 32, p.data());
+            if (k == 300) inst->noteOff (48);
+        }
+        CHECK (! inst->isActive(), "myc : fin apr\xC3\xA8s la queue, m\xC3\xAAme gel\xC3\xA9");
+        std::vector<float> st (48);
+        CHECK (inst->status (st.data(), 48) == 48, "myc : \xC3\xA9tat de l'\xC3\xA9" "cran");
+    }
+    // 29 nov. 2026 (soir) : Orbitorium sur Mycélium accordé en Slendro : le centre joue le degré 0 de l'accordage
+    // (touche 59 : tonique la ramenée en degrés), en 12 tons égaux la touche du la (57)
+    for (int ts : { 0, 11 })
+    {
+        auto inst = createInstrument ("myc");
+        inst->prepare (48000.0, 32);
+        inst->setTempo (120.0);
+        auto p = defaults (d);
+        p[(size_t) d.indexOf ("omon")] = 1.0f;
+        p[(size_t) d.indexOf ("tunsys")] = (float) ts;
+        std::vector<float> L (32), R (32), st (128);
+        for (int k = 0; k < 4000; ++k) { inst->setPosition (k * 32 / 48000.0 * 2.0, true); inst->render (L.data(), R.data(), 32, p.data()); }
+        inst->status (st.data(), 128);
+        CHECK (std::lround (st[64 + 33]) == (ts == 0 ? 57 : 59), ts == 0 ? "myc : orbitorium en 12 tons \xC3\xA9gaux (centre = la)"
+                                                                         : "myc : orbitorium en Slendro (une orbite = un degr\xC3\xA9 de l'accordage)");
+    }
+    // 29 nov. 2026 (retour d'Henrico) : ORB au tempo, en lecture, en Élastique et en Gravité : le point et l'orbe 3 bougent
+    for (int ph = 1; ph <= 2; ++ph)
+    {
+        auto inst = createInstrument ("myc");
+        inst->prepare (48000.0, 32);
+        inst->setTempo (120.0);
+        auto p = defaults (d);
+        for (const auto& [id, v] : std::vector<std::pair<const char*, float>> { { "orbon", 1 }, { "morphon", 1 }, { "o1sync", 1 }, { "orbphys", (float) ph }, { "o1size", 80 }, { "o3size", 60 } })
+            p[(size_t) d.indexOf (id)] = v;
+        std::vector<float> L (32), R (32), st (128);
+        float mnX = 9, mxX = -9, mnQ = 9, mxQ = -9;
+        for (int k = 0; k < 6000; ++k)
+        {
+            inst->setPosition (k * 32 / 48000.0 * 2.0, true);
+            inst->render (L.data(), R.data(), 32, p.data());
+            if (k > 1000 && (k % 50) == 0)
+            {
+                inst->status (st.data(), 128);
+                mnX = std::min (mnX, st[0]); mxX = std::max (mxX, st[0]); mnQ = std::min (mnQ, st[4]); mxQ = std::max (mxQ, st[4]);
+            }
+        }
+        CHECK (mxX - mnX > 0.2f && (ph == 1 || mxQ - mnQ > 0.05f), ph == 1 ? "myc : ORB au tempo en lecture, \xC3\xA9lastique : le point bouge"
+                                                                          : "myc : ORB au tempo en lecture, gravit\xC3\xA9 : le point et l'orbe 3 bougent");
+    }
+    // 29 nov. 2026 — Mycélium 2 : réseau (réinjection jusqu'à 130 %), autorythmes, gel, bégaiement, glitch, réverbération,
+    // mordant, densité, vie des boucles : rien ne casse, rien ne s'emballe, tout s'éteint après la Queue
+    {
+        auto net = [&] (std::vector<std::pair<const char*, float>> set, const char* what, bool mustSound = true) {
+            auto inst = createInstrument ("myc");
+            inst->prepare (48000.0, 32);
+            inst->setTempo (140.0);
+            auto p = defaults (d);
+            for (const auto& [id, v] : set) { const auto i = d.indexOf (id); CHECK (i >= 0, "myc 2 : r\xC3\xA9glage"); if (i >= 0) p[(size_t) i] = v; }
+            p[(size_t) d.indexOf ("tail")] = 1500.0f;
+            std::vector<float> L (32), R (32);
+            float peak = 0.0f, late = 0.0f; bool finite = true;
+            inst->noteOn (48, 1.0f); inst->noteOn (55, 0.9f);
+            const int total = (int) (16.0 * 48000.0 / 32.0);
+            for (int k = 0; k < total; ++k)
+            {
+                if (k == 3000) { inst->noteOff (48); inst->noteOff (55); }
+                std::fill (L.begin(), L.end(), 0.0f); std::fill (R.begin(), R.end(), 0.0f);
+                inst->setPosition (k * 32 / 48000.0 * 140.0 / 60.0, true);
+                inst->render (L.data(), R.data(), 32, p.data());
+                for (int i = 0; i < 32; ++i)
+                {
+                    finite = finite && std::isfinite (L[(size_t) i]) && std::isfinite (R[(size_t) i]);
+                    const auto a = std::max (std::abs (L[(size_t) i]), std::abs (R[(size_t) i]));
+                    peak = std::max (peak, a);
+                    if (k > total - 1500) late = std::max (late, a);
+                }
+            }
+            CHECK (finite && peak < 1.2f && (! mustSound || peak > 0.0005f) && late < 3.2e-4f, (std::string ("myc 2 : ") + what).c_str());
+        };
+        net ({ { "neton", 1 } }, "r\xC3\xA9seau");
+        net ({ { "neton", 1 }, { "netfb", 130 }, { "netdrive", 100 }, { "netbreath", 100 }, { "netsend", 100 }, { "netlevel", 150 } }, "r\xC3\xA9seau \xC3\xA0 130 % (s'entretient, puis s'\xC3\xA9teint)");
+        net ({ { "neton", 1 }, { "netfb", 120 }, { "netshift", 12 }, { "netwob", 100 }, { "netcolor", -100 }, { "netback", 100 }, { "netsync", 0 }, { "nettime", 4000 } }, "r\xC3\xA9seau : transpo, flottement, retour aux cordes");
+        net ({ { "neton", 1 }, { "netfb", 110 }, { "netcolor", 100 }, { "netratio", 6 }, { "netdiv", 0 }, { "netglitch", 100 }, { "ngdiv", 0 } }, "r\xC3\xA9seau : glitch (pas d'une mesure)");
+        for (int gm = 0; gm < 4; ++gm)
+            for (int tg = 0; tg < 4; ++tg)
+                net ({ { "neton", (float) (tg < 3 || gm == 2) }, { "netfb", 105 }, { "ngmode", (float) gm }, { "ngtarget", (float) tg }, { "ngprob", 60 }, { "ngdiv", (float) ((gm + tg) % 11) },
+                       { "ngfreeze", 40 }, { "ngstut", 40 }, { "ngstdiv", (float) ((gm + tg) % 5) }, { "netglitch", 50 }, { "ngcycle", (float) ((gm * 4 + tg) % 5) } },
+                     (std::string ("autorythme ") + std::to_string (gm) + " / " + std::to_string (tg)).c_str(), false);
+        net ({ { "rvmix", 100 }, { "rvsize", 100 }, { "rvdecay", 6 }, { "rvpre", 7 }, { "rvduck", 100 } }, "r\xC3\xA9verb\xC3\xA9ration de sortie");
+        net ({ { "punch", 100 }, { "dense", 100 }, { "level", 12 } }, "mordant et densit\xC3\xA9");
+        net ({ { "c1fb", 120 }, { "c2fb", 120 }, { "selfosc", 100 } }, "vie des boucles");
+        // le réseau revient bien dans les cordes, et l'écran a son état
+        auto inst = createInstrument ("myc");
+        inst->prepare (48000.0, 32);
+        auto p = defaults (d);
+        p[(size_t) d.indexOf ("neton")] = 1.0f; p[(size_t) d.indexOf ("ngmode")] = 1.0f;
+        std::vector<float> L (32), R (32), st (128);
+        inst->noteOn (48, 1.0f);
+        for (int k = 0; k < 400; ++k) { inst->setPosition (k * 32 / 48000.0 * 2.0, true); inst->render (L.data(), R.data(), 32, p.data()); }
+        const auto ns = inst->status (st.data(), 128);
+        CHECK (ns >= 56 && st[49] >= 0.0f && st[49] < 16.0f && st[55] > 1.0f, "myc 2 : \xC3\xA9tat du r\xC3\xA9seau (pas en cours, temps)");
+    }
+    // sons d'usine : rien ne casse, tout sonne
+    for (const auto& pr : d.presets)
+    {
+        auto inst = createInstrument ("myc");
+        inst->prepare (48000.0, 32);
+        inst->setTempo (140.0);
+        auto p = defaults (d);
+        for (const auto& [id, v] : pr.values) { const auto i = d.indexOf (id); CHECK (i >= 0, "myc : r\xC3\xA9glage du son d'usine"); if (i >= 0) p[(size_t) i] = v; }
+        std::vector<float> L (32), R (32);
+        inst->noteOn (48, 0.9f); inst->noteOn (55, 0.9f);
+        float peak = 0.0f; bool finite = true;
+        for (int k = 0; k < 3000; ++k)
+        {
+            if (k == 2000) { inst->noteOff (48); inst->noteOff (55); }
+            std::fill (L.begin(), L.end(), 0.0f); std::fill (R.begin(), R.end(), 0.0f);
+            inst->setPosition (k * 32 / 48000.0 * 140.0 / 60.0, true);
+            inst->render (L.data(), R.data(), 32, p.data());
+            for (float x : L) { finite = finite && std::isfinite (x); peak = std::max (peak, std::abs (x)); }
+        }
+        CHECK (finite && peak > 0.0005f, (std::string ("myc : son d'usine ") + pr.name).c_str());
+    }
+    testMyceliumRetours();
+}
+
+// 28 nov. 2026 : Orbitorium (essai sur Club 90) — à l'arrêt rien ne joue ; en marche, le centre et les orbites
+// déclenchent les pads avec la lecture ; orbite libre (secondes) ; probabilité ; état de l'écran
+// 28 nov. 2026 (après-midi) : Orbitorium mélodique (essai sur Good Doctor 2) — gammes et degrés, à l'arrêt rien ne
+// joue, en marche avec la lecture les orbites jouent leurs notes, à l'arrêt de la lecture les notes s'éteignent
+/** v2 de l'Orbitorium : le générateur (grilles euclidiennes, motifs, accords, variations, montées). */
+static std::vector<grv::instruments::orbi::Hit> orbiHits (const grv::instruments::orbi::Orb& o, const grv::instruments::orbi::Ctx& x, double bars)
+{
+    std::vector<grv::instruments::orbi::Hit> v;
+    const double total = bars * 4.0;
+    for (long long c = 0; c * o.lq < total + o.lq; ++c)
+        grv::instruments::orbi::tourHits (o, x, c, [&] (const grv::instruments::orbi::Hit& h) { if (h.t >= 0.0 && h.t < total - 1.0e-9) v.push_back (h); });
+    std::sort (v.begin(), v.end(), [] (const auto& a, const auto& b) { return a.t < b.t; });
+    return v;
+}
+static std::string orbiGrid (const std::vector<grv::instruments::orbi::Hit>& v, int steps)
+{
+    std::string g ((size_t) steps, '.');
+    for (const auto& h : v) { const auto s = (int) std::lround (h.t * 4.0); if (s >= 0 && s < steps && std::abs (h.t * 4.0 - s) < 1.0e-6) g[(size_t) s] = 'x'; }
+    return g;
+}
+static void testOrbitoriumV2Generateur()
+{
+    const std::string name = "orbitorium v2 : grilles, motifs rythmiques, variations";
+    namespace ob = grv::instruments::orbi;
+    ob::Ctx x; x.qps = 2.0;
+    ob::Orb o; o.hits = 3; o.lq = 2.0; o.grid = 2;
+    CHECK (orbiGrid (orbiHits (o, x, 1), 16) == "x..x..x.x..x..x.", "3 coups sur 8 doubles : 3-3-2");
+    o.hits = 5; o.lq = 4.0;
+    CHECK (orbiGrid (orbiHits (o, x, 1), 16) == "x...x..x..x..x..", "euclidien 5 sur 16");
+    o.hits = 7;
+    CHECK (orbiGrid (orbiHits (o, x, 1), 16) == "x..x.x.x..x.x.x.", "euclidien 7 sur 16");
+    o.hits = 3; o.lq = 1.0; o.rot = 0.75;
+    CHECK (orbiGrid (orbiHits (o, x, 1), 16) == ".xxx.xxx.xxx.xxx", "basse roulante (K b b b) : d\xC3\xA9part 75 %");
+    o.hits = 1; o.grid = 0; o.rot = 0.5;
+    CHECK (orbiGrid (orbiHits (o, x, 1), 16) == "..x...x...x...x.", "offbeat (libre, d\xC3\xA9part 50 %)");
+    o.grid = 4; o.hits = 12; o.lq = 4.0; o.rot = 0.0;
+    CHECK (orbiHits (o, x, 1).size() == 12 && std::abs (orbiHits (o, x, 1)[1].t - 1.0 / 3.0) < 1.0e-9, "triolets de croches");
+    o.grid = 3; o.hits = 16; o.lq = 2.0;
+    CHECK (orbiHits (o, x, 1).size() == 32 && std::abs (orbiHits (o, x, 1)[1].t - 0.125) < 1.0e-9, "triples croches");
+    // la v1 : libre, coups répartis exactement, départ en part du tour, sens arrière
+    o = {}; o.hits = 5; o.lq = 4.0; o.rot = 0.1; o.back = true;
+    {
+        const auto v = orbiHits (o, x, 1);
+        bool same = v.size() == 5;
+        for (int j = 0; j < 5 && same; ++j)
+        {
+            double ph = j / 5.0 + 0.1; ph -= std::floor (ph); ph = 1.0 - ph; if (ph >= 1.0) ph -= 1.0;
+            same = std::any_of (v.begin(), v.end(), [&] (const auto& h) { return std::abs (h.t - ph * 4.0) < 1.0e-9; });
+        }
+        CHECK (same, "r\xC3\xA9glages par d\xC3\xA9" "faut = la v1");
+    }
+    // montée de caisse claire : 4, 4, 8, 8, 16, 16, 32, 32 coups, en crescendo
+    o = {}; o.hits = 4; o.lq = 4.0; o.motif = ob::rBuild; o.phrase = 8;
+    {
+        const auto v = orbiHits (o, x, 8);
+        int per[8] {};
+        for (const auto& h : v) ++per[std::clamp ((int) (h.t / 4.0), 0, 7)];
+        CHECK (per[0] == 4 && per[1] == 4 && per[2] == 8 && per[3] == 8 && per[4] == 16 && per[5] == 16 && per[6] == 32 && per[7] == 32, "mont\xC3\xA9" "e : des noires aux triples croches");
+        CHECK (v.front().vel < 0.4f && v.back().vel > 0.95f, "mont\xC3\xA9" "e : crescendo");
+    }
+    o.motif = ob::rSlow;
+    CHECK (orbiHits (o, x, 8).size() == 120, "ralenti");
+    // variations de fin de phrase (batterie)
+    o = {}; o.hits = 4; o.lq = 4.0; o.grid = 2; o.phrase = 4; o.var = ob::dvFill;
+    CHECK (orbiGrid (orbiHits (o, x, 4), 64).substr (48) == "x...x...x.x.x.x.", "fill : la 2e moiti\xC3\xA9 du dernier tour en croches");
+    o.var = ob::dvBreath;
+    CHECK (orbiHits (o, x, 4).size() == 12, "respiration : le dernier tour se tait");
+    o.var = ob::dvDense;
+    CHECK (orbiHits (o, x, 4).size() == 20, "plus dense : le dernier tour double");
+    o.var = ob::dvRoll; o.hits = 2; o.rot = 0.25;
+    CHECK (orbiGrid (orbiHits (o, x, 4), 64).substr (48) == "....x.......xxxx", "roulement final");
+    o.var = ob::dvBreak; o.hits = 1; o.lq = 1.0; o.grid = 0; o.rot = 0.5;
+    CHECK (orbiGrid (orbiHits (o, x, 4), 64) == "..x...x...x.......x...x...x.......x...x...x.......x...x...x.....", "break du dernier temps");
+    o.var = ob::dvShift; o.hits = 1; o.lq = 4.0; o.grid = 2; o.rot = 0.0; o.phrase = 2;
+    CHECK (orbiGrid (orbiHits (o, x, 2), 32) == "x" + std::string (16, '.') + "x" + std::string (14, '.'), "d\xC3\xA9" "cal\xC3\xA9 d'un pas de grille");
+    // petits coups ajoutés
+    o = {}; o.hits = 4; o.lq = 4.0;
+    o.motif = ob::rGallop; CHECK (orbiGrid (orbiHits (o, x, 1), 16) == "x.xxx.xxx.xxx.xx", "galop");
+    o.motif = ob::rRatchet2; CHECK (orbiHits (o, x, 1).size() == 8, "roulement \xC3\x97" "2");
+    o.motif = ob::rRatchet3; CHECK (orbiHits (o, x, 1).size() == 12, "roulement \xC3\x97" "3");
+    o.motif = ob::rFlam; { const auto v = orbiHits (o, x, 1); CHECK (v.size() == 8 && v[0].vel < v[1].vel, "flam : l'appoggiature plus douce"); }
+    o.motif = ob::rEcho; { const auto v = orbiHits (o, x, 1); CHECK (v.size() == 8 && v[1].vel < 0.5f && std::abs (v[1].t - 0.25) < 1.0e-9, "\xC3\xA9" "cho fant\xC3\xB4me"); }
+    // 29 nov. 2026 : fantôme avant, drag, triolet, bégaiement
+    o.motif = ob::rGhostBefore; { const auto v = orbiHits (o, x, 1); CHECK (orbiGrid (v, 16) == "x..xx..xx..xx..x" && v.size() == 8 && v[1].vel < v[2].vel, "fant\xC3\xB4me avant (une double avant le coup)"); }
+    o.motif = ob::rDrag; { const auto v = orbiHits (o, x, 2); CHECK (v.size() == 24 && std::abs (v[1].t - (1.0 - 1.0 / 6.0)) < 1.0e-9 && std::abs (v[2].t - (1.0 - 1.0 / 12.0)) < 1.0e-9, "drag : deux petits coups serr\xC3\xA9s avant le coup"); }
+    o.motif = ob::rTriplet; { const auto v = orbiHits (o, x, 1); CHECK (v.size() == 12 && std::abs (v[1].t - 1.0 / 6.0) < 1.0e-9 && std::abs (v[2].t - 1.0 / 3.0) < 1.0e-9, "triolet"); }
+    o.motif = ob::rStutter; CHECK (orbiHits (o, x, 1).size() == 16, "b\xC3\xA9gaiement");
+    // accents
+    o = {}; o.hits = 4; o.lq = 1.0; o.grid = 2; o.acc = ob::aPsy;
+    { const auto v = orbiHits (o, x, 1); CHECK (v[0].vel > v[1].vel && v[2].vel > v[1].vel && v[2].vel < v[0].vel, "accents psy"); }
+    o.acc = ob::aStrong; { const auto v = orbiHits (o, x, 1); CHECK (v[0].vel > v[1].vel && v[4].vel > v[3].vel, "temps forts"); }
+    o.acc = ob::aOff; { const auto v = orbiHits (o, x, 1); CHECK (v[2].vel > v[1].vel && v[2].vel > v[0].vel, "contretemps"); }
+    // 29 nov. 2026 : accents de volume par style, lus sur la place dans le temps (1, e, &, a) — 16 doubles sur une mesure
+    {
+        auto vels = [&] (int acc) { ob::Orb q; q.hits = 16; q.lq = 4.0; q.grid = 2; q.acc = acc; std::vector<float> v; for (const auto& hh : orbiHits (q, x, 4)) if (hh.t < 4.0 - 1.0e-9) v.push_back (hh.vel); return v; };
+        const auto sh = vels (ob::aShaker), tr = vels (ob::aTrance), ho = vels (ob::aHouse), gh = vels (ob::aGhost), ga = vels (ob::aGallopAcc), bb = vels (ob::aBackbeat), hu = vels (ob::aHuman);
+        CHECK (sh.size() == 16 && sh[0] > sh[2] && sh[2] > sh[1] && sh[1] == sh[3] && sh[4] == sh[0], "accents : shaker (croches pleines, le temps le plus fort)");
+        CHECK (tr[2] > tr[1] && tr[1] > tr[0] && tr[2] > tr[3], "accents : trance (mont\xC3\xA9" "e vers le contretemps)");
+        CHECK (ho[2] > 0.95f && ho[0] < 0.45f && ho[1] < 0.35f, "accents : charley house (le contretemps seul)");
+        CHECK (gh[0] > 0.95f && gh[1] < 0.45f && gh[2] < 0.45f && gh[1] >= 0.24f, "accents : fant\xC3\xB4mes (30-40 %)");
+        CHECK (ga[0] > ga[1] && ga[3] > ga[1] && ga[2] > ga[1], "accents : galop (1, & et a)");
+        CHECK (bb[4] > bb[0] && bb[12] > bb[8] && bb[1] < bb[0], "accents : temps 2 et 4");
+        bool hum = true; for (float v : hu) hum = hum && v >= 0.81f && v <= 1.0f;
+        CHECK (hum && vels (ob::aHuman) == hu, "accents : hasard vivant (\xC2\xB1" "9 %, le m\xC3\xAAme tour rejoue pareil)");
+        CHECK ((int) ob::accentNames().size() == ob::numAccents && ob::numAccents == 19, "accents : 19 choix (11 ajout\xC3\xA9s \xC3\xA0 la fin)");
+    }
+}
+
+static void testOrbitoriumV2Melodique (const ModuleDesc& d)
+{
+    const std::string name = "orbitorium v2 m\xC3\xA9lodique : motifs, accords, variations, \xC3\xA9volution";
+    namespace ob = grv::instruments::orbi;
+    ob::Ctx x; x.qps = 2.0; x.scale = 1; x.scaleSize = 7; x.scaleOnly = true;
+    ob::Orb o; o.mel = true; o.hits = 4; o.lq = 1.0;
+    auto notes = [&] (double bars) { std::vector<int> n; for (const auto& h : orbiHits (o, x, bars)) n.push_back (h.value); return n; };
+    o.motif = ob::mArp1358;
+    CHECK ((notes (1) == std::vector<int> { 0, 2, 4, 7, 0, 2, 4, 7, 0, 2, 4, 7, 0, 2, 4, 7 }), "arp\xC3\xA8ge 1-3-5-8");
+    x.prog = 1;
+    { const auto n = notes (4); CHECK (n[16] == -2 && n[32] == 2 && n[48] == -1 && n[17] == 0, "progression i\xE2\x80\x93VI\xE2\x80\x93III\xE2\x80\x93VII : les orbites suivent l'accord"); }
+    o.follow = false; CHECK (notes (4)[16] == 0, "orbite qui ne suit pas l'accord");
+    o.follow = true; x.prog = 0;
+    o.motif = ob::mPedalUp; o.amb = 4; o.hits = 8; o.lq = 4.0;
+    CHECK ((notes (1) == std::vector<int> { 0, 1, 0, 2, 0, 3, 0, 4 }), "p\xC3\xA9" "dale montante");
+    o.motif = ob::mUp; o.hits = 3;
+    CHECK ((notes (4) == std::vector<int> { 0, 1, 2, 3, 4, 0, 1, 2, 3, 4, 0, 1 }), "mont\xC3\xA9" "e de 5 notes sur 3 coups : la phrase reboucle apr\xC3\xA8s 5 tours");
+    o.mlen = 3; CHECK ((notes (1) == std::vector<int> { 0, 2, 4 }), "longueur du motif r\xC3\xA9gl\xC3\xA9" "e");
+    o.mlen = 0;
+    // v3 (29 nov. 2026) : nouveaux motifs, pas (tierce, quinte repliée), décalage, arpèges non agrandis
+    {
+        o.amb = 4; o.lq = 4.0;
+        auto seq = [&] (int motif, int h) { o.motif = motif; o.hits = h; return notes (1); };
+        using V = std::vector<int>;
+        CHECK (seq (ob::mStepsUp, 10) == V ({ 0, 0, 1, 1, 2, 2, 3, 3, 4, 4 }), "paliers montants");
+        CHECK (seq (ob::mStepsDown, 10) == V ({ 4, 4, 3, 3, 2, 2, 1, 1, 0, 0 }), "paliers descendants");
+        CHECK (seq (ob::mSeqUp, 9) == V ({ 0, 1, 2, 1, 2, 3, 2, 3, 4 }), "s\xC3\xA9quence montante");
+        CHECK (seq (ob::mSeqDown, 9) == V ({ 4, 3, 2, 3, 2, 1, 2, 1, 0 }), "s\xC3\xA9quence descendante");
+        CHECK (seq (ob::mCascade, 9) == V ({ 2, 1, 0, 3, 2, 1, 4, 3, 2 }), "cascade");
+        CHECK (seq (ob::mSpiral, 6) == V ({ 0, 2, 1, 3, 2, 4 }), "spirale");
+        CHECK (seq (ob::mPedalTop, 8) == V ({ 4, 0, 4, 1, 4, 2, 4, 3 }), "p\xC3\xA9" "dale en haut");
+        CHECK (seq (ob::mConverge, 5) == V ({ 0, 4, 1, 3, 2 }), "resserrement");
+        o.step = 1; CHECK (seq (ob::mUp, 5) == V ({ 0, 2, 4, 6, 8 }), "pas de tierce : 1-3-5-7-9");
+        o.step = 3; CHECK (seq (ob::mUp, 5) == V ({ 0, 4, 8, 12, 9 }), "pas de quinte, repli\xC3\xA9 au-del\xC3\xA0 de deux octaves");
+        o.step = 1; CHECK (seq (ob::mArp135, 3) == V ({ 0, 2, 4 }), "les arp\xC3\xA8ges gardent leurs intervalles");
+        o.step = 0; o.shift = 2; CHECK (seq (ob::mUp, 5) == V ({ 2, 3, 4, 0, 1 }), "d\xC3\xA9" "calage du motif (canon)");
+        o.shift = 0; o.lq = 1.0; o.amb = 4;
+    }
+    for (int m = 0; m < ob::numMotifs; ++m)
+    {
+        o.motif = m; o.hits = 16; o.amb = 5;
+        bool ok = true;
+        for (int nt : notes (2)) ok = ok && nt >= -7 && nt <= 14;
+        CHECK (ok, (std::string ("motif ") + std::to_string (m) + " : notes dans l'ambitus").c_str());
+    }
+    o.motif = ob::mFixed; o.hits = 4; o.lq = 4.0; o.phrase = 2;
+    o.var = ob::vAnswer; CHECK ((notes (2) == std::vector<int> { 0, 0, 0, 0, 0, 0, 0, 4 }), "r\xC3\xA9ponse \xC3\xA0 la quinte");
+    o.var = ob::vOctave; CHECK (notes (2)[4] == 7, "octave");
+    o.var = ob::vTranspose; CHECK (notes (2)[4] == 2, "tierce");
+    o.var = ob::vSoar; CHECK ((notes (2) == std::vector<int> { 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7 }), "envol\xC3\xA9" "e");
+    o.var = ob::vBreath; CHECK (notes (2).size() == 4, "respiration");
+    o.motif = ob::mUp; o.amb = 3; o.var = ob::vRetro; CHECK ((notes (2) == std::vector<int> { 0, 1, 2, 3, 3, 2, 1, 0 }), "\xC3\xA0 l'envers");
+    o.var = ob::vInvert; CHECK ((notes (2) == std::vector<int> { 0, 1, 2, 3, 0, -1, -2, -3 }), "renverser");
+    o.var = ob::vNone; o.k = 1; o.phrase = 4;
+    x.evol = 1.0; x.evolQ = 16.0; x.seed = 3;
+    {
+        const auto a = notes (12), b = notes (12);
+        bool first = true, changed = false;
+        for (int i = 0; i < 16; ++i) first = first && a[(size_t) i] == i % 4;
+        for (size_t i = 16; i < a.size(); ++i) changed = changed || a[i] != (int) (i % 4);
+        CHECK (a == b && first && changed, "\xC3\xA9volution : la premi\xC3\xA8re phrase intacte, puis des mutations fig\xC3\xA9" "es");
+    }
+    x.evol = 0.0; x.scaleOnly = false; o.motif = ob::mArp135; o.k = 0; o.hits = 3; o.lq = 1.0;
+    CHECK ((notes (0.25) == std::vector<int> { 0, 3, 7 }), "gamme seulement coup\xC3\xA9" "e : motifs en demi-tons de la gamme");
+    // le synthé joue avec motif, accords, variation, grille et évolution
+    auto inst = createInstrument ("gooddoc2");
+    inst->prepare (48000.0, 32);
+    inst->setTempo (138.0);
+    auto p = defaults (d);
+    const auto set = [&] (const char* id, float v) { p[(size_t) d.indexOf (id)] = v; };
+    set ("omon", 1.0f); set ("omprog", 1.0f); set ("omevol", 60.0f);
+    set ("om2motif", (float) ob::mArp1358); set ("om2grid", 2.0f); set ("om2hits", 4.0f); set ("om2len", 2.0f); set ("om2var", (float) ob::vSoar);
+    set ("om3motif", (float) ob::mWalk); set ("om3acc", (float) ob::aPsy);
+    std::vector<float> L (32), R (32);
+    double e = 0.0, ppq = 0.0; bool finite = true;
+    for (int b = 0; b < 12000; ++b)
+    {
+        inst->setPosition (ppq, true);
+        ppq += 32.0 / 48000.0 * 138.0 / 60.0;
+        std::fill (L.begin(), L.end(), 0.0f); std::fill (R.begin(), R.end(), 0.0f);
+        inst->render (L.data(), R.data(), 32, p.data());
+        for (float v : L) { finite = finite && std::isfinite (v); e += v * v; }
+    }
+    std::vector<float> st (112);
+    const auto k = inst->status (st.data(), 112);
+    CHECK (finite && e > 1.0e-3 && k == 64 + 43 && st[64 + 34] >= 0.0f && st[64 + 34] < 128.0f, "good doctor 2 joue l'orbitorium v2 (notes affich\xC3\xA9" "es)");
+}
+
+static void testOrbitoriumMelodique()
+{
+    const std::string name = "orbitorium m\xC3\xA9lodique (good doctor 2)";
+    namespace ob = grv::instruments::orbi;
+    CHECK (ob::degreeSemis (0, 0) == 0 && ob::degreeSemis (0, 2) == 4 && ob::degreeSemis (0, 7) == 12 && ob::degreeSemis (0, -1) == -1
+           && ob::degreeSemis (9, 1) == 3 && ob::degreeSemis (9, 5) == 12 && ob::degreeSemis (14, 13) == 13, "gammes : degr\xC3\xA9s");
+    const auto& d = *[] { for (const auto* x : instrumentCatalog()) if (x->type == "gooddoc2") return x; return (const ModuleDesc*) nullptr; }();
+    const auto base = d.indexOf ("omon");
+    CHECK (base >= 0 && d.indexOf ("om1note") == base + ob::melGlobals && d.indexOf ("om8gate") == base + ob::melGlobals + ob::melOrbits * ob::melFields - 1, "positions (\xC3\xA0 la fin)");
+    // v2 : bloc ajouté après la v1, positions figées
+    CHECK (d.indexOf ("omprog") == d.indexOf ("om8gate") + 1 && d.indexOf ("om1grid") == d.indexOf ("omprog") + ob::extMelGlobals
+           && d.indexOf ("om2grid") == d.indexOf ("om1grid") + ob::extMelFields
+           && d.indexOf ("om1motif") == d.indexOf ("om1grid") + ob::xMotif && d.indexOf ("omseed") == d.indexOf ("omprog") + ob::egSeed, "v2 : positions (\xC3\xA0 la fin)");
+    // v3 (29 nov. 2026) : pas et décalage du motif, après la v2
+    CHECK (d.indexOf ("om1step") == d.indexOf ("om8follow") + 1 && d.indexOf ("om2step") == d.indexOf ("om1step") + ob::v3MelFields
+           && d.indexOf ("om1shift") == d.indexOf ("om1step") + ob::yShift && d.indexOf ("omkeymove") == d.indexOf ("om8shift") + 1, "v3 : positions (\xC3\xA0 la fin)");
+    // v4 (29 nov. 2026) : cycle des quintes, après la v3
+    CHECK (d.indexOf ("omkeyper") == d.indexOf ("omkeymove") + 1, "v4 : cycle des quintes (\xC3\xA0 la fin)");
+    // v5 (29 nov. 2026) : progression manuelle (5 cases), après la v4
+    CHECK (d.indexOf ("omkp1") == d.indexOf ("omkeyper") + 1 && d.indexOf ("omkp5") == d.indexOf ("omkp1") + 4 && d.indexOf ("omkp5") == (int) d.params.size() - 1
+           && d.params[(size_t) d.indexOf ("omkp1")].choices.size() == 25 && d.params[(size_t) d.indexOf ("omkp1")].def == 0.0f, "v5 : ordre manuel des tonalit\xC3\xA9s (\xC3\xA0 la fin, vide)");
+    {
+        // la m (13), do (1), mi m (14), sol (2) : depuis une tonique la et la pentatonique mineure (9)
+        const int sl[ob::pathSlots] { 13, 1, 0, 14, 2 };
+        ob::Key k;
+        CHECK (ob::pathKeyAt (sl, ob::pathSlots, 8.0, 9, 9, 1.0, k) && k.add == 0 && k.scale == 9, "ordre des tonalit\xC3\xA9s : case 1 (la m)");
+        CHECK (ob::pathKeyAt (sl, ob::pathSlots, 8.0, 9, 9, 9.0, k) && k.add == 3 && k.scale == 8, "ordre des tonalit\xC3\xA9s : case 2 (do majeur, pentatonique majeure)");
+        CHECK (ob::pathKeyAt (sl, ob::pathSlots, 8.0, 9, 9, 17.0, k) && k.add == -5 && k.scale == 9, "ordre des tonalit\xC3\xA9s : une case vide est sautée (mi m)");
+        CHECK (ob::pathKeyAt (sl, ob::pathSlots, 8.0, 9, 9, 25.0, k) && k.add == -2 && k.scale == 8 && ob::pathKeyAt (sl, ob::pathSlots, 8.0, 9, 9, 33.0, k) && k.add == 0,
+               "ordre des tonalit\xC3\xA9s : sol majeur, puis on recommence");
+        const int none[ob::pathSlots] {};
+        CHECK (! ob::pathKeyAt (none, ob::pathSlots, 8.0, 9, 9, 1.0, k), "ordre des tonalit\xC3\xA9s : vide = changement automatique");
+        CHECK (ob::pathRoot (1) == 0 && ob::pathRoot (2) == 7 && ob::pathRoot (12) == 5 && ob::pathRoot (13) == 9 && ob::pathRoot (24) == 2, "ordre des tonalit\xC3\xA9s : toniques des cases");
+    }
+    // 29 nov. 2026 (soir) : 18 gammes du monde à la fin (gamelan, Japon, Inde…), sans majeur ni mineur sauf trois
+    CHECK (ob::scales().size() == 33 && d.params[(size_t) d.indexOf ("omscale")].choices.size() == 33 && ob::degreeSemis (15, 1) == 2 && ob::degreeSemis (15, 5) == 12
+           && ob::degreeSemis (16, 2) == 3 && ob::degreeSemis (32, 6) == 12, "gammes du monde : 33 gammes, slendro, pelog");
+    CHECK (ob::fixedModeScale (15) && ob::fixedModeScale (11) && ! ob::fixedModeScale (27) && ! ob::fixedModeScale (31) && ob::majorLike (31) && ob::otherModeScale (31) == 1
+           && ob::otherModeScale (27) == 0 && ob::otherModeScale (20) == 20, "gammes du monde : relatif et homonyme");
+    {
+        ob::Key k;
+        const int none[ob::pathSlots] { 1, 0, 0, 0, 0 };
+        CHECK (ob::pathKeyAt (none, ob::pathSlots, 8.0, 9, 15, 1.0, k) && k.scale == 15, "gammes du monde : l'ordre des tonalit\xC3\xA9s garde la gamme");
+    }
+    {
+        // la tonalité à un instant : quintes montantes (do, sol, ré, la…), relatif, homonyme, tour I-IV-V, tons voisins
+        const auto key = [] (int mv, int sc, double q) { return ob::keyAt (mv, 32.0, 1, sc, q); };
+        CHECK (key (ob::kmNone, 0, 100.0).add == 0 && key (ob::kmFifthUp, 0, 0.0).add == 0 && key (ob::kmFifthUp, 0, 32.0).add == -5 && key (ob::kmFifthUp, 0, 64.0).add == 2
+               && key (ob::kmFifthDown, 0, 32.0).add == 5 && key (ob::kmFifthDown, 0, 64.0).add == -2, "cycle des quintes : quintes montantes et descendantes");
+        const auto rel = key (ob::kmRelative, 0, 40.0), back = key (ob::kmRelative, 0, 70.0), relMin = key (ob::kmRelative, 2, 40.0);
+        CHECK (rel.add == -3 && rel.scale == 1 && back.add == 0 && back.scale == 0 && relMin.add == 3 && relMin.scale == 0 && key (ob::kmRelative, 8, 40.0).scale == 9,
+               "cycle des quintes : relatif (do majeur \xE2\x86\x94 la mineur, pentatoniques)");
+        CHECK (key (ob::kmParallel, 0, 40.0).add == 0 && key (ob::kmParallel, 0, 40.0).scale == 1 && key (ob::kmParallel, 14, 40.0).scale == 14, "cycle des quintes : homonyme");
+        CHECK (key (ob::kmI_IV_V, 0, 32.0).add == 5 && key (ob::kmI_IV_V, 0, 64.0).add == -5 && key (ob::kmI_IV_V, 0, 96.0).add == 0, "cycle des quintes : tour I-IV-V-I");
+        bool okN = true;
+        for (int st = 0; st < 64; ++st)
+        {
+            const auto kk = key (ob::kmNeighbours, 0, st * 32.0 + 1.0);
+            const bool near = (kk.scale == 0 && (kk.add == 0 || kk.add == -5 || kk.add == 5)) || (kk.scale == 1 && (kk.add == -3 || kk.add == 4 || kk.add == 2));
+            okN = okN && near && (st > 0 || (kk.add == 0 && kk.scale == 0));
+        }
+        CHECK (okN, "cycle des quintes : tons voisins seulement (une alt\xC3\xA9ration d'\xC3\xA9" "cart au plus)");
+        float g[ob::melGlobals] { 1, 50, 0, 0, 3, 1, 2 }; // do majeur, octave 3
+        CHECK (ob::melNoteKey (g, 0, ob::Key { -3, 1 }) == 45 && ob::melNoteKey (g, 2, ob::Key { -3, 1 }) == 48 && ob::melNoteKey (g, 0, ob::Key { 0, 0 }) == ob::melNote (g, 0),
+               "cycle des quintes : la m\xC3\xA9lodie suit la tonalit\xC3\xA9 (degr\xC3\xA9s)");
+    }
+    {
+        float g[ob::melGlobals] { 1, 50, 0, 0, 3, 1, 2 }; // do majeur, octave 3 : do 48
+        CHECK (ob::melNote (g, 0) == 48 && ob::melNote (g, 2) == 52 && ob::melNote (g, -2) == 45, "note d'une orbite (degr\xC3\xA9s)");
+        g[ob::mgScaleOnly] = 0;
+        CHECK (ob::melNote (g, 3) == 51, "note d'une orbite (demi-tons)");
+    }
+    auto run = [&] (bool on, bool playing, int blocks, bool stopHalf) {
+        auto inst = createInstrument ("gooddoc2");
+        inst->prepare (48000.0, 32);
+        inst->setTempo (128.0);
+        auto p = defaults (d);
+        p[(size_t) base] = on ? 1.0f : 0.0f;
+        std::vector<float> L (32), R (32);
+        double early = 0.0, late = 0.0;
+        double ppq = 0.0;
+        for (int k = 0; k < blocks; ++k)
+        {
+            const bool pl = playing && ! (stopHalf && k >= blocks / 2);
+            inst->setPosition (ppq, pl);
+            if (pl) ppq += 32.0 / 48000.0 * 128.0 / 60.0;
+            std::fill (L.begin(), L.end(), 0.0f); std::fill (R.begin(), R.end(), 0.0f);
+            inst->render (L.data(), R.data(), 32, p.data());
+            for (float x : L) { if (! std::isfinite (x)) return std::make_pair (-1.0, -1.0); (k < blocks / 2 ? early : late) += x * x; }
+        }
+        // 29 nov. 2026 : l'écran de l'Orbitorium des synthés commence à la valeur 64 (après celui de l'instrument)
+        std::vector<float> st (112);
+        CHECK (inst->status (st.data(), 112) == 64 + 43, "\xC3\xA9tat de l'\xC3\xA9" "cran (avec les notes jou\xC3\xA9" "es)");
+        return std::make_pair (early, late);
+    };
+    CHECK (run (false, true, 3000, false).first < 1.0e-10, "\xC3\xA0 l'arr\xC3\xAAt : silence");
+    CHECK (run (true, false, 3000, false).first < 1.0e-10, "sans lecture : silence");
+    const auto r = run (true, true, 3000, false);
+    CHECK (r.first > 1.0e-4 && r.second > 1.0e-4, "en marche : les orbites jouent");
+    const auto st = run (true, true, 6000, true);
+    CHECK (st.first > 1.0e-4 && st.second < st.first * 0.2, "lecture arr\xC3\xAAt\xC3\xA9" "e : les notes s'\xC3\xA9teignent");
+    // 29 nov. 2026 : l'arpège de la piste en marche joue les notes des orbites (plus de départs de notes qu'à l'arrêt),
+    // et rien ne reste tenu quand la lecture s'arrête
+    {
+        auto onsets = [&] (bool arp, bool stopHalf, double* lateE)
+        {
+            auto inst = createInstrument ("gooddoc2");
+            inst->prepare (48000.0, 32);
+            inst->setTempo (128.0);
+            auto p = defaults (d);
+            p[(size_t) base] = 1.0f;
+            // le centre seul, une note tenue presque tout le temps ; notes bien séparées (relâchement court)
+            for (const char* id : { "om2hits", "om3hits", "om4hits" }) p[(size_t) d.indexOf (id)] = 0.0f;
+            p[(size_t) d.indexOf ("om1gate")] = 95.0f; p[(size_t) d.indexOf ("e1r")] = 5.0f; p[(size_t) d.indexOf ("e1s")] = 100.0f;
+            if (arp) { p[(size_t) d.indexOf ("arp_mode")] = 1.0f; p[(size_t) d.indexOf ("arp_rate")] = 3.0f; p[(size_t) d.indexOf ("arp_gate")] = 40.0f; if (d.indexOf ("arp_on") >= 0) p[(size_t) d.indexOf ("arp_on")] = 1.0f; }
+            std::vector<float> L (32), R (32);
+            double ppq = 0.0, prev = 0.0, late = 0.0; int count = 0;
+            for (int k = 0; k < 6000; ++k)
+            {
+                const bool pl = ! (stopHalf && k >= 3000);
+                inst->setPosition (ppq, pl);
+                if (pl) ppq += 32.0 / 48000.0 * 128.0 / 60.0;
+                std::fill (L.begin(), L.end(), 0.0f); std::fill (R.begin(), R.end(), 0.0f);
+                inst->render (L.data(), R.data(), 32, p.data());
+                double e = 0.0; for (float v : L) e += v * v;
+                if (e > 30.0 * prev + 1.0e-7) ++count; // départ depuis le silence
+                prev = e;
+                if (k >= 4500) late += e;
+            }
+            if (lateE != nullptr) *lateE = late;
+            return count;
+        };
+        const int plain = onsets (false, false, nullptr), arped = onsets (true, false, nullptr);
+        double lateE = 1.0;
+        onsets (true, true, &lateE);
+        std::printf ("  arp\xC3\xA8ge des orbites : %d d\xC3\xA9parts sans, %d avec ; apr\xC3\xA8s l'arr\xC3\xAAt %.2e\n", plain, arped, lateE);
+        CHECK (plain >= 6 && arped >= 3 * plain && lateE < 1.0e-6, "arp\xC3\xA8ge des orbites : plus de d\xC3\xA9parts de notes, rien de tenu \xC3\xA0 l'arr\xC3\xAAt");
+    }
+    testOrbitoriumV2Melodique (d);
+}
+
+/** 29 nov. 2026 : l'Orbitorium mélodique sur tous les synthés — réglages à la fin (projets d'avant à l'arrêt), les
+    orbites jouent en marche (plus de son qu'à l'arrêt), écran à partir de la valeur 64. */
+static void testOrbitoriumTousSynthes()
+{
+    const std::string name = "orbitorium sur tous les synth\xC3\xA9s";
+    namespace ob = grv::instruments::orbi;
+    int n = 0;
+    for (const auto* dp : instrumentCatalog())
+    {
+        const auto& d = *dp;
+        const auto base = d.indexOf ("omon");
+        if (base < 0) continue;
+        ++n;
+        const auto t = d.type;
+        CHECK (d.indexOf ("omkp5") == (int) d.params.size() - 1 && d.indexOf ("om1note") == base + ob::melGlobals
+               && d.params[(size_t) base].def == 0.0f, (t + " : r\xC3\xA9glages \xC3\xA0 la fin, \xC3\xA0 l'arr\xC3\xAAt").c_str());
+        auto energy = [&] (bool on, int* stCount) {
+            auto inst = createInstrument (t);
+            inst->prepare (48000.0, 256);
+            inst->setTempo (128.0);
+            auto p = defaults (d);
+            p[(size_t) base] = on ? 1.0f : 0.0f;
+            std::vector<float> L (256), R (256);
+            double e = 0.0, ppq = 0.0;
+            for (int k = 0; k < 500; ++k)
+            {
+                inst->setPosition (ppq, true);
+                ppq += 256.0 / 48000.0 * 128.0 / 60.0;
+                std::fill (L.begin(), L.end(), 0.0f); std::fill (R.begin(), R.end(), 0.0f);
+                inst->render (L.data(), R.data(), 256, p.data());
+                for (float x : L) { if (! std::isfinite (x)) return -1.0; e += x * x; }
+            }
+            if (stCount != nullptr) { std::vector<float> st (112); *stCount = inst->status (st.data(), 112); }
+            return e;
+        };
+        int sc = 0;
+        const auto off = energy (false, nullptr), on = energy (true, &sc);
+        // le clavier échantillonné ne sonne pas sans échantillon : seulement fini
+        CHECK (off >= 0.0 && (t == "keys" ? on >= 0.0 : on > off * 1.5 + 1.0e-3), (t + " : les orbites jouent").c_str());
+        CHECK (sc == 64 + 43, (t + " : \xC3\xA9" "cran de l'Orbitorium (valeur 64)").c_str());
+    }
+    std::printf ("  Orbitorium m\xC3\xA9lodique sur %d instruments\n", n);
+    CHECK (n >= 27, "tous les synth\xC3\xA9s ont l'Orbitorium");
+}
+
+/** 29 nov. 2026 : l'Orbitorium sur toutes les boîtes à rythmes — réglages à la fin, les orbites jouent en marche. */
+static void testOrbitoriumToutesBatteries()
+{
+    const std::string name = "orbitorium sur toutes les bo\xC3\xAEtes \xC3\xA0 rythmes";
+    int n = 0;
+    for (const auto* dp : instrumentCatalog())
+    {
+        const auto& d = *dp;
+        const auto base = d.indexOf ("orbion");
+        if (base < 0) continue;
+        ++n;
+        const auto t = d.type;
+        CHECK (d.indexOf ("orbiensfpad") == (int) d.params.size() - 1 && d.params[(size_t) base].def == 0.0f
+               && d.params[(size_t) d.indexOf ("ob1pad")].choices.size() >= 1, (t + " : r\xC3\xA9glages \xC3\xA0 la fin, \xC3\xA0 l'arr\xC3\xAAt").c_str());
+        auto energy = [&] (bool on, int* stCount) {
+            auto inst = createInstrument (t);
+            inst->prepare (48000.0, 32);
+            inst->setTempo (128.0);
+            auto p = defaults (d);
+            p[(size_t) base] = on ? 1.0f : 0.0f;
+            std::vector<float> L (32), R (32);
+            double e = 0.0, ppq = 0.0;
+            for (int k = 0; k < 4000; ++k)
+            {
+                inst->setPosition (ppq, true);
+                ppq += 32.0 / 48000.0 * 128.0 / 60.0;
+                std::fill (L.begin(), L.end(), 0.0f); std::fill (R.begin(), R.end(), 0.0f);
+                inst->render (L.data(), R.data(), 32, p.data());
+                for (float x : L) { if (! std::isfinite (x)) return -1.0; e += x * x; }
+            }
+            if (stCount != nullptr) { std::vector<float> st (112); *stCount = inst->status (st.data(), 112); }
+            return e;
+        };
+        int sc = 0;
+        const auto off = energy (false, nullptr), on = energy (true, &sc);
+        std::printf ("  %s : %.3g \xC3\xA0 l'arr\xC3\xAAt, %.3g en marche, \xC3\xA9" "cran %d\n", t.c_str(), off, on, sc);
+        CHECK (off >= 0.0 && on > off * 1.5 + 1.0e-3, (t + " : les orbites jouent").c_str());
+        CHECK (sc == 33 || sc == 64 + 33, (t + " : \xC3\xA9" "cran de l'Orbitorium").c_str());
+    }
+    std::printf ("  Orbitorium des batteries sur %d instruments\n", n);
+    CHECK (n >= 8, "toutes les bo\xC3\xAEtes \xC3\xA0 rythmes ont l'Orbitorium");
+}
+
+static void testOrbitorium()
+{
+    const std::string name = "orbitorium (club 90)";
+    const auto& d = *[] { for (const auto* x : instrumentCatalog()) if (x->type == "drum90") return x; return (const ModuleDesc*) nullptr; }();
+    const auto base = d.indexOf ("orbion");
+    CHECK (base > 0 && d.indexOf ("ob16lock") == base + grv::instruments::orbi::numGlobals + grv::instruments::orbi::numOrbits * grv::instruments::orbi::numFields - 1 && d.indexOf ("ob1pad") == base + grv::instruments::orbi::numGlobals
+           && d.indexOf ("orbigrav") == base + 2 && d.indexOf ("ob2pad") == d.indexOf ("ob1pad") + grv::instruments::orbi::numFields, "positions des r\xC3\xA9glages (\xC3\xA0 la fin)");
+    CHECK (d.params[(size_t) d.indexOf ("ob1pad")].def == 0.0f && d.params[(size_t) d.indexOf ("ob1hits")].def == 1.0f, "la grosse caisse au centre, un coup par temps");
+    auto run = [&] (std::initializer_list<std::pair<const char*, float>> set, bool playing, int& hits) {
+        auto inst = createInstrument ("drum90");
+        inst->prepare (48000.0, 32);
+        inst->setTempo (120.0);
+        auto p = defaults (d);
+        for (const auto& [id, v] : set) p[(size_t) d.indexOf (id)] = v;
+        std::vector<float> L (32), R (32);
+        float prev = 0.0f, energy = 0.0f;
+        hits = 0;
+        for (int b = 0; b < 3000; ++b)
+        {
+            inst->setPosition (b * 32 / 48000.0 * 2.0, playing);
+            std::fill (L.begin(), L.end(), 0.0f); std::fill (R.begin(), R.end(), 0.0f);
+            inst->render (L.data(), R.data(), 32, p.data());
+            float pk = 0.0f;
+            for (float x : L) { pk = std::max (pk, std::abs (x)); energy += x * x; }
+            if (pk > 0.05f && prev < 0.02f) ++hits;
+            prev = pk;
+        }
+        std::vector<float> st (48);
+        return std::make_pair (energy, inst->status (st.data(), 48));
+    };
+    int h = 0;
+    CHECK (run ({}, true, h).first < 1.0e-6f, "\xC3\xA0 l'arr\xC3\xAAt : rien ne joue");
+    CHECK (run ({ { "orbion", 1.0f } }, false, h).first < 1.0e-6f, "sans lecture : rien ne joue");
+    const auto r = run ({ { "orbion", 1.0f } }, true, h);
+    CHECK (r.first > 1.0f && h >= 3 && r.second == 33, "en marche : les orbites jouent");
+    CHECK (run ({ { "orbion", 1.0f }, { "ob5len", 14.0f }, { "ob5hits", 5.0f }, { "ob5free", 0.3f }, { "ob1prob", 50.0f }, { "ob7hits", 16.0f }, { "ob7len", 0.0f } }, true, h).first > 1.0f,
+           "orbite libre, probabilit\xC3\xA9, 16 coups sur 1/4 de temps");
+    const auto eAll = run ({ { "orbion", 1.0f } }, true, h).first;
+    const auto eSolo = run ({ { "orbion", 1.0f }, { "ob1solo", 1.0f } }, true, h).first;
+    const auto eMute = run ({ { "orbion", 1.0f }, { "ob1mute", 1.0f }, { "ob2mute", 1.0f }, { "ob3mute", 1.0f }, { "ob4mute", 1.0f }, { "ob5mute", 1.0f }, { "ob6mute", 1.0f } }, true, h).first;
+    CHECK (eSolo > 0.1f && eSolo < eAll && eMute < 1.0e-6f, "coupure et solo des orbites");
+    CHECK (run ({ { "orbion", 1.0f }, { "orbiswing", 75.0f }, { "orbigrav", 100.0f }, { "ob4dir", 1.0f }, { "ob4hits", 4.0f } }, true, h).first > 1.0f, "swing, gravit\xC3\xA9, sens");
+    // v2 : bloc ajouté après la v1 (positions figées), motifs rythmiques et variations qui jouent
+    namespace ob = grv::instruments::orbi;
+    CHECK (d.indexOf ("orbiseed") == d.indexOf ("ob16lock") + 1 && d.indexOf ("ob1grid") == d.indexOf ("orbiseed") + ob::extDrumGlobals
+           && d.indexOf ("ob2grid") == d.indexOf ("ob1grid") + ob::extDrumFields && d.indexOf ("ob16rmotif") + 1 == d.indexOf ("orbiensvar")
+           && d.indexOf ("ob1rmotif") == d.indexOf ("ob1grid") + ob::xMotif, "v2 : positions (\xC3\xA0 la fin)");
+    // v3 (29 nov. 2026) : variation d'ensemble, après la v2
+    CHECK (d.indexOf ("orbiensphr") == d.indexOf ("orbiensvar") + ob::enPhrase && d.indexOf ("orbiensfpad") == d.indexOf ("orbiensvar") + ob::enFirstPad
+           && d.indexOf ("orbiensfpad") == (int) d.params.size() - 1, "v3 : variation d'ensemble (\xC3\xA0 la fin)");
+    CHECK (d.params[(size_t) d.indexOf ("orbiensroll")].choices.size() == 16 && d.params[(size_t) d.indexOf ("orbiensvar")].def == 0.0f
+           && (int) d.params[(size_t) d.indexOf ("orbiensroll")].def >= 0, "v3 : sons du roulement et du premier temps");
+    {
+        // chaque variation d'ensemble joue (et le premier temps), sans valeur folle
+        for (int ev = 0; ev < ob::numEnsVars; ++ev)
+            for (int ef = 0; ef < 4; ++ef)
+            {
+                const auto e = run ({ { "orbion", 1.0f }, { "ob2hits", 2.0f }, { "ob2len", 5.0f }, { "orbiensvar", (float) ev }, { "orbiensphr", (float) (ev % 3) },
+                                      { "orbiensscope", (float) (ef & 1) }, { "orbiensfirst", (float) ef } }, true, h);
+                CHECK (std::isfinite (e.first) && e.first > 1.0f && e.second == 33, (std::string ("variation d'ensemble ") + std::to_string (ev) + ", premier temps " + std::to_string (ef)).c_str());
+            }
+        // le générateur : phrase de 2 mesures, une orbite en croches sur 1 mesure (8 coups par mesure)
+        ob::Orb o; o.k = 1; o.hits = 8; o.lq = 4.0; o.grid = 1; o.vel = 0.8; o.phrase = 4;
+        auto count = [&] (int ev, bool centre, int k, double from, double to) {
+            ob::Ctx x; x.qps = 2.0; x.ensVar = ev; x.ensBars = 2; x.ensCentre = centre;
+            auto oo = o; oo.k = k;
+            int n = 0;
+            for (long long c = 0; c < 4; ++c) ob::tourHits (oo, x, c, [&] (const ob::Hit& hh) { if (hh.t >= from - 1.0e-9 && hh.t < to - 1.0e-9) ++n; });
+            return n;
+        };
+        CHECK (count (ob::evNone, false, 1, 0, 16) == 32, "ensemble : sans variation, 8 croches par mesure");
+        CHECK (count (ob::evSilence, false, 1, 4, 8) == 0 && count (ob::evSilence, false, 1, 0, 4) == 8 && count (ob::evSilence, false, 1, 12, 16) == 0, "ensemble : silence de la derni\xC3\xA8re mesure de chaque phrase");
+        CHECK (count (ob::evBreak1, false, 1, 4, 8) == 6 && count (ob::evBreak2, false, 1, 4, 8) == 4, "ensemble : break du dernier temps, des deux derniers");
+        CHECK (count (ob::evSilence, false, 0, 4, 8) == 8 && count (ob::evSilence, true, 0, 4, 8) == 0, "ensemble : le centre seulement s'il est compris");
+        CHECK (count (ob::evDense, false, 1, 4, 8) == 16, "ensemble : plus dense (doubles croches)");
+        CHECK (count (ob::evFill, false, 1, 4, 6) == 4 && count (ob::evFill, false, 1, 6, 8) == 8 && count (ob::evFillTri, false, 1, 6, 8) == 12,
+               "ensemble : fill de la deuxi\xC3\xA8me moiti\xC3\xA9 (doubles, triolets)");
+        // roulement final et son du premier temps
+        ob::Ctx x; x.qps = 2.0; x.ensVar = ob::evRoll; x.ensBars = 2; x.ensFirst = ob::efPad;
+        int rolls = 0, firsts = 0;
+        ob::ensembleHits (x, 3, 9, 0.0, 16.0, [&] (const ob::Hit& hh) { if (hh.value == 3 && hh.t >= 7.0 - 1.0e-9) ++rolls; if (hh.value == 9 && std::abs (std::fmod (hh.t, 8.0)) < 1.0e-9) ++firsts; });
+        CHECK (rolls == 8 && firsts == 2, "ensemble : roulement final (4 doubles par phrase), son du premier temps");
+        // accent sur le 1 de la phrase
+        ob::Ctx xa; xa.qps = 2.0; xa.ensFirst = ob::efAccent; xa.ensBars = 2;
+        float v0 = 0.0f, v8 = 0.0f, v4 = 0.0f;
+        for (long long c = 0; c < 4; ++c) ob::tourHits (o, xa, c, [&] (const ob::Hit& hh) { if (std::abs (hh.t) < 1.0e-9) v0 = hh.vel; if (std::abs (hh.t - 8.0) < 1.0e-9) v8 = hh.vel; if (std::abs (hh.t - 4.0) < 1.0e-9) v4 = hh.vel; });
+        CHECK (v0 > 0.95f && v8 > 0.95f && std::abs (v4 - 0.8f) < 1.0e-4f, "ensemble : accent sur le premier temps de la phrase");
+    }
+    {
+        // 29 nov. 2026 : une grille changée en cours de tour vaut tout de suite (pas au tour suivant)
+        auto inst = createInstrument ("drum90");
+        inst->prepare (48000.0, 32);
+        inst->setTempo (120.0);
+        auto p = defaults (d);
+        p[(size_t) d.indexOf ("orbion")] = 1.0f;
+        for (int k = 1; k <= 16; ++k) p[(size_t) d.indexOf ("ob" + std::to_string (k) + "hits")] = 0.0f;
+        p[(size_t) d.indexOf ("ob1hits")] = 3.0f; p[(size_t) d.indexOf ("ob1len")] = 5.0f; // 3 coups par mesure, libres : 0, 1,33, 2,67
+        std::vector<float> L (32), R (32);
+        std::vector<double> at;
+        float prev = 0.0f;
+        for (int b = 0; b < 1500 * 2; ++b) // 2 s = une mesure à 120
+        {
+            const double q = b * 32 / 48000.0 * 2.0;
+            if (q >= 0.5 && p[(size_t) d.indexOf ("ob1grid")] < 0.5f) p[(size_t) d.indexOf ("ob1grid")] = 2.0f; // doubles : 0, 1,5, 2,75
+            inst->setPosition (q, true);
+            std::fill (L.begin(), L.end(), 0.0f); std::fill (R.begin(), R.end(), 0.0f);
+            inst->render (L.data(), R.data(), 32, p.data());
+            float pk = 0.0f; for (float x : L) pk = std::max (pk, std::abs (x));
+            if (pk > 0.05f && prev < 0.02f) at.push_back (q);
+            prev = pk;
+        }
+        std::printf ("  grille chang\xC3\xA9" "e en cours de tour :");
+        for (auto q : at) std::printf (" %.3f", q);
+        std::printf ("\n");
+        CHECK (at.size() == 3 && std::abs (at[1] - 1.5) < 0.02 && std::abs (at[2] - 2.75) < 0.02, "grille chang\xC3\xA9" "e en cours de tour : tout de suite");
+    }
+    for (int mo = 0; mo < ob::numRhythmMotifs; ++mo)
+        for (int va = 0; va < 7; ++va)
+        {
+            const auto e = run ({ { "orbion", 1.0f }, { "ob2hits", 4.0f }, { "ob2len", 5.0f }, { "ob2rmotif", (float) mo }, { "ob2var", (float) va }, { "ob2phrase", 0.0f },
+                                  { "ob2grid", (float) (va % 6) }, { "ob2acc", (float) ((mo * 3 + va) % grv::instruments::orbi::numAccents) }, { "ob5rmotif", (float) ((mo + 3) % ob::numRhythmMotifs) }, { "ob5hits", 3.0f } }, true, h);
+            CHECK (std::isfinite (e.first) && e.first > 1.0f && e.second == 33, (std::string ("motif rythmique ") + std::to_string (mo) + ", variation " + std::to_string (va)).c_str());
+        }
+    testOrbitoriumV2Generateur();
 }
 
 static void testGamerLover()
@@ -801,7 +1795,7 @@ static void testKickForge()
     const std::string name = "kick forge : couches, biblioth\xC3\xA8que, rack, hauteur, fil de calcul";
     namespace k = grv::instruments::kf;
     const auto& d = *[] { for (const auto* x : instrumentCatalog()) if (x->type == "kickforge") return x; return (const ModuleDesc*) nullptr; }();
-    CHECK ((int) d.params.size() == k::numSlots() && d.indexOf ("style") == k::gStyle && d.indexOf ("autogain") == k::gAutogain, "positions des r\xC3\xA9glages");
+    CHECK (d.indexOf ("orbion") == k::numSlots() && d.indexOf ("style") == k::gStyle && d.indexOf ("autogain") == k::gAutogain, "positions des r\xC3\xA9glages");
     for (int l = 0; l < k::numLayers; ++l)
         for (int q = 0; q < k::numLayerParams; ++q)
             CHECK (d.indexOf (k::layerPrefix (l) + k::layerIds[q]) == l * k::numLayerParams + q, "bloc d'une couche");
@@ -986,7 +1980,7 @@ static void testMicroTonnerre()
     namespace m = grv::instruments::mt;
     const auto& d = *[] { for (const auto* x : instrumentCatalog()) if (x->type == "microton") return x; return (const ModuleDesc*) nullptr; }();
     CHECK (d.drumKit && d.padNames.size() == 8 && d.padKinds.size() == 8, "batterie \xC3\xA0 8 canaux");
-    CHECK ((int) d.params.size() == m::numSlots && d.indexOf ("volume") == m::volumeIndex, "positions des r\xC3\xA9glages");
+    CHECK (d.indexOf ("orbion") == m::numSlots && d.indexOf ("volume") == m::volumeIndex, "positions des r\xC3\xA9glages");
     for (int c = 0; c < 8; ++c)
         for (int k = 0; k < m::numCh; ++k)
             CHECK (d.indexOf (m::prefix (c) + m::chIds[k]) == c * m::numCh + k, "bloc d'un canal");
@@ -4133,6 +5127,11 @@ int main (int argc, char** argv)
     testGlutamake();
     testGamerLover();
     testCrocGlace();
+    testMycelium();
+    testOrbitorium();
+    testOrbitoriumMelodique();
+    testOrbitoriumTousSynthes();
+    testOrbitoriumToutesBatteries();
     testGoodDoctor();
     testGoodDoctor2();
     testMicroTonnerre();

@@ -73,8 +73,15 @@ std::vector<Note> phraseFor (const std::string& cat, double& length)
 }
 
 /** Cible d'intensité instantanée maximale (LUFS) selon la catégorie. */
-double targetFor (const std::string& cat)
+double targetFor (const std::string& type, const std::string& cat)
 {
+    // 28 nov. 2026 (soir) : Mycélium — ses nappes, atmosphères et sons organiques se jouent souvent note à note ;
+    // mesurés sur un accord de 4 notes, ils sortaient environ 6 dB sous ses effets, mesurés sur une seule note
+    // (retour d'Henrico : « les nappes sont très très basses à côté des zaps »)
+    if (type == "myc" && (cat == "Nappes" || cat == "Atmosph\xC3\xA8res" || cat == "Organiques")) return -13.0;
+    // 29 nov. 2026 (Mycélium 2, retour d'Henrico : « les volumes ne sont pas forts, c'est un des plus bas ») : ses sons,
+    // plus denses maintenant (Densité, Mordant), visent 1 dB de plus que les autres synthés, 1,5 dB pour les effets
+    if (type == "myc") return cat == "Effets" ? -16.5 : -15.0;
     // des sons francs mais avec de la marge pour un mélange à 16 pistes (le maître a son limiteur)
     if (cat == "Nappes" || cat == "Cordes" || cat == "Effets") return -18.0;
     return -16.0;
@@ -134,7 +141,7 @@ Result render (const std::string& type, const Preset& pr)
 
 int main (int argc, char* argv[])
 {
-    const std::vector<std::string> types { "acid", "mono", "poly5", "polyj", "hybrid", "morph", "pads", "ms20", "sh101", "blo", "ob6", "orbit", "fm6", "fm4", "fmx", "muse", "hots", "lyra", "bitm", "dfam", "voc16", "vocstr", "vocspec", "vocsyn", "gluta", "gooddoc", "gooddoc2", "gamer", "croc" };
+    const std::vector<std::string> types { "acid", "mono", "poly5", "polyj", "hybrid", "morph", "pads", "ms20", "sh101", "blo", "ob6", "orbit", "fm6", "fm4", "fmx", "muse", "hots", "lyra", "bitm", "dfam", "voc16", "vocstr", "vocspec", "vocsyn", "gluta", "gooddoc", "gooddoc2", "gamer", "croc", "myc" };
     int problems = 0;
     std::map<std::string, std::map<std::string, double>> corrections;
     double worstLoad = 0.0;
@@ -172,7 +179,7 @@ int main (int argc, char* argv[])
             if (ringing) std::printf ("ECHEC %s / %s : le son ne s'\xC3\xA9teint pas (%.1f dB 16 s apr\xC3\xA8s les notes)\n", type.c_str(), pr.name.c_str(), r.tailDb);
             if (! r.finite || silent || ringing) ++problems;
             // vers la cible de la catégorie, sans dépasser -1 dBTP de crête vraie
-            if (! pr.category.empty() && ! silent) corrections[type][pr.name] = std::min (targetFor (pr.category) - r.lufs, -1.0 - r.peakDb);
+            if (! pr.category.empty() && ! silent) corrections[type][pr.name] = std::min (targetFor (type, pr.category) - r.lufs, -1.0 - r.peakDb);
         }
         std::printf ("  %s : %zu sons", type.c_str(), d->presets.size());
         for (const auto& [c, n] : perCat) std::printf (" · %s %d", c.c_str(), n);

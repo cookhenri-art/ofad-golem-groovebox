@@ -26,6 +26,7 @@ import { MacroPage } from "./MacroPage";
 import { KfKeys } from "./faces/KfPanel";
 import { FACE_LAYOUTS } from "./faces/layouts";
 import { PanelPage, Wheels } from "./faces/SynthPanel";
+import type { FacePage } from "./faces/SynthPanel";
 import { faceSkinStyle, fm1FondStyle, useFm1Fond } from "../skin/skins";
 import { openSampleEditor } from "./SampleEditor"; // 1.1 : éditeur d'échantillon unique
 
@@ -59,6 +60,7 @@ const FACES: Record<string, { accent: string; panel: string; cheeks?: boolean; t
   kickforge: { accent: "oklch(0.78 0.17 55)", panel: "oklch(0.16 0.01 40)", tag: "Constructeur de kicks par couches" },
   gamer:   { accent: "oklch(0.88 0.17 90)",  panel: "oklch(0.18 0.06 285)", tag: "Puces de consoles 8 et 16 bits, batterie de console, sortie d'époque" },
   croc:    { accent: "oklch(0.82 0.13 210)", panel: "oklch(0.14 0.02 250)", tag: "Synthé psy : tables d'ondes, FM, séquenceur de LFO, ORB à quatre sons" },
+  myc:     { accent: "#ff3df2", panel: "#0d0a1f", tag: "Instrument inventé : étincelles, trois chambres imbriquées, gestes, générations" },
   fm6:     { accent: "oklch(0.8 0.12 175)",  panel: "oklch(0.16 0.008 40)",  cheeks: true, tag: "FM à 6 opérateurs" },
   fm4:     { accent: "oklch(0.82 0.15 300)", panel: "oklch(0.17 0.012 290)", tag: "FM à 4 opérateurs" },
   fmx:     { accent: "oklch(0.8 0.16 55)",   panel: "oklch(0.16 0.01 50)",   tag: "FM à 6 opérateurs, matrice libre" },
@@ -322,6 +324,16 @@ function FitScale({ children, fitKey }: { children: React.ReactNode; fitKey: str
   );
 }
 
+/** 29 nov. 2026 (retour d'Henrico : « dès qu'on touche un bouton, ça revient en haut ») : les pages ajoutées à
+    une façade (Pas, Orbitorium) sont créées une seule fois. Recréées à chaque rendu, elles passaient pour une autre
+    page : la façade repartait du haut et se remettait en page à chaque réglage touché. */
+const ADDED_PAGES = new Map<string, FacePage>();
+function addedPage(key: string, make: () => FacePage): FacePage {
+  let p = ADDED_PAGES.get(key);
+  if (!p) { p = make(); ADDED_PAGES.set(key, p); }
+  return p;
+}
+
 /** 1.1 : fenêtre des préréglages (ou de la bibliothèque) de la façade. Sur téléphone la façade entière
     défile : la fenêtre suit la partie visible de l'écran, à sa hauteur exacte, pour que le haut de la
     liste et « Enregistrer ce son » restent toujours visibles (avant : elle prenait toute la hauteur de
@@ -433,8 +445,15 @@ export function InstrumentFace() {
   const layout = FACE_LAYOUTS[m.type];
   // synthés mélodiques : page « Pas » (rangée de pas façon basse acide, même séquence que l'écran Séquence)
   const stepsPage = layout && !m.drumKit && !["acid", "octa"].includes(m.type)
-    ? [{ id: "steps", label: "Pas", rows: [[{ title: "Pas de la séquence (ligne 1) · note, octave, vélocité, durée, accent, glissé", cols: 1, grow: 1, ctl: [], custom: "steps303" }]] }] : [];
-  const facePages = layout ? [...(phoneUi && layout.phonePages ? layout.phonePages : layout.pages), ...stepsPage] : []; // 1.3 : pages propres au téléphone (Gamer Lover, essai)
+    ? [addedPage("steps", () => ({ id: "steps", label: "Pas", rows: [[{ title: "Pas de la séquence (ligne 1) · note, octave, vélocité, durée, accent, glissé", cols: 1, grow: 1, ctl: [], custom: "steps303" }]] }))] : [];
+  // 29 nov. 2026 : l'Orbitorium mélodique sur tous les synthés — sa page est ajoutée quand la façade ne l'a pas déjà
+  const basePages = layout ? (phoneUi && layout.phonePages ? layout.phonePages : layout.pages) : [];
+  // (et sur toutes les boîtes à rythmes)
+  const orbiMel = m.params.some((p) => p.id === "omon"), orbiDrum = m.params.some((p) => p.id === "orbion");
+  const orbiPage = layout && (orbiMel || orbiDrum) && !basePages.some((p) => p.id === "orbi")
+    ? [addedPage(orbiMel ? "orbi-mel" : "orbi-drum", () => ({ id: "orbi", label: "Orbitorium", rows: [[{ title: orbiMel ? "Orbitorium · chaque orbite joue une note de la gamme, à sa vitesse, autour de la tonique"
+      : "Orbitorium · chaque son tourne sur son orbite, à sa vitesse, autour du centre", ctl: [], custom: "orbitorium", grow: 1 }]] }))] : [];
+  const facePages = layout ? [...basePages, ...stepsPage, ...orbiPage] : []; // 1.3 : pages propres au téléphone (Gamer Lover, essai)
   const midiTrack = m.type === "midiext"; // après la 1.1 : piste MIDI — page « Pas » (séquence et verrous) comme les synthés
   const pages = layout ? [...facePages.map((p) => ({ id: p.id, label: p.label })), { id: "track", label: "Modulations de la piste" }, { id: "macros", label: "Macros" }]
     : [{ id: "sound", label: "Son" }, ...(midiTrack ? [{ id: "steps", label: "Pas" }] : []), { id: "mod", label: "Modulation" }, { id: "macros", label: "Macros" }];

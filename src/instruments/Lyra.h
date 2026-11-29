@@ -157,6 +157,7 @@ namespace lyra
                                 { "dmod1", 40 }, { "dmod2", 30 }, { "dmix", 40 }, { "drive", 30 }, { "level", -6.8f } }, "Effets" },
             };
             addFactoryBank (m); // banque d'usine, au moins 10 sons par catégorie (FactoryBanks.h)
+            orbi::addMelodicAll (m); // 29 nov. 2026 : Orbitorium mélodique (réglages à la fin : projets plus anciens à l'arrêt)
             return m;
         }();
         return d;
@@ -195,6 +196,7 @@ public:
     {
         sr = sampleRate;
         d1.prepare (sr); d2.prepare (sr);
+        orbiHost.bind (lyra::desc()); // 29 nov. 2026 : Orbitorium mélodique
         reset();
     }
     void reset() noexcept override
@@ -203,6 +205,7 @@ public:
         d1.reset(); d2.reset();
         lfoPhA = lfoPhB = 0.0; lfoOut = 0.0; fb = 0.0; y1 = y2 = 0.0; fz1 = fz2 = 0.0; fG = fK = -1.0; dcL = dcR = 0.0; dcXL = dcXR = 0.0;
         held.fill (0); voiceHeld.fill (0); noteVoice.fill (-1); nextVoice = 0;
+        orbiHost.reset();
     }
 
     void noteOn (int note, float velocity) noexcept override
@@ -241,7 +244,21 @@ public:
         return std::abs (y1) > 1.0e-5 || std::abs (y2) > 1.0e-5 || std::abs (fz1) > 1.0e-5 || std::abs (fz2) > 1.0e-5;
     }
 
+    /** 29 nov. 2026 : Orbitorium mélodique — ses notes sont jouées par blocs de 64 échantillons au plus, avant le son. */
     void render (float* L, float* R, int n, const float* p) noexcept override
+    {
+        if (! orbiHost.needed (p)) { renderBlock (L, R, n, p); return; }
+        for (int o = 0; o < n; o += 64)
+        {
+            const int k = std::min (64, n - o);
+            orbiHost.run (p, k, sr, bpm, [this] (int nt, float v) { noteOn (nt, v); }, [this] (int nt) { noteOff (nt); });
+            renderBlock (L + o, R + o, k, p);
+        }
+    }
+    void setPosition (double ppq, bool playing) noexcept override { orbiHost.setPosition (ppq, playing); }
+    int status (float* out, int max) const noexcept override { return orbiHost.status (out, max); }
+
+    void renderBlock (float* L, float* R, int n, const float* p) noexcept
     {
         using namespace lyra;
         keyboard = p[play] > 0.5f;
@@ -396,6 +413,7 @@ private:
     double sr = 48000.0, lfoPhA = 0.0, lfoPhB = 0.0, lfoOut = 0.0, fb = 0.0, y1 = 0.0, y2 = 0.0, dcL = 0.0, dcR = 0.0, dcXL = 0.0, dcXR = 0.0;
     double fz1 = 0.0, fz2 = 0.0, fG = -1.0, fK = 2.0; // filtre d'état (v0.46)
     double bpm = 120.0;
+    orbi::MelodicHost orbiHost; // 29 nov. 2026 : Orbitorium mélodique
     int nextVoice = 0;
     bool keyboard = false;
 };

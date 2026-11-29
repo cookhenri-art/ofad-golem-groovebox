@@ -28,6 +28,7 @@
 #include "../synth/SynthCore.h"
 #include "../dsp/EqFilters.h"
 #include "../engine/Module.h"
+#include "Orbitorium.h"
 
 #include <array>
 #include <cmath>
@@ -250,7 +251,11 @@ public:
 
     const ModuleDesc& desc() const noexcept override { return mt::desc(); }
 
-    void prepare (double s, int) override { sr = s > 0.0 ? s : 48000.0; reset(); }
+    void prepare (double s, int) override { sr = s > 0.0 ? s : 48000.0; orbiHost.bind (mt::desc()); reset(); }
+    // 29 nov. 2026 : Orbitorium (toutes les boîtes à rythmes)
+    void setTempo (double b) noexcept override { bpm = b; }
+    void setPosition (double ppq, bool playing) noexcept override { orbiHost.setPosition (ppq, playing); }
+    int status (float* out, int max) const noexcept override { return orbiHost.status (out, max); }
 
     void reset() noexcept override
     {
@@ -296,6 +301,8 @@ public:
 
     void render (float* left, float* right, int n, const float* p) noexcept override
     {
+        // 29 nov. 2026 : les orbites déclenchent les canaux au début du bloc (avant le rendu)
+        orbiHost.run (p, n, sr, bpm, [this] (int pad, float v) { nextAccent = 0.0f; noteOn (pad, v); });
         for (int done = 0; done < n;)
         {
             const int m = std::min (maxChunk, n - done);
@@ -399,7 +406,7 @@ private:
             const bool chain = chainFx[0] != nullptr || chainFx[1] != nullptr;
 
             // niveau, panoramique et envois (passage en douceur d'un bloc à l'autre)
-            const auto lvl = q[cLevel] <= -47.9f ? 0.0f : (float) dsp::dbToGain (std::min (12.0f, q[cLevel])) * master;
+            const auto lvl = q[cLevel] <= -47.9f ? 0.0f : (float) dsp::dbToGain (std::min (12.0f, q[cLevel])) * master * orbiHost.gain (p, c); // gravité de l'Orbitorium
             const auto pan = std::clamp (q[cPan] / 100.0f, -1.0f, 1.0f);
             const auto tl = lvl * std::min (1.0f, 1.0f - pan), tr = lvl * std::min (1.0f, 1.0f + pan);
             const auto sa = std::clamp (q[cSendA] / 100.0f, 0.0f, 1.0f), sb = std::clamp (q[cSendB] / 100.0f, 0.0f, 1.0f);
@@ -472,7 +479,8 @@ private:
     struct Pending { float vel = 1.0f, acc = 0.0f; };
     struct ChBlockEx : mt::ChBlock { double svfFc = -1.0, svfQ = -1.0; };
 
-    double sr = 48000.0;
+    double sr = 48000.0, bpm = 120.0;
+    orbi::DrumHost orbiHost; // 29 nov. 2026 : Orbitorium
     std::array<std::array<mt::Voice, 2>, mt::numChannels> voices {};
     std::array<int, mt::numChannels> curVoice {};
     std::array<ChBlockEx, mt::numChannels> blk {};
@@ -576,6 +584,7 @@ namespace grv::instruments::mt
             Preset init0 { "Init", {}, "Init" };
             m.presets.push_back (init0);
             addFactoryKits (m);
+            orbi::addDrumAll (m); // 29 nov. 2026 : Orbitorium sur toutes les boîtes à rythmes (réglages à la fin)
             return m;
         }();
         return d;
