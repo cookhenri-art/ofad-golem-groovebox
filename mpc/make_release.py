@@ -88,13 +88,24 @@ def main():
     sdir = os.path.join(out, "screenshots")
     os.makedirs(os.path.join(sdir, "instruments"))
     os.makedirs(os.path.join(sdir, "effects"))
-    extra = {"kickforge": ["page_1_0.png", "page_3_0.png"], "gooddoc2": ["page_1_0.png"], "drumA": ["page_1_0.png"]}
+    # captures en plus de l'écran principal, données par le NOM de la touche (30 nov. 2026 : l'ordre des touches change,
+    # GLOBAL et ORBI viennent en tête) ; page_<touche>_0.png, la touche lue dans l'habillage construit
+    extra = {"kickforge": ["COUCHES", "IMPACT"], "gooddoc2": ["OSC A"], "drumA": ["1 BD"]}
+
+    def tab_pages(m, names):
+        tui = os.path.join(HERE, "out", m["name"], "build", "OFAD - VST - " + m["name"], "Plugin Skins", "TUI.json")
+        try:
+            tabs = json.load(open(tui, encoding="utf-8"))["pageData"]["tabs"]
+        except (OSError, ValueError, KeyError):
+            return []
+        fn = {t["tabName"]: t["fnKeyIndex"] for t in tabs if t.get("fnKeySubIndex", 0) == 0}
+        return ["page_%d_0.png" % fn[n] for n in names if n in fn]
     shots = {}
     for m in mods:
         src = os.path.join(a.shots, m["key"])
         if not os.path.isdir(src):
             continue
-        pages = ["page_0_0.png"] + extra.get(m["key"], [])
+        pages = ["page_0_0.png"] + tab_pages(m, extra.get(m["key"], []))
         files = []
         for i, pgf in enumerate(pages):
             p = os.path.join(src, pgf)

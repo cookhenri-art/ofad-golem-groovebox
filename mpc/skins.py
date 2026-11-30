@@ -168,6 +168,10 @@ def load_params(catalog_path, kind, key, params_json):
             continue
         q = P(b["index"], "__extra_%d" % b["index"], b["name"], None, None, b["choices"] if b["kind"] == "choice" and not b["name"].startswith(("Sample", "Firmware")) else [])
         q.extra_kind = "file" if b["name"].startswith(("Sample", "Firmware", "Dossier")) else ("choice" if q.choices else "int")
+        if _re.match(r"^(Pad|Couche|Layer) \d+$", b["name"]):
+            # 30 nov. 2026 : sélecteurs de fichier des emplacements « Pad N » (boîtes à rythmes) et « Couche N » :
+            # comme « Sample N », remplacés par la page CHARGER (ils s'affichaient sur l'écran GLOBAL)
+            q.extra_kind = "file"
         if b["name"].startswith("Decouper "):
             # 26 nov. 2026 : Cutsample, « Découper en 16 » / « sur les attaques » (boutons du greffon)
             q.extra_kind = "cut"
@@ -231,7 +235,7 @@ def load_params(catalog_path, kind, key, params_json):
     if any(getattr(q, "extra_kind", "") == "nav" for q in out.values()):
         # 26 nov. 2026 : un seul endroit pour charger un sample, la page CHARGER (navigateur des disques) ;
         # plus de sélecteurs Dossier / Sample à molette (les réglages restent, pour les projets enregistrés)
-        extras = [q for q in extras if not (q.extra_kind == "file" and _re.match(r"^(Dossier|Sample)\b", q.name))]
+        extras = [q for q in extras if not (q.extra_kind == "file" and _re.match(r"^(Dossier|Sample|Pad|Couche|Layer)\b", q.name))]
     out["__extras__"] = extras
     out["__orbi_x__"] = orbi_x
     return out
@@ -3279,8 +3283,15 @@ def auto_skin_flow(skin, P_, mod, face, title, accent, console=None):
         head = ([FItem("menu", nav["slot"], "Charger dans", 150, 22)] if len(nav["slot"].choices) > 1 else []) + [
                 FItem("navrow", nav["prev"], "< Page", 150, 48), FItem("navrow", nav["next"], "Page >", 150, 48), row("up", "txt0", 400)]
         rows = [row("row%d" % r, "txt%d" % r) for r in range(1, 11)]
-        tabs.insert(0, ["CHARGER", [[FPanel("Charger un sample · toucher un dossier, puis un fichier · la ligne du haut revient aux dossiers", head, pfill, accent),
-                                     FPanel("Dossiers et fichiers", rows, pfill, accent)]]])
+        charger = ["CHARGER", [[FPanel("Charger un sample · toucher un dossier, puis un fichier · la ligne du haut revient aux dossiers", head, pfill, accent),
+                                FPanel("Dossiers et fichiers", rows, pfill, accent)]]]
+        # 30 nov. 2026 : boîtes à rythmes : CHARGER après GLOBAL et ORBI (collés à KIT, demande d'Henrico) ;
+        # échantillonneurs : CHARGER en premier, comme avant
+        after = [i for i, t in enumerate(tabs) if t[0] == "ORBI" or (kit_tab is not None and t is kit_tab)]
+        if kit and mod.get("type") not in ("sampler", "sp", "octa", "keys") and after:
+            tabs.insert(max(after) + 1, charger)
+        else:
+            tabs.insert(0, charger)
         # 26 nov. 2026 : page DÉCOUPE (Cutsample, Poussière) : comme dans GOLEM, découper le sample en zones
         cuts = [q for q in P_.values() if getattr(q, "extra_kind", "") == "cut"]
         dec = [P_[i] for i in ("slicecnt", "slicepage", "slices", "choke") if i in P_]
