@@ -41,6 +41,8 @@ def _load():
 
 
 DICT = _load()
+# 30 nov. 2026 : traductions propres à un greffon, prioritaires sur le dictionnaire (même mot français, autre sens)
+CTX = {"myc": {"Cloche": "Bell"}}
 NUM = re.compile(r"-?\d+(?:[.,]\d+)?")
 # clés repliées (sans accents) et en capitales : les textes des greffons sont repliés en ASCII
 FOLDED, UPPER = {}, {}

@@ -350,6 +350,9 @@ def english_module(m):
         en = I.translate(t)
         if en != t:
             table[t] = en
+    for t, en in I.CTX.get(m["key"], {}).items():
+        if t in texts:
+            table[t] = en
     e = dict(m)
     e["name"] = I.plugin_name(m["name"], entry["name"] if entry else None)
     e["base_name"] = e["name"].split(" - ", 1)[1]

@@ -31,6 +31,7 @@ GEN_UI = None  # module tools/gen_ui.py du kit, chargé par load_gen_ui()
 # la même traduction que le greffon (i18n_en.py). Les textes restés en français sont notés dans MISSING.
 LANG = "fr"
 MISSING = set()
+CTX_KEY = [None]   # greffon en cours (traductions propres à un greffon, i18n_en.CTX)
 # réglages propres à l'adaptateur (GolemMpc.h) : nom anglais → nom français, pour les règles de ce fichier
 _EXTRA_FR = {"Folder": "Dossier", "Folder name": "Nom dossier", "File name": "Nom fichier",
               "Nav slot": "Nav emplacement", "Nav previous page": "Nav page precedente", "Nav next page": "Nav page suivante",
@@ -43,6 +44,9 @@ def tr(s):
     if LANG != "en" or not isinstance(s, str):
         return s
     import i18n_en as I
+    ctx = I.CTX.get(CTX_KEY[0], {})
+    if s in ctx:   # traduction propre à ce greffon (« Cloche » de Mycélium = Bell, pas Cowbell)
+        return ctx[s]
     if s in I.EN_VALUES and s not in I.DICT:   # déjà en anglais (noms des réglages venus du greffon)
         return s
     t = I.translate(s)
@@ -3683,6 +3687,14 @@ ORBI_LABELS = {"omon": "Marche", "omscale": "Gamme", "omroot": "Tonique", "omoct
                "pad": "Son", "rmotif": "Motif"}
 for _k in range(1, 6):
     ORBI_LABELS["omkp%d" % _k] = "Tonalité %d" % _k
+# 30 nov. 2026 : dans la version anglaise, « Accord » se traduit « Tune » (accordage) ; ici c'est la durée de l'accord
+ORBI_LABELS_EN = {"omchord": "Chord length"}
+
+
+def orbi_label(key):
+    if LANG == "en" and key in ORBI_LABELS_EN:
+        return ORBI_LABELS_EN[key]
+    return ORBI_LABELS.get(key, key)
 
 
 ORBI_DATA = [None]
@@ -3723,9 +3735,9 @@ def orbi_screens(od, n):
         elif key == "sel":
             q, lab = od["sel"], "Orbite"
         elif key in mir:
-            q, lab = mir[key], ORBI_LABELS.get(key, key)
+            q, lab = mir[key], orbi_label(key)
         else:
-            q, lab = g.get(key), ORBI_LABELS.get(key, key)
+            q, lab = g.get(key), orbi_label(key)
         return make_ctl(q, kind, lab) if q is not None else None
     def pan(title, tone, keys, kinds=None):
         cs = [C(k, (kinds or {}).get(k, "")) for k in keys]
@@ -3774,6 +3786,7 @@ def drop_internal_seq(params, mod):
 def build(sdk, key, kind, params_json, catalog, out_dir, envelope=True, title=None, lang="fr"):
     load_gen_ui(sdk)
     set_lang(lang)
+    CTX_KEY[0] = key
     global PAN_TITLE
     TXT_BIG[0] = key in BIG_KEYS
     PAN_TITLE = 36 if TXT_BIG[0] else 30
