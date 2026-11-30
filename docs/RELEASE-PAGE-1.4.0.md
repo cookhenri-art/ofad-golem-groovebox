@@ -105,6 +105,7 @@ Nouvelle version des **greffons pour Akai Force et MPC autonomes** : **Mycélium
   <img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/galerie/instruments-4.jpg" alt="Instruments : vocodeurs, Pieuvre 8, entrée audio, Glutamake, Good Doctor">
   <img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/galerie/instruments-5.jpg" alt="Instruments : FM Player et Piste MIDI">
   <img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/galerie/instruments-6.jpg" alt="Instruments : Good Doctor 2, Micro Tonnerre, Kick Forge, Gamer Lover">
+  <img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/galerie/instruments-7.jpg" alt="Croc Glacé : Son, ORB, SEQ, Effets">
 </p>
 
 <p align="center">
