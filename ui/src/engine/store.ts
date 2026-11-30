@@ -576,6 +576,9 @@ function sceneHeldValues(scope: PresetScope, channel: number, slot: number): Rec
   return out;
 }
 
+/** 30 nov. 2026 : préréglages de l'Orbitorium entier (« orbs-… ») ou d'une orbite (« orb-… »), synthés ou batteries. */
+export type OrbiPresetKind = "orbs-mel" | "orbs-drum" | "orb-mel" | "orb-drum";
+
 export const actions = {
   // v0.32 : enregistrement audio (master, pistes séparées ou les deux ; WAV ou MP3)
   audioRecStart(mode: number, format: number, follow = 0) { return callJson<AudioRecStatus>("audioRecStart", mode, format, follow); },
@@ -688,7 +691,12 @@ export const actions = {
     // après la 1.1 : on enregistre le son qu'on voit et qu'on entend — un réglage tenu par une scène (crossfader)
     // part avec la valeur de la scène, pas avec sa valeur de base cachée dessous
     const r = await callJson<string>("savePreset", scope, channel, slot, pad, bank, name, overwrite, JSON.stringify(sceneHeldValues(scope, channel, slot)));
-    if (r === "ok") { await refreshChannel(channel); await refreshTracks(); showMessage(`« ${name} » enregistré dans la banque « ${bank} »`); }
+    // 30 nov. 2026 : « ok-orbits » : l'Orbitorium était en marche, le son part avec ses orbites
+    if (r === "ok" || r === "ok-orbits") {
+      await refreshChannel(channel); await refreshTracks();
+      showMessage(r === "ok-orbits" ? `« ${name} » enregistré avec ses orbites dans la banque « ${bank} »` : `« ${name} » enregistré dans la banque « ${bank} »`, r === "ok-orbits" ? 3500 : undefined);
+      return "ok";
+    }
     else if (r === "invalid") showMessage("Nom de banque ou de préréglage invalide");
     else if (r === "error") showMessage("Impossible d'écrire le préréglage");
     return r;
@@ -705,6 +713,29 @@ export const actions = {
     showMessage(ok ? `« ${name} » mis à la corbeille` : "Suppression impossible");
   },
   revealPresets() { if (hasNative("revealPresets")) void call("revealPresets"); },
+  // 30 nov. 2026 : préréglages de l'Orbitorium (« orbs-mel », « orbs-drum » : tout l'Orbitorium ; « orb-mel »,
+  // « orb-drum » : une orbite seule). L'interface calcule et applique les valeurs ; le moteur range les fichiers.
+  async listOrbiPresets(kind: OrbiPresetKind): Promise<string[]> {
+    if (!hasNative("listOrbiPresets")) return [];
+    return (await callJson<string[]>("listOrbiPresets", kind)) ?? [];
+  },
+  async saveOrbiPreset(kind: OrbiPresetKind, name: string, values: Record<string, number>, tag: string, overwrite: boolean): Promise<string> {
+    if (!hasNative("saveOrbiPreset")) return "error";
+    const r = await callJson<string>("saveOrbiPreset", kind, name, JSON.stringify(values), tag, overwrite);
+    if (r === "invalid") showMessage("Nom invalide");
+    else if (r === "error") showMessage("Impossible d'écrire le préréglage");
+    return r;
+  },
+  async loadOrbiPreset(kind: OrbiPresetKind, name: string): Promise<{ tag: string; values: Record<string, number> } | null> {
+    if (!hasNative("loadOrbiPreset")) return null;
+    return callJson<{ tag: string; values: Record<string, number> } | null>("loadOrbiPreset", kind, name);
+  },
+  async deleteOrbiPreset(kind: OrbiPresetKind, name: string): Promise<boolean> {
+    if (!hasNative("deleteOrbiPreset")) return false;
+    const ok = !!(await call("deleteOrbiPreset", kind, name));
+    showMessage(ok ? `« ${name} » mis à la corbeille` : "Suppression impossible");
+    return ok;
+  },
   async renameTrack(track: number, name: string) { set({ tracks: await callJson<TracksData>("setTrackName", track, name) }); },
   /** v0.33 : phrase de la voix interne d'un vocodeur (vide = phrase de démonstration). */
   /** Après la 1.1 : noms des sons d'une piste dans l'ordre des numéros (son du pas). */

@@ -123,6 +123,7 @@ one and you get a polyrhythm; give each orbit its own melodic motif and the melo
 🎯 95 style presets: trance, psytrance, techno, breakbeat, big beat, electro, drum & bass, dubstep, hardcore, free
 party, build-ups
 🎲 Guided random in the style, copy / paste an orbit, and Print a few bars into your pattern to edit them by hand
+💾 Save your own orbits (the whole Orbitorium, or a single orbit type) and recall them on any synth or drum machine; a sound saved with its orbits brings them back
 
 👉 https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/v1.4.0
 

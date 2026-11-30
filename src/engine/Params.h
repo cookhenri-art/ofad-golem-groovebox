@@ -219,6 +219,27 @@ struct ModuleDesc
 /** Version 7 du format (projets, photos, scènes, préréglages perso) : les divisions au tempo
     commencent à 16 et 8 mesures (deux choix insérés avant « 4 mes. »). Vrai pour une liste
     de choix concernée. */
+/** 30 nov. 2026 : réglage de l'Orbitorium (synthés : « omon », « om1note »… ; batteries : « orbion », « ob1pad »…).
+    Un son enregistré pendant que l'Orbitorium est en marche emporte ces réglages ; un son qui n'en a pas (sons d'usine,
+    anciens sons) laisse les orbites en cours à leur place. */
+inline bool isOrbiParamId (const std::string& id) noexcept
+{
+    if (id.rfind ("orbi", 0) == 0) return true;
+    if (id.size() >= 3 && id[0] == 'o' && (id[1] == 'm' || id[1] == 'b') && id[2] >= '0' && id[2] <= '9') return true;
+    static const char* const melGlobals[] { "omon", "omswing", "omscale", "omroot", "omoct", "omscaleonly", "omrange", "omprog", "omchord",
+                                            "omevol", "omevolper", "omseed", "omkeymove", "omkeyper", "omkp1", "omkp2", "omkp3", "omkp4", "omkp5" };
+    if (id.rfind ("om", 0) == 0)
+        for (const auto* g : melGlobals)
+            if (id == g) return true;
+    return false;
+}
+
+/** Vrai si des valeurs (identifiant → valeur) contiennent des réglages de l'Orbitorium. */
+inline bool hasOrbiValues (const std::vector<std::pair<std::string, float>>& values) noexcept
+{
+    return std::any_of (values.begin(), values.end(), [] (const auto& v) { return isOrbiParamId (v.first); });
+}
+
 inline bool hasLongDivisions (const ParamDesc& d) noexcept
 {
     if (d.choices.size() < 4) return false;

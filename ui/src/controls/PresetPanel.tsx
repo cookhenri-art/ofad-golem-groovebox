@@ -4,7 +4,7 @@
 // dans une banque. Les préréglages perso servent dans tous les projets.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { actions, hasNative } from "../engine/store";
+import { actions, hasNative, useStore } from "../engine/store";
 import type { PresetScope, UserPresetList } from "../engine/protocol";
 
 const KIND_NAMES: Record<string, string> = {
@@ -58,6 +58,13 @@ export function PresetPanel({ scope, channel, slot, pad, title, current, factory
   const [saveName, setSaveName] = useState(current ?? "");
   const [confirm, setConfirm] = useState<{ kind: "replace" | "delete"; bank: string; name: string } | null>(null);
   const native = hasNative("listPresets");
+  // 30 nov. 2026 : Orbitorium en marche sur la piste : le son enregistré emporte ses orbites
+  const orbOn = useStore((s) => {
+    if (scope !== "inst") return false;
+    const m = s.catalog?.instruments.find((i) => i.type === s.tracks.tracks[channel]?.instrument);
+    const k = m ? m.params.findIndex((p) => p.id === "omon" || p.id === "orbion") : -1;
+    return k >= 0 && (s.channels[channel]?.inst?.[k] ?? 0) > 0.5;
+  });
 
   const opened = useRef(false);
   const reload = useCallback(async () => {
@@ -142,6 +149,7 @@ export function PresetPanel({ scope, channel, slot, pad, title, current, factory
                     }}>
                       {numberOf(name) > 0 && <span className="preset-n">{numberOf(name)}</span>}
                       {name}{otherKind ? <small> · son de {KIND_NAMES[kind] ?? kind}</small> : null}
+                      {scope === "inst" && kind === "orbites" ? <small title="Enregistré pendant que l'Orbitorium était en marche : le son ramène ses orbites"> · avec orbites</small> : null}
                     </button>
                     {!isFactory(bank) && (
                       <button type="button" className="preset-del" aria-label={`Mettre « ${name} » à la corbeille`} title="Mettre à la corbeille"
@@ -179,6 +187,7 @@ export function PresetPanel({ scope, channel, slot, pad, title, current, factory
             <button type="submit" className="touch touch--on" disabled={!saveBank.trim() || !saveName.trim()}>
               {scope === "pad" ? "Enregistrer ce pad" : "Enregistrer ce son"}
             </button>
+            {orbOn && <span className="sound-hint" title="Un son enregistré avec ses orbites les ramène quand on le choisit ; un son sans orbites laisse celles de la piste">Orbitorium en marche : ses orbites partent avec le son</span>}
           </form>
         )}
       </footer>

@@ -23,9 +23,15 @@
 // décalés de l'axe, sur fond sombre ; copier / coller les réglages d'une orbite sur une autre (ou sur l'orbite d'un
 // autre synthé) ; coupure, solo et cadenas sur une ligne ; batteries : variation d'ENSEMBLE (fill, plus dense,
 // silence, break, roulement final sur la dernière mesure de la phrase) et premier temps de la phrase (accent, crash).
+// 30 nov. 2026 (demande d'Henrico) : « Init » (tout muet sauf le centre, un coup par temps) ; « Mes orbites » : tout
+// l'Orbitorium enregistré sous un nom (sans le son), en tête du menu des préréglages, rappelé sur n'importe quel synthé
+// (ou n'importe quelle batterie : les sons sont remis à leur place sur un autre kit) ; types d'orbite : une orbite
+// enregistrée seule, rappelée sur l'orbite choisie (mêmes règles que Copier / Coller).
 
 import { useEffect, useRef, useState } from "react";
-import { actions, hasNative, showMessage, useStore } from "../../engine/store";
+import { actions, hasNative, showMessage, useStore, type OrbiPresetKind } from "../../engine/store";
+import { cleanName } from "../../controls/PresetPanel";
+import { currentLang, translate } from "../../i18n";
 import { noteName as noteName12, toNorm, toPlain } from "../../engine/params";
 import { STEPS_PER_BAR, type ModuleDesc } from "../../engine/protocol";
 import { paramAddress } from "../../controls/bindings";
@@ -33,7 +39,7 @@ import { Control, type Ctl } from "./SynthPanel";
 import { CHORD_Q, ENS_BARS, EVOL_Q, FREE, GRID_SPQ, KEY_PER_Q, LEN_Q, M, PHRASE, PROGS, SCALES, degreeSemis, ensembleHits, fillPadsOf, keyAt, motifScalable, pathKeyAt, noteValueName, orbitHitsQ, positionName, tourHits, type Ctx, type Orb } from "./orbiCore";
 import { OrbiFifths } from "./OrbiFifths";
 import { DRUM_PRESETS, MEL_PRESETS, STYLES, STYLE_DRUM, STYLE_MEL, resolveRoles, roleAccent, type OrbPreset } from "./orbiPresets";
-import { presetValues } from "./orbiApply";
+import { initValues, presetValues } from "./orbiApply";
 
 /** 29 nov. 2026 (soir) : nombre de degrés de chaque accordage de Mycélium (src/synth/Tuning.h, même ordre). */
 const TUN_COUNT = [12, 12, 12, 12, 12, 24, 19, 22, 31, 7, 5, 5, 7, 7, 8, 13];
@@ -83,6 +89,13 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
   const [undo, setUndo] = useState<[string, number][] | null>(null);
   const [style, setStyle] = useState("Trance");
   const [presetName, setPresetName] = useState("");
+  // 30 nov. 2026 : préréglages de l'utilisateur (« Mes orbites » et types d'orbite), nom en cours d'enregistrement
+  const catalog = useStore((s) => s.catalog);
+  const [mine, setMine] = useState<string[]>([]);
+  const [mineOrb, setMineOrb] = useState<string[]>([]);
+  const [lastOrb, setLastOrb] = useState("");
+  const [saving, setSaving] = useState<{ what: "orbs" | "orb"; name: string; exists?: boolean } | null>(null);
+  const [trash, setTrash] = useState<{ what: "orbs" | "orb"; name: string } | null>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   // 29 nov. 2026 : le ciel reste visible pendant le défilement (PC) et tient dans la hauteur du cadre qui défile
   const skyRef = useRef<HTMLDivElement>(null);
@@ -424,6 +437,105 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     showMessage(`Préréglage « ${p.name} » (${p.style}, conseillé vers ${p.bpm} BPM). « Annuler » pour revenir.`, 4000);
   };
 
+  // 30 nov. 2026 : « Init » — tout muet sauf le centre, un coup par temps
+  const initAll = () => {
+    snapshot();
+    for (const [id, v] of initValues(m)) set(id, v);
+    setPresetName("");
+    showMessage(`Init : toutes les orbites muettes, le centre joue ${mel ? "la tonique" : "la grosse caisse"} sur chaque temps. « Annuler » pour revenir.`, 4000);
+  };
+
+  // 30 nov. 2026 : « Mes orbites » (tout l'Orbitorium, sans le son) et types d'orbite (une orbite seule)
+  const ORBS: OrbiPresetKind = mel ? "orbs-mel" : "orbs-drum";
+  const ORB: OrbiPresetKind = mel ? "orb-mel" : "orb-drum";
+  const userPresets = hasNative("listOrbiPresets");
+  const reloadMine = () => {
+    void actions.listOrbiPresets(ORBS).then(setMine);
+    void actions.listOrbiPresets(ORB).then(setMineOrb);
+  };
+  useEffect(() => { reloadMine(); setLastOrb(""); setSaving(null); setTrash(null); }, [mel, m.type]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Batteries : les sons des orbites (et ceux du roulement et du premier temps) viennent d'un autre kit : chacun
+      reprend le son du même nom, sinon du même rôle (grosse caisse, caisse claire, charley…) ou de la même famille. */
+  const remapPads = (vals: Record<string, number>, fromType: string): Record<string, number> => {
+    const src = catalog?.instruments.find((i) => i.type === fromType);
+    if (!src || fromType === m.type) return vals;
+    const srcNames = src.padNames?.length ? src.padNames : src.params.find((p) => p.id === "ob1pad")?.choices ?? [];
+    const srcKinds = src.padKinds?.length ? src.padKinds : srcNames.map(() => "kick");
+    const srcRoles = resolveRoles(srcNames, srcKinds), dstRoles = resolveRoles(pads, kinds);
+    const ROLE_ORDER = ["kick", "snare", "clap", "rim", "hh", "oh", "crash", "ride", "t1", "t2", "t3", "perc", "shaker", "bass"];
+    // un même son du kit d'origine (plusieurs orbites de toms sur le même tom) garde un même son ici
+    const used = new Set<number>(), memo = new Map<number, number>();
+    const map = (v: number): number => {
+      const known = memo.get(v);
+      if (known !== undefined) return known;
+      const role = ROLE_ORDER.find((r) => srcRoles[r] === v && (dstRoles[r] ?? -1) >= 0);
+      const sameKind = kinds.findIndex((k, i) => k === srcKinds[v] && !used.has(i));
+      const sameName = pads.findIndex((n, i) => n === srcNames[v] && !used.has(i)); // même nom (« Tom aigu ») d'abord
+      const t = sameName >= 0 ? sameName : role !== undefined && !used.has(dstRoles[role]) ? dstRoles[role] : sameKind >= 0 ? sameKind : role !== undefined ? dstRoles[role] : v < pads.length ? v : 0;
+      memo.set(v, t);
+      used.add(t);
+      return t;
+    };
+    const out = { ...vals };
+    for (let k = 1; k <= N; ++k) {
+      const id = `ob${k}pad`;
+      if (typeof vals[id] === "number") out[id] = map(Math.round(vals[id]));
+    }
+    for (const id of ["orbiensroll", "orbiensfpad"]) if (typeof vals[id] === "number") out[id] = map(Math.round(vals[id]));
+    return out;
+  };
+  const loadMine = async (name: string) => {
+    const r = await actions.loadOrbiPreset(ORBS, name);
+    if (!r) { showMessage("Préréglage illisible"); return; }
+    snapshot();
+    const vals = mel ? r.values : remapPads(r.values, r.tag);
+    // tout l'Orbitorium : ce que le fichier n'a pas revient aux réglages d'origine
+    for (const id of ownIds) set(id, typeof vals[id] === "number" ? vals[id] : def(id));
+    set(ON, 1);
+    setPresetName(`mine:${name}`);
+    const other = !mel && r.tag && r.tag !== m.type;
+    showMessage(other ? `Mes orbites : « ${name} » (faites sur un autre kit : chaque orbite a pris le son du même rôle). « Annuler » pour revenir.` : `Mes orbites : « ${name} ». « Annuler » pour revenir.`, other ? 5000 : 3500);
+  };
+  const loadOrb = async (name: string) => {
+    const r = await actions.loadOrbiPreset(ORB, name);
+    if (!r) { showMessage("Préréglage illisible"); return; }
+    snapshot();
+    let n = 0;
+    for (const f of fieldsOf(sel)) if (typeof r.values[f] === "number") { set(`${PX}${s}${f}`, r.values[f]); ++n; }
+    setLastOrb(name);
+    showMessage(`« ${name} » sur ${orbitName(sel)} : ${n} réglages (${mel ? "la note" : "le son"}, la coupure, le solo et le cadenas restent). « Annuler » pour revenir.`, 4000);
+  };
+  const saveMine = async (overwrite: boolean) => {
+    if (!saving) return;
+    const name = cleanName(saving.name);
+    if (!name) return;
+    const vals: Record<string, number> = {};
+    if (saving.what === "orbs") for (const id of ownIds) vals[id] = get(id);
+    else for (const f of fieldsOf(sel)) vals[f] = get(`${PX}${s}${f}`);
+    const r = await actions.saveOrbiPreset(saving.what === "orbs" ? ORBS : ORB, name, vals, saving.what === "orbs" && !mel ? m.type : "", overwrite);
+    if (r === "exists") { setSaving({ ...saving, name, exists: true }); return; }
+    if (r !== "ok") return;
+    setSaving(null);
+    reloadMine();
+    if (saving.what === "orbs") {
+      setPresetName(`mine:${name}`);
+      showMessage(`« ${name} » rangé dans Mes orbites : il se rappelle sur ${mel ? "tous les synthés" : "toutes les batteries"} (le son ne change pas)`, 4000);
+    } else {
+      setLastOrb(name);
+      showMessage(`Type d'orbite « ${name} » rangé : il se rappelle sur l'orbite choisie de ${mel ? "n'importe quel synthé" : "n'importe quelle batterie"}`, 4000);
+    }
+  };
+  const removeMine = async () => {
+    if (!trash) return;
+    const ok = await actions.deleteOrbiPreset(trash.what === "orbs" ? ORBS : ORB, trash.name);
+    if (ok) {
+      if (trash.what === "orbs" && presetName === `mine:${trash.name}`) setPresetName("");
+      if (trash.what === "orb" && lastOrb === trash.name) setLastOrb("");
+    }
+    setTrash(null);
+    reloadMine();
+  };
+
   // Imprimer : N mesures de l'Orbitorium recopiées dans le pattern édité de la piste (le pattern est remplacé)
   const computeHits = (nBars: number) => {
     const out: { pad: number; k: number; t: number; vel: number; gapSec: number; gate: number }[] = [];
@@ -576,6 +688,26 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     for (const f of fieldsOf(sel)) set(`${PX}${s}${f}`, def(`${PX}${s}${f}`));
     showMessage(`${orbitName(sel) === "le centre" ? "Le centre" : `L'orbite ${sel}`} revient aux réglages d'origine (${mel ? "la note" : "le son"} reste). « Annuler » pour revenir.`);
   };
+  // 30 nov. 2026 : nom d'un préréglage de l'utilisateur (Mes orbites ou type d'orbite), puis confirmation de la corbeille
+  const orbiSaveForm = saving && (
+    <form className="orbi-save" onSubmit={(e) => { e.preventDefault(); void saveMine(!!saving.exists); }}>
+      {saving.exists
+        ? <span>{`« ${cleanName(saving.name)} » existe déjà. Le remplacer ?`}</span>
+        : <label>{saving.what === "orbs" ? "Nom (Mes orbites)" : `Nom du type (${orbitName(sel)})`}
+            <input type="text" autoFocus value={saving.name} maxLength={60} placeholder={saving.what === "orbs" ? (mel ? "Mon groove trance" : "Mon rythme tribe") : (mel ? "Basse roulante" : "Charley goa")}
+              onChange={(e) => setSaving({ ...saving, name: e.target.value, exists: false })} />
+          </label>}
+      <button type="submit" className="orbi-go" disabled={!cleanName(saving.name)}>{saving.exists ? "Remplacer" : "Enregistrer"}</button>
+      <button type="button" onClick={() => setSaving(null)}>Annuler</button>
+    </form>
+  );
+  const orbiTrashConfirm = trash && (
+    <div className="orbi-save">
+      <span>{`Mettre « ${trash.name} » à la corbeille ?`}</span>
+      <button type="button" className="orbi-go warn" onClick={() => void removeMine()}>Oui</button>
+      <button type="button" onClick={() => setTrash(null)}>Non</button>
+    </div>
+  );
   const tempoOrbit = { id: `${PX}${s}len`, in: Array.from({ length: FREE }, (_, i) => i), msg: "Au tempo seulement (pas en cycle libre)" };
   const ctls: Ctl[] = [
     ...(mel ? [{ id: `${PX}${s}gate`, label: "Durée", tip: "Durée de chaque note : part de l'écart jusqu'au coup suivant de l'orbite (dessinée en arc sur l'orbite). Elle s'entend sur un son qui tient (maintien de l'enveloppe au-dessus de 0 : nappes, leads, basses tenues) ; un pluck ou un son percussif s'éteint de lui-même avant la fin de la note : seules les durées très courtes le raccourcissent" } as Ctl] : []),
@@ -676,16 +808,30 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
           <Control channel={channel} module={m} ctl={{ id: "omevolper", k: "menu", label: "Tous les", dimUnless: { any: [{ id: "omevol", in: Array.from({ length: 100 }, (_, i) => i + 1) }], msg: "Montez l'évolution" }, tip: "Période de l'évolution" }} />
         </div>}
         {v2 && <div className="orbi-presets">
+          <div className="orbi-presets-row">
           <label>Préréglage
-            <select value={presetName} onChange={(e) => { const p = presets.find((x) => x.name === e.target.value); applyPreset(p ?? null); }} title="Réglages de l'Orbitorium par style (le son de l'instrument ne change pas)">
+            <select value={presetName} onChange={(e) => {
+              const v = e.target.value;
+              if (v.startsWith("mine:")) { void loadMine(v.slice(5)); return; }
+              const p = presets.find((x) => x.name === v); applyPreset(p ?? null);
+            }} title="Réglages de l'Orbitorium : les vôtres (« Mes orbites »), puis par style (le son de l'instrument ne change pas)">
               <option value="">— Réglages d'origine —</option>
+              {mine.length > 0 && <optgroup label={currentLang() === "en" ? translate("Mes orbites") : "Mes orbites"}>{mine.map((n) => <option key={n} value={`mine:${n}`}>{n}</option>)}</optgroup>}
               {[...new Set(presets.map((p) => p.style))].map((st) => (
                 <optgroup key={st} label={st}>{presets.filter((p) => p.style === st).map((p) => <option key={p.name} value={p.name} title={p.tip}>{p.name} · {p.bpm} BPM</option>)}</optgroup>
               ))}
             </select>
           </label>
-          {presetName && <em>{presets.find((p) => p.name === presetName)?.tip}</em>}
+          {/* 30 nov. 2026 : Init, enregistrer l'Orbitorium (« Mes orbites »), mettre à la corbeille */}
+          <button type="button" onClick={initAll} title={`Toutes les orbites muettes, le centre joue ${mel ? "la tonique" : "la grosse caisse"} sur chaque temps ; pas de grille, de motif, de variation ni d'accent (« Annuler » revient en arrière)`}>Init</button>
+          {userPresets && <button type="button" onClick={() => { setTrash(null); setSaving({ what: "orbs", name: presetName.startsWith("mine:") ? presetName.slice(5) : "" }); }}
+            title={`Range tous les réglages de l'Orbitorium sous un nom (pas le son) : ils reviennent en tête du menu, sur ${mel ? "n'importe quel synthé" : "n'importe quelle batterie"}`}>Enregistrer</button>}
+          {userPresets && presetName.startsWith("mine:") && <button type="button" className="orbi-trash" onClick={() => { setSaving(null); setTrash({ what: "orbs", name: presetName.slice(5) }); }} title="Mettre ce préréglage à la corbeille">×</button>}
+          </div>
+          {presetName && !presetName.startsWith("mine:") && <em>{presets.find((p) => p.name === presetName)?.tip}</em>}
         </div>}
+        {saving?.what === "orbs" && orbiSaveForm}
+        {trash?.what === "orbs" && orbiTrashConfirm}
         <div className="orbi-dice">
           {v2 && <>
             <select className="orbi-style" value={style} onChange={(e) => setStyle(e.target.value)} title="Style du hasard guidé">{STYLES.map((st) => <option key={st} value={st}>{st}</option>)}</select>
@@ -712,8 +858,18 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
             <button type="button" onClick={copyOrbit} title={`Copie les réglages de ${orbitName(sel)} (cycle, coups, départ, grille, motif, variation…) pour les coller sur une autre orbite`}>Copier</button>
             <button type="button" onClick={pasteOrbit} disabled={!clipOk} title={clipOk ? `Colle les réglages de ${orbitClip?.from} sur ${orbitName(sel)} (${mel ? "la note" : "le son"}, la coupure, le solo et le cadenas restent)` : orbitClip ? `Copié sur ${orbitClip.mel ? "un synthé" : "une batterie"} : se colle sur une orbite du même genre` : "Copiez d'abord une orbite"}>Coller</button>
             <button type="button" onClick={resetOrbit} title={`Remet ${orbitName(sel)} aux réglages d'origine (${mel ? "la note" : "le son"} reste)`}>Origine</button>
+            {/* 30 nov. 2026 : types d'orbite (une orbite enregistrée seule) */}
+            {userPresets && <select className="orbi-types" value="" onChange={(e) => { if (e.target.value) void loadOrb(e.target.value); }}
+              title={`Vos types d'orbite : rappelle les réglages rangés sur ${orbitName(sel)} (${mel ? "la note" : "le son"}, la coupure, le solo et le cadenas restent)`}>
+              <option value="">{lastOrb ? `Type : ${lastOrb}` : mineOrb.length ? "Types d'orbite…" : "Types d'orbite (aucun)"}</option>
+              {mineOrb.map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>}
+            {userPresets && <button type="button" onClick={() => { setTrash(null); setSaving({ what: "orb", name: lastOrb }); }} title={`Range les réglages de ${orbitName(sel)} sous un nom (« Basse roulante », « Charley goa »…) pour les rappeler sur n'importe quelle orbite`}>Ranger</button>}
+            {userPresets && lastOrb && <button type="button" className="orbi-trash" onClick={() => { setSaving(null); setTrash({ what: "orb", name: lastOrb }); }} title={`Mettre le type « ${lastOrb} » à la corbeille`}>×</button>}
           </span>
         </div>
+        {saving?.what === "orb" && orbiSaveForm}
+        {trash?.what === "orb" && orbiTrashConfirm}
         {mel
           ? <label className="orbi-pad">Note
               <select value={cur.pad} onChange={(e) => swapPad(sel, Number(e.target.value))}>

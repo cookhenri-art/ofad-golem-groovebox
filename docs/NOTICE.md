@@ -1183,6 +1183,19 @@ la lecture, avec le séquenceur à pas et le clavier.
   (Nouveau, Varier, Annuler), **Copier / Coller** une orbite (aussi vers un autre instrument), et **Imprimer** :
   1 à 32 mesures de l'Orbitorium recopiées dans le pattern de la piste.
 - **Arpège** : quand l'arpège de la piste est en marche, les orbites jouent par l'arpège.
+- **Init** : toutes les orbites muettes, le centre joue un coup par temps (la tonique, ou la grosse caisse) ; pas
+  de grille, de motif, de variation ni d'accent. Un point de départ propre (« Annuler » revient en arrière).
+- **Mes orbites** : **Enregistrer**, à côté du menu des préréglages, range tous les réglages de l'Orbitorium sous
+  un nom (pas le son). Ils reviennent **en tête du menu**, sur **n'importe quel synthé** (ou n'importe quelle
+  batterie : sur un autre kit, chaque orbite reprend le son du même nom, sinon du même rôle). **×** met le
+  préréglage choisi à la corbeille.
+- **Types d'orbite** : **Ranger**, à côté de Copier / Coller, range les réglages de l'orbite choisie sous un nom
+  (« Basse roulante », « Charley goa »…) ; le menu **Types d'orbite** les rappelle sur n'importe quelle orbite. La
+  note (ou le son), la coupure, le solo et le cadenas de l'orbite qui reçoit restent les siens.
+- **Un son avec ses orbites** : quand l'Orbitorium est en marche, **Enregistrer ce son** (Préréglages) emporte
+  aussi ses orbites — le son est marqué « avec orbites » dans la liste et les ramène quand on le choisit. Un son
+  sans orbites (les sons d'usine, ceux d'avant) **laisse les orbites de la piste en place** : on change de son
+  sans perdre son écriture.
 
 <figure><img src="img/v140/pc-orbi.jpg" alt="L'Orbitorium sur un synthé : le système d'orbites, la roue des quintes, l'orbite choisie, les préréglages par style"><figcaption>L'Orbitorium sur un synthé : les orbites, la roue des quintes, l'orbite choisie</figcaption></figure>
 

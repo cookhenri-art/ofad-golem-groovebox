@@ -69,3 +69,28 @@ export function presetValues(m: OrbiModule, p: OrbPreset | null): [string, numbe
   set(ON, 1);
   return [...out.entries()];
 }
+
+/** 30 nov. 2026 : « Init » — toutes les orbites muettes sauf le centre, un coup par temps (batterie : la grosse
+    caisse ; synthé : la tonique) ; le reste au neutre (pas de grille, de motif, de variation, d'accent), variation
+    d'ensemble et changement de tonalité coupés. L'Orbitorium se met en marche. */
+export function initValues(m: OrbiModule): [string, number][] {
+  const out = new Map(presetValues(m, null)); // réglages d'origine (ordre des sons d'une batterie compris)
+  const has = (id: string) => m.params.some((q) => q.id === id);
+  const set = (id: string, v: number) => { if (has(id)) { out.delete(id); out.set(id, v); } };
+  const mel = has("omon");
+  const PX = mel ? "om" : "ob", N = mel ? 8 : 16;
+  const v3 = mel && has("om1step");
+  const fields = mel ? [...MEL_FIELDS, ...(v3 ? ["step", "shift"] : [])] : DRUM_FIELDS;
+  for (let k = 0; k < N; ++k)
+    for (const f of fields) if (f !== "note") set(`${PX}${k + 1}${f}`, NEUTRAL[f] ?? 0);
+  set(`${PX}1hits`, 1);
+  set(`${PX}1len`, 2); // 1 temps
+  if (mel) {
+    set("om1note", 0);
+    for (const gid of ["omprog", "omevol", "omkeymove", "omswing"]) set(gid, 0);
+  } else {
+    for (const gid of ["orbiswing", "orbiensvar"]) set(gid, 0);
+  }
+  set(mel ? "omon" : "orbion", 1);
+  return [...out.entries()];
+}

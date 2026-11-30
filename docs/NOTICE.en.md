@@ -1176,6 +1176,18 @@ step sequencer and the keyboard.
   Vary, Cancel), **Copy / Paste** an orbit (also to another instrument), and **Print**: 1 to 32 bars of the
   Orbitorium copied into the track's pattern.
 - **Arpeggio**: when the track's arpeggio is on, the orbits play through the arpeggio.
+- **Init**: all orbits silent, the centre plays one hit per beat (the tonic, or the kick); no grid, motif,
+  variation or accent. A clean starting point (« Cancel » goes back).
+- **My orbits**: **Save**, next to the preset menu, stores all the Orbitorium settings under a name (not the
+  sound). They come back **at the top of the menu**, on **any synth** (or any drum machine: on another kit, each
+  orbit takes the sound with the same name, otherwise the same role). **×** moves the chosen preset to the bin.
+- **Orbit types**: **Store**, next to Copy / Paste, stores the settings of the chosen orbit under a name
+  (« Rolling bass », « Goa hi-hat »…); the **Orbit types** menu recalls them on any orbit. The receiving orbit
+  keeps its note (or sound), mute, solo and lock.
+- **A sound with its orbits**: when the Orbitorium is running, **Save this sound** (Presets) also saves its
+  orbits — the sound is marked « with orbits » in the list and brings them back when chosen. A sound without
+  orbits (factory sounds, older ones) **leaves the track's orbits in place**: you change the sound without losing
+  what you wrote.
 
 <figure><img src="img/v140/en/pc-orbi.jpg" alt="The Orbitorium on a synth: the orbit system, the circle of fifths, the selected orbit, the style presets"><figcaption>The Orbitorium on a synth: the orbits, the circle of fifths, the selected orbit</figcaption></figure>
 

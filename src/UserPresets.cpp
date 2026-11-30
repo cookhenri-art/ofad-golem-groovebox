@@ -154,6 +154,16 @@ std::vector<UserPresets::Entry> UserPresets::list (const juce::String& moduleTyp
             if (moduleType == "Pads" && f.getSize() <= maxFileBytes)
                 if (const auto v = parsePresetFile (f); v.isObject())
                     e.kind = v.getProperty ("kind", {}).toString().substring (0, 20);
+            // 30 nov. 2026 : un son enregistré avec ses orbites (« kind » : « orbites ») ; « kind » est écrit en tête
+            // du fichier (après « format », « version » et « module ») : seul le début est lu
+            if (moduleType != "Pads")
+                if (juce::FileInputStream in (f); in.openedOk())
+                {
+                    juce::MemoryBlock mb;
+                    in.readIntoMemoryBlock (mb, 400);
+                    const auto head = juce::String::fromUTF8 (static_cast<const char*> (mb.getData()), (int) mb.getSize());
+                    if (head.contains ("\"kind\": \"orbites\"") || head.contains ("\"kind\":\"orbites\"")) e.kind = "orbites";
+                }
             out.push_back (std::move (e));
         }
     }

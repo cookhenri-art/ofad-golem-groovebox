@@ -4,6 +4,7 @@
 // « tick ». Le catalogue est celui du vrai moteur (catalog.json, écrit par groovebox_catalog).
 // Il n'est installé que si la page ne tourne PAS dans le plugin (window.__JUCE__ absent).
 
+import { isOrbiParamId } from "./orbiIds";
 import catalogJson from "./catalog.json";
 import kfLibrary from "./kfLibrary.json";
 import type { Catalog, ModuleDesc, ParamDesc } from "./protocol";
@@ -91,6 +92,7 @@ export function installMockBackend() {
     presets: { path: "Documents/Groovebox/Préréglages", custom: false },
   });
   const userPresets: { folder: string; bank: string; name: string; kind: string; vals: [string, number][] }[] = [];
+  const orbiPresets: { kind: string; name: string; tag: string; values: Record<string, number> }[] = [];
   const presetFolder = (scope: string, ch: number, slot: number) =>
     scope === "fx" ? fxDesc(ch, slot)?.type : scope === "pad" ? (instDesc(ch)?.drumKit ? "Pads" : undefined) : instDesc(ch)?.type;
   for (let ch = 0; ch < CH; ++ch) {
@@ -599,12 +601,15 @@ export function installMockBackend() {
       const prefix = scope === "pad" ? `p${String(pad + 1).padStart(2, "0")}_` : "";
       const d = scope === "fx" ? fxDesc(ch, slot) : instDesc(ch);
       const base = scope === "fx" ? L.insertBase + slot * L.insertSlots : L.instrumentBase;
-      const vals: [string, number][] = (d?.params ?? []).map((p, k) => [p.id, values[ch][base + k]] as [string, number]).filter(([id]) => id.startsWith(prefix)).map(([id, v]) => [id.slice(prefix.length), v]);
-      const entry = { folder, bank: b, name: n, kind: scope === "pad" ? instDesc(ch)?.padKinds[pad] ?? "" : "", vals };
+      let vals: [string, number][] = (d?.params ?? []).map((p, k) => [p.id, values[ch][base + k]] as [string, number]).filter(([id]) => id.startsWith(prefix)).map(([id, v]) => [id.slice(prefix.length), v]);
+      // 30 nov. 2026 : le son emporte ses orbites quand l'Orbitorium est en marche (comme le moteur)
+      const orbOn = scope === "inst" && vals.some(([id, v]) => (id === "omon" || id === "orbion") && v > 0.5);
+      if (scope === "inst" && !orbOn) vals = vals.filter(([id]) => !isOrbiParamId(id));
+      const entry = { folder, bank: b, name: n, kind: scope === "pad" ? instDesc(ch)?.padKinds[pad] ?? "" : orbOn ? "orbites" : "", vals };
       if (i >= 0) userPresets[i] = entry; else userPresets.push(entry);
       if (scope === "inst" && ch < L.numTracks) tracks[ch].preset = n;
       if (scope === "fx") insertPresets[ch][slot] = n;
-      return JSON.stringify("ok");
+      return JSON.stringify(orbOn ? "ok-orbits" : "ok");
     },
     loadPreset: (scope: string, ch: number, slot: number, pad: number, bank: string, name: string) => {
       const folder = presetFolder(scope, ch, slot);
@@ -613,8 +618,10 @@ export function installMockBackend() {
       const prefix = scope === "pad" ? `p${String(pad + 1).padStart(2, "0")}_` : "";
       const d = scope === "fx" ? fxDesc(ch, slot) : instDesc(ch);
       const base = scope === "fx" ? L.insertBase + slot * L.insertSlots : L.instrumentBase;
+      const keepOrbits = scope === "inst" && !e.vals.some(([id]) => isOrbiParamId(id));
       (d?.params ?? []).forEach((p, k) => {
         if (!p.id.startsWith(prefix)) return;
+        if (keepOrbits && isOrbiParamId(p.id)) return; // 30 nov. 2026 : un son sans orbites laisse celles de la piste
         const v = e.vals.find(([id]) => id === p.id.slice(prefix.length));
         values[ch][base + k] = v ? v[1] : toNorm(p, p.def);
       });
@@ -629,6 +636,28 @@ export function installMockBackend() {
       return i >= 0;
     },
     revealPresets: () => null,
+    // 30 nov. 2026 : préréglages de l'Orbitorium et d'une orbite seule (en mémoire dans l'aperçu)
+    listOrbiPresets: (kind: string) => JSON.stringify(orbiPresets.filter((p) => p.kind === kind).map((p) => p.name).sort((x, y) => x.localeCompare(y))),
+    saveOrbiPreset: (kind: string, name: string, vals: string, tag: string, overwrite: boolean) => {
+      const n = String(name).trim().slice(0, 60);
+      let v: Record<string, number> = {};
+      try { v = JSON.parse(String(vals)) as Record<string, number>; } catch { /* illisible */ }
+      if (!n || !Object.keys(v).length) return JSON.stringify("invalid");
+      const i = orbiPresets.findIndex((p) => p.kind === kind && p.name === n);
+      if (i >= 0 && !overwrite) return JSON.stringify("exists");
+      const entry = { kind, name: n, tag: String(tag ?? ""), values: v };
+      if (i >= 0) orbiPresets[i] = entry; else orbiPresets.push(entry);
+      return JSON.stringify("ok");
+    },
+    loadOrbiPreset: (kind: string, name: string) => {
+      const e = orbiPresets.find((p) => p.kind === kind && p.name === name);
+      return e ? JSON.stringify({ tag: e.tag, values: e.values }) : "null";
+    },
+    deleteOrbiPreset: (kind: string, name: string) => {
+      const i = orbiPresets.findIndex((p) => p.kind === kind && p.name === name);
+      if (i >= 0) orbiPresets.splice(i, 1);
+      return i >= 0;
+    },
     // dossiers de travail : une petite bibliothèque factice dans l'aperçu
     getFolders: () => JSON.stringify(mockFolders()),
     chooseFolder: () => { window.setTimeout(() => emit("fileDone", JSON.stringify({ kind: "folder", error: "Choix du dossier : disponible dans l'application" })), 0); return null; },

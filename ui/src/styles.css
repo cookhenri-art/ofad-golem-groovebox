@@ -5221,6 +5221,20 @@ html, body, #root { overflow: clip; }
 .orbi-presets select, .orbi-style { font: inherit; font-size: 11px; padding: 5px 6px; border-radius: 6px; background: rgba(0, 0, 0, 0.35); color: inherit; border: 1px solid rgba(255, 255, 255, 0.18); max-width: 100%; }
 .orbi-presets select { flex: 1; min-width: 0; }
 .orbi-presets em { font-style: normal; opacity: 0.7; line-height: 1.35; }
+/* 30 nov. 2026 : Init, Mes orbites, types d'orbite */
+.orbi-presets-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.orbi-presets-row label { flex: 1; min-width: 220px; }
+.orbi-clip { flex-wrap: wrap; justify-content: flex-end; }
+.orbi-presets-row > button, .orbi-save button { font-size: 11px; padding: 5px 9px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.06); color: inherit; cursor: pointer; white-space: nowrap; }
+.orbi-presets-row > button:hover, .orbi-save button:hover { background: rgba(255, 255, 255, 0.12); }
+.orbi-trash { padding: 4px 8px !important; opacity: 0.8; }
+.orbi-save { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11px; padding: 6px 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.14); }
+.orbi-save label { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 180px; }
+.orbi-save input { flex: 1; min-width: 0; font: inherit; font-size: 12px; padding: 5px 7px; border-radius: 6px; background: rgba(0, 0, 0, 0.35); color: inherit; border: 1px solid rgba(255, 255, 255, 0.22); }
+.orbi-save .orbi-go { font-weight: 600; }
+.orbi-save .orbi-go.warn { background: #b3261e; color: #fff; border-color: #b3261e; }
+.orbi-save button:disabled { opacity: 0.4; cursor: default; }
+.orbi-clip .orbi-types { font: inherit; font-size: 11px; padding: 3px 4px; border-radius: 6px; background: rgba(0, 0, 0, 0.35); color: inherit; border: 1px solid rgba(255, 255, 255, 0.18); max-width: 150px; }
 .orbi-music { margin: 0; font-size: 11.5px; line-height: 1.45; padding: 6px 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.05); font-family: ui-monospace, monospace; word-break: break-word; }
 .orbi-music-ctls { border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 8px; }
 /* 29 nov. 2026 : l'arpège de la piste joue les notes des orbites */

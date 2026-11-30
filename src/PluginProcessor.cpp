@@ -552,10 +552,13 @@ void GrooveboxProcessor::soundPoolTick()
             SoundPool::Entry e;
             e.track = t; e.number = n; e.desc = d;
             // un préréglage part des réglages d'origine ; les réglages de branchement restent ceux de la piste
+            // 30 nov. 2026 : un son sans orbites laisse aussi l'Orbitorium de la piste tel qu'il est
+            const bool keepOrbits = ! engine::hasOrbiValues (vals);
             for (size_t i = 0; i < d->params.size() && (int) i < instrumentSlots; ++i)
             {
                 const auto& p = d->params[i];
                 if (p.keepOnPreset || p.fixed) continue;
+                if (keepOrbits && engine::isOrbiParamId (p.id)) continue;
                 auto v = p.def;
                 for (const auto& [id, value] : vals)
                     if (id == p.id && std::isfinite (value)) { v = std::clamp (value, std::min (p.min, p.max), std::max (p.min, p.max)); break; }

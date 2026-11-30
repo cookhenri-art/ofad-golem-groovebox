@@ -43,6 +43,7 @@ Sur **tous les synthés** et **toutes les boîtes à rythmes** (page **Orbitoriu
 - **33 gammes**, dont **18 gammes du monde** : **slendro et pelog** (gamelan), kumoi, iwato, yo, ryūkyū, raga Bhairav, raga Todi, hongroise mineure, persane, napolitaine, énigmatique, Prométhée…
 - **25 progressions** d'accords (trance, psytrance, goa, andalouse…) et le **cycle des quintes** : changement automatique de tonalité, ou **ordre des tonalités** posé à la main (5 cases), les progressions continuant à l'intérieur.
 - **95 préréglages par style** (trance, psytrance, techno, breakbeat, big beat, électro, drum & bass, dubstep, hardcore, free party, montées et breaks), **hasard guidé**, copier / coller une orbite, et **Imprimer** l'Orbitorium dans le pattern.
+- **Vos orbites** : **Mes orbites** (tout l'Orbitorium enregistré sous un nom, rappelé sur n'importe quel synthé ou n'importe quelle batterie), **types d'orbite** (une orbite rangée seule, « Basse roulante », « Charley goa »…), **Init**, et un **son enregistré avec ses orbites** ; les autres sons laissent vos orbites en place.
 - Sur **Mycélium accordé en slendro ou en pelog**, chaque orbite joue un **vrai degré du gamelan**.
 
 <table>
@@ -167,6 +168,7 @@ On **every synth** and **every drum machine** (the **Orbitorium** page of the pa
 - **33 scales**, including **18 world scales**: **slendro and pelog** (gamelan), kumoi, iwato, yo, ryūkyū, raga Bhairav, raga Todi, Hungarian minor, Persian, Neapolitan, enigmatic, Prometheus…
 - **25 chord progressions** (trance, psytrance, goa, Andalusian…) and the **circle of fifths**: automatic key changes, or a hand-made **key order** (5 boxes), the progressions carrying on inside each key.
 - **95 style presets** (trance, psytrance, techno, breakbeat, big beat, electro, drum & bass, dubstep, hardcore, free party, build-ups and breaks), **guided random**, copy / paste an orbit, and **Print** the Orbitorium into the pattern.
+- **Your orbits**: **My orbits** (the whole Orbitorium saved under a name, recalled on any synth or any drum machine), **orbit types** (a single orbit stored on its own, "Rolling bass", "Goa hi-hat"…), **Init**, and a **sound saved with its orbits**; other sounds leave your orbits in place.
 - On a **Mycelium tuned to slendro or pelog**, each orbit plays a **real gamelan degree**.
 
 <table>

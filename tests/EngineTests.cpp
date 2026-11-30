@@ -12,6 +12,8 @@
 #include "engine/Arpeggiator.h"
 #include "synth/ModHub.h"
 
+#include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -172,6 +174,59 @@ static void testStepLocksAndConditions()
 
 // après la 1.1 : son du pas — numéro de préréglage verrouillé sur un pas : tous ses réglages pendant le pas,
 // retour au son de la piste au pas suivant sans verrou ; jamais modulé
+// 30 nov. 2026 : sons et Orbitorium — un son sans orbites (usine, ancien son) laisse les orbites de la piste en place ;
+// un son qui en a les ramène ; reconnaissance des réglages de l'Orbitorium
+static void testOrbitsKeptWithSounds()
+{
+    // tous les réglages de l'Orbitorium reconnus, aucun autre
+    for (const auto* type : { "drumA", "acid", "myc", "kickforge", "sampler" })
+    {
+        const auto* d = findInstrument (type);
+        CHECK (d != nullptr);
+        if (d == nullptr) continue;
+        int orbi = 0;
+        for (const auto& p : d->params)
+        {
+            const bool flagged = isOrbiParamId (p.id);
+            const bool expected = p.id.rfind ("orbi", 0) == 0 || p.id.rfind ("om", 0) == 0 || (p.id.rfind ("ob", 0) == 0 && p.id.size() > 2 && std::isdigit ((unsigned char) p.id[2]));
+            CHECK (flagged == expected);
+            if (flagged) ++orbi;
+        }
+        const auto want = std::string (type) == "sampler" ? 0 : (std::string (type).rfind ("drum", 0) == 0 || std::string (type) == "kickforge") ? 266 : 195;
+        CHECK (orbi == want);
+    }
+    for (const auto* type : { "acid", "kickforge" })
+    {
+        Engine e;
+        e.prepare (48000.0, 256);
+        CHECK (e.setInstrument (0, type, 0.0));
+        const bool mel = std::string (type) == "acid"; // Kick Forge : une batterie qui a des sons d'usine
+        const auto on = e.findParam (0, "inst", mel ? "omon" : "orbion");
+        const auto hits = e.findParam (0, "inst", mel ? "om3hits" : "ob3hits");
+        const auto* dh = e.describe (hits);
+        CHECK (on >= 0 && hits >= 0 && dh != nullptr);
+        if (on < 0 || hits < 0 || dh == nullptr) continue;
+        e.setParam (on, 1.0f);
+        e.setParam (hits, dh->toNorm (7.0f));
+        // son d'usine : les orbites restent
+        const auto* d = e.instrumentDesc (0);
+        CHECK (d != nullptr && d->presets.size() > 1);
+        if (d == nullptr || d->presets.size() < 2) continue;
+        CHECK (e.applyPreset (0, -1, d->presets[1].name));
+        CHECK (e.getParam (on) > 0.5f && std::abs (dh->toPlain (e.getParam (hits)) - 7.0f) < 0.01f);
+        // son de l'utilisateur sans orbites : elles restent ; avec ses orbites : elles reviennent
+        auto vals = e.moduleValues (0, -1);
+        auto noOrbits = vals;
+        noOrbits.erase (std::remove_if (noOrbits.begin(), noOrbits.end(), [] (const auto& v) { return isOrbiParamId (v.first); }), noOrbits.end());
+        CHECK (! hasOrbiValues (noOrbits) && hasOrbiValues (vals));
+        e.setParam (hits, dh->toNorm (3.0f));
+        CHECK (e.applyValues (0, -1, noOrbits, {}, "sans orbites"));
+        CHECK (std::abs (dh->toPlain (e.getParam (hits)) - 3.0f) < 0.01f);
+        CHECK (e.applyValues (0, -1, vals, {}, "avec orbites"));
+        CHECK (std::abs (dh->toPlain (e.getParam (hits)) - 7.0f) < 0.01f);
+    }
+}
+
 static void testStepSound()
 {
     Engine e;
@@ -2571,6 +2626,7 @@ int main()
     testVectorScenes();
     testStepLocksAndConditions();
     testStepSound();
+    testOrbitsKeptWithSounds();
     testRemoveStepResets();
     testModulation();
     testSeqModSource();

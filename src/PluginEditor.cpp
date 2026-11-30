@@ -599,9 +599,19 @@ juce::WebBrowserComponent::Options GrooveboxEditor::createOptions()
             for (auto& [id, v] : values)
                 if (const auto* o = held.getDynamicObject(); o != nullptr && o->hasProperty (juce::Identifier (juce::String (t.prefix + id))))
                     if (const auto x = (double) o->getProperty (juce::Identifier (juce::String (t.prefix + id))); std::isfinite (x)) v = (float) x;
-        const auto r = UserPresets::save (t.folder, bank, name, t.kind, values, boolArg (a, 6));
+        // 30 nov. 2026 : le son d'un instrument emporte ses orbites quand l'Orbitorium est en marche (« kind » :
+        // « orbites », lu par la liste) ; sinon il part sans elles et ne touchera pas aux orbites de la piste au chargement
+        auto kind = t.kind;
+        if (t.slot < 0 && t.prefix.empty() && engine::hasOrbiValues (values))
+        {
+            const bool on = std::any_of (values.begin(), values.end(), [] (const auto& v) { return (v.first == "omon" || v.first == "orbion") && v.second > 0.5f; });
+            if (on) kind = "orbites";
+            else values.erase (std::remove_if (values.begin(), values.end(), [] (const auto& v) { return engine::isOrbiParamId (v.first); }), values.end());
+        }
+        const auto r = UserPresets::save (t.folder, bank, name, kind, values, boolArg (a, 6));
         proc.userPresetGen.fetch_add (1); // après la 1.1 : sons du pas relus
         if (r == UserPresets::SaveResult::ok && t.prefix.empty()) eng.applyValues (t.channel, t.slot, eng.moduleValues (t.channel, t.slot), {}, name.toStdString());
+        if (r == UserPresets::SaveResult::ok && kind == "orbites") { done (json ("\"ok-orbits\"")); return; }
         done (json (r == UserPresets::SaveResult::ok ? "\"ok\"" : r == UserPresets::SaveResult::exists ? "\"exists\"" : r == UserPresets::SaveResult::invalidName ? "\"invalid\"" : "\"error\""));
     });
     fn ("loadPreset", [&eng, presetTarget] (const Args& a, Completion done)
@@ -655,6 +665,74 @@ juce::WebBrowserComponent::Options GrooveboxEditor::createOptions()
         const auto t = presetTarget (a);
         proc.userPresetGen.fetch_add (1); // après la 1.1 : sons du pas relus
         done (juce::var (t.ok && UserPresets::remove (t.folder, strArg (a, 4, 120), strArg (a, 5, 120))));
+    });
+    // 30 nov. 2026 : préréglages de l'Orbitorium (« Mes orbites » : tout l'Orbitorium sans le son) et d'une orbite seule
+    // (« types d'orbite »). Synthés entre eux, batteries entre elles. Rangés comme les autres préréglages, dans un
+    // dossier à part et une seule banque. L'interface calcule et applique les valeurs (elle seule sait remettre les
+    // sons d'une batterie à leur place sur un autre kit) ; le moteur range et relit les fichiers.
+    auto orbiFolder = [] (const juce::String& kind) -> juce::String
+    {
+        if (kind == "orbs-mel") return juce::String::fromUTF8 ("Orbitorium - synth\xC3\xA9s");
+        if (kind == "orbs-drum") return "Orbitorium - batteries";
+        if (kind == "orb-mel") return juce::String::fromUTF8 ("Orbites - synth\xC3\xA9s");
+        if (kind == "orb-drum") return "Orbites - batteries";
+        return {};
+    };
+    static const juce::String orbiBank = "Mes orbites";
+    fn ("listOrbiPresets", [orbiFolder] (const Args& a, Completion done)
+    {
+        const auto folder = orbiFolder (strArg (a, 0, 12));
+        std::string o = "[";
+        if (folder.isNotEmpty())
+        {
+            bool first = true;
+            for (const auto& e : UserPresets::list (folder))
+                if (e.bank == orbiBank) { o += (first ? "" : ",") + bridge::quote (e.name.toStdString()); first = false; }
+        }
+        done (json (o + "]"));
+    });
+    fn ("saveOrbiPreset", [orbiFolder] (const Args& a, Completion done)
+    {
+        const auto folder = orbiFolder (strArg (a, 0, 12));
+        const auto name = UserPresets::cleanName (strArg (a, 1, 120));
+        if (folder.isEmpty() || name.isEmpty()) { done (json ("\"invalid\"")); return; }
+        UserPresets::Values values;
+        if (auto* obj = juce::JSON::parse (strArg (a, 2, 200000)).getDynamicObject())
+            for (const auto& p : obj->getProperties())
+            {
+                if (values.size() >= 600) break;
+                const auto id = p.name.toString().substring (0, 64);
+                const auto& x = p.value;
+                if (! (x.isDouble() || x.isInt() || x.isInt64())) continue;
+                if (const auto f = (float) (double) x; std::isfinite (f)) values.emplace_back (id.toStdString(), f);
+            }
+        if (values.empty()) { done (json ("\"invalid\"")); return; }
+        // tag : le kit d'où viennent les orbites (sons d'une batterie remis à leur place sur un autre kit)
+        const auto tag = strArg (a, 3, 20).retainCharacters ("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-");
+        const auto r = UserPresets::save (folder, orbiBank, name, tag, values, boolArg (a, 4));
+        done (json (r == UserPresets::SaveResult::ok ? "\"ok\"" : r == UserPresets::SaveResult::exists ? "\"exists\"" : r == UserPresets::SaveResult::invalidName ? "\"invalid\"" : "\"error\""));
+    });
+    fn ("loadOrbiPreset", [orbiFolder] (const Args& a, Completion done)
+    {
+        const auto folder = orbiFolder (strArg (a, 0, 12));
+        UserPresets::Values values;
+        juce::String tag;
+        if (folder.isEmpty() || ! UserPresets::load (folder, orbiBank, UserPresets::cleanName (strArg (a, 1, 120)), values, tag)) { done (json ("null")); return; }
+        std::string o = "{\"tag\":" + bridge::quote (tag.toStdString()) + ",\"values\":{";
+        bool first = true;
+        for (const auto& [id, v] : values)
+        {
+            char num[32];
+            std::snprintf (num, sizeof (num), "%.6g", (double) v);
+            o += std::string (first ? "" : ",") + bridge::quote (id) + ":" + num;
+            first = false;
+        }
+        done (json (o + "}}"));
+    });
+    fn ("deleteOrbiPreset", [orbiFolder] (const Args& a, Completion done)
+    {
+        const auto folder = orbiFolder (strArg (a, 0, 12));
+        done (juce::var (folder.isNotEmpty() && UserPresets::remove (folder, orbiBank, strArg (a, 1, 120))));
     });
    #if ! JUCE_ANDROID && ! JUCE_IOS
     // Ouvrir le dossier des préréglages dans l'explorateur (ordinateur seulement)

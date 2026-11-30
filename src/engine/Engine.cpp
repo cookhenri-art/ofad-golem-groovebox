@@ -506,10 +506,16 @@ bool Engine::applyPreset (int channel, int slot, const std::string& presetName)
         int nk = 0;
         for (size_t i = 0; i < d->params.size() && nk < (int) kept.size(); ++i)
             if (d->params[i].keepOnPreset) kept[(size_t) nk++] = base[(size_t) globalSlot (channel, baseSlot + (int) i)].load (std::memory_order_relaxed);
+        // 30 nov. 2026 : un son sans orbites (tous les sons d'usine) laisse l'Orbitorium de la piste tel qu'il est
+        std::vector<std::pair<int, float>> orbits;
+        if (slot < 0 && ! hasOrbiValues (pr.values))
+            for (size_t i = 0; i < d->params.size(); ++i)
+                if (isOrbiParamId (d->params[i].id)) orbits.emplace_back ((int) i, base[(size_t) globalSlot (channel, baseSlot + (int) i)].load (std::memory_order_relaxed));
         applyDefaults (channel, baseSlot, *d);
         nk = 0;
         for (size_t i = 0; i < d->params.size() && nk < (int) kept.size(); ++i)
             if (d->params[i].keepOnPreset) storeBase (globalSlot (channel, baseSlot + (int) i), kept[(size_t) nk++]);
+        for (const auto& [i, v] : orbits) storeBase (globalSlot (channel, baseSlot + i), v);
         for (const auto& [id, value] : pr.values)
         {
             const auto i = d->indexOf (id);
@@ -583,11 +589,14 @@ bool Engine::applyValues (int channel, int slot, const std::vector<std::pair<std
     int baseSlot = 0;
     const auto* d = moduleAt (channel, slot, baseSlot);
     if (d == nullptr) return false;
+    // 30 nov. 2026 : un son enregistré sans ses orbites laisse l'Orbitorium de la piste tel qu'il est
+    const bool keepOrbits = slot < 0 && prefix.empty() && ! hasOrbiValues (values);
     for (size_t i = 0; i < d->params.size(); ++i)
     {
         const auto& p = d->params[i];
         if (! prefix.empty() && p.id.compare (0, prefix.size(), prefix) != 0) continue;
         if (p.keepOnPreset) continue; // réglage de branchement : celui de la piste reste (v0.25)
+        if (keepOrbits && isOrbiParamId (p.id)) continue;
         auto v = p.def;
         const auto key = p.id.substr (prefix.size());
         for (const auto& [id, value] : values)
