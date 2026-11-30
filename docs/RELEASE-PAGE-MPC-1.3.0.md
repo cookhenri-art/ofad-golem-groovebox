@@ -38,7 +38,7 @@ When the track arpeggio is on, the orbits play through it, as in GOLEM. A projec
 |---|---|
 | `OFAD-GOLEM-MPC-Instruments-1.3.0-EN.zip` | 37 instruments, English version |
 | `OFAD-GOLEM-MPC-Instruments-1.3.0.zip` | 37 instruments, French version |
-| `OFAD-GOLEM-MPC-Screenshots-1.3.0.zip` | One screenshot per instrument |
+| `OFAD-GOLEM-MPC-Screenshots-1.3.0-EN.zip` · `OFAD-GOLEM-MPC-Screenshots-1.3.0.zip` | One screenshot per instrument (English / French) |
 | `OFAD-GOLEM-MPC-sources-1.3.0.tar.gz` | Source code |
 | `CATALOGUE-EN.md` · `INSTALL-EN.txt` · `LISEZ-MOI-FR.txt` | Catalogue and instructions |
 | `SHA256SUMS.txt` | Checksums |
