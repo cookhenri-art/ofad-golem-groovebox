@@ -1147,12 +1147,29 @@ la lecture, avec le séquenceur à pas et le clavier.
   solo, cadenas. Synthés : **motif** mélodique (une note fixe ou 33 motifs : montées, arpèges, pédales, cascades, spirales…), ambitus,
   pas (seconde à quinte), décalage (canon entre orbites), **suit l'accord**. Batteries : **motif rythmique**
   (roulements, flam, galop, drag, triolet, bégaiement…) et, pour **tout le kit**, la **variation d'ensemble** sur
-  la dernière mesure de chaque phrase (fill, break, roulement final) et le **premier temps** (accent, crash).
+  la dernière mesure de chaque phrase et le **premier temps** (accent, crash). **39 variations d'ensemble** :
+  - **breaks** : le groove se coupe sur la fin et un roulement remplit le trou (caisse en triples croches, roulement
+    accéléré, triolets, caisse et toms, roulement de kick) ;
+  - **roulements** par-dessus le groove : deux temps, accéléré sur la mesure (croches → triolets → doubles →
+    triples), triolets, une mesure entière, **montée de caisse** sur la phrase ou sur les 2 dernières mesures
+    (noires → croches → doubles → triples, en crescendo), fill 3 contre 4 ;
+  - **toms** : descente, montée, triolets, caisse puis toms ; **kick** : roulement du dernier temps ou de la mesure ;
+  - **groove transformé** : stutter (le 1er temps répété, ou de plus en plus court), demi-temps, à l'envers,
+    contretemps seuls, sans le kick, kick seul, charleys seuls, haché, crescendo, ratchets, shuffle, respiration ;
+  - et les plus simples : fill de la deuxième moitié, plus dense, silence, **trou** du dernier temps ou des deux
+    derniers, roulement final.
+  Les fills jouent les sons du kit : la caisse choisie (« Son du roulement »), les toms et le kick trouvés tout
+  seuls. Chaque préréglage de style a sa variation (roulement accéléré en trance, kick qui saute en psy, stutter en
+  hard techno, toms en breakbeat et en tribe, roulements de kick en hardcore…).
 - **Harmonie** : **33 gammes** — majeure, mineures, modes, pentatoniques, blues, par tons, chromatique, et **18
   gammes du monde** (1.4) : **slendro** et **pelog** (gamelan), kumoi, iwato, yo, ryūkyū, double harmonique (raga
   Bhairav), raga Todi, hongroise mineure, persane, napolitaine mineure, mineure mélodique, locrien, énigmatique,
   diminuée, bebop dominante, Prométhée. **25 progressions** d'accords (trance, psytrance, andalouse, goa…),
   **évolution** (une orbite change un peu toutes les 4 à 32 mesures, toujours la même pour une même graine).
+- **Graine** : le numéro du hasard de l'Orbitorium. Elle choisit les coups qui sautent quand une orbite est sous
+  100 % de probabilité, les accents « Hasard figé / vivant », l'évolution des orbites, les motifs au hasard et les
+  changements de tonalité « tons voisins ». Une même graine rejoue toujours pareil ; une autre graine, une autre
+  version.
 - **Cycle des quintes** : la roue (majeures dehors, relatives mineures dedans) ; toucher une case change de
   tonalité, les orbites suivent. Changement automatique tous les 2 à 32 mesures (quintes, relatif, homonyme,
   dominante, tour I-IV-V-I, tons voisins…) ; **ordre des tonalités** (1.4) : jusqu'à **5 cases** remplies à la

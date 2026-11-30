@@ -65,7 +65,50 @@ export function styleAccent(acc: number, tempo: boolean, tq: number, j: number, 
 export const MV = { none: 0, answer: 1, transpose: 2, octave: 3, invert: 4, retro: 5, dense: 6, breath: 7, soar: 8 } as const;
 export const DV = { none: 0, fill: 1, dense: 2, breath: 3, shift: 4, roll: 5, brk: 6 } as const;
 /** 29 nov. 2026 : variation d'ensemble des batteries (comme le moteur). */
-export const EV = { none: 0, fill: 1, fillTri: 2, dense: 3, silence: 4, break1: 5, break2: 6, roll: 7 } as const;
+export const EV = { none: 0, fill: 1, fillTri: 2, dense: 3, silence: 4, break1: 5, break2: 6, roll: 7,
+  // 30 nov. 2026 : breaks qui roulent, roulements, toms, kick, groove transformé (comme le moteur, à la fin)
+  brRoll1: 8, brRoll2: 9, brTri: 10, brToms: 11, brKick: 12, roll2: 13, rollAccel: 14, rollTri: 15, rollBar: 16, build: 17, build2: 18, poly3: 19,
+  tomsDown: 20, tomsUp: 21, tomsTri: 22, rockFill: 23, kickRoll: 24, kickRollBar: 25,
+  stutter: 26, stutterAcc: 27, half: 28, reverse: 29, off: 30, noKick: 31, kickOnly: 32, hatsOnly: 33, gate: 34, cresc: 35, ratchet: 36, shuffle: 37, breathe: 38 } as const;
+/** Variations qui jouent des coups à elles (fills sur des sons du kit). */
+export const ensHasFill = (v: number) => v === EV.roll || (v >= EV.brRoll1 && v <= EV.kickRollBar);
+/** Où le groove des orbites s'arrête dans la dernière mesure (en noires). */
+export function ensCut(v: number): number {
+  switch (v) {
+    case EV.silence: return 0;
+    case EV.break1: case EV.brRoll1: return 3;
+    case EV.break2: case EV.brRoll2: case EV.brTri: case EV.brToms: case EV.brKick: case EV.half: return 2;
+    case EV.stutter: case EV.stutterAcc: return 1;
+    case EV.breathe: return 3.5;
+    default: return 4;
+  }
+}
+/** Les sons du kit pour les fills (comme le moteur, fillPadsOf). */
+export type FillPads = { kick: number; low: number; mid: number; high: number; kickMask: number; hatMask: number };
+export function fillPadsOf(kinds: string[], names: string[]): FillPads {
+  let kickMask = 0, hatMask = 0, kick = -1;
+  const toms: number[] = [];
+  for (let p = 0; p < kinds.length && p < 16; ++p) {
+    const k = kinds[p];
+    if (k === "kick") { kickMask |= 1 << p; if (kick < 0) kick = p; }
+    if (k === "hatClosed" || k === "hatOpen") hatMask |= 1 << p;
+    if (k === "tom") toms.push(p);
+  }
+  let lo = -1, hi = -1, mi = -1;
+  for (const p of toms) {
+    const nm = (names[p] ?? "").toLowerCase();
+    if (lo < 0 && (nm.includes("grave") || nm.includes("low") || nm.includes("basse"))) lo = p;
+    else if (hi < 0 && (nm.includes("aigu") || nm.includes("high") || nm.includes("haut"))) hi = p;
+    else if (mi < 0) mi = p;
+  }
+  if (lo < 0 && toms.length) lo = toms[0];
+  if (hi < 0 && toms.length > 1) hi = toms[toms.length - 1];
+  if (mi < 0 && toms.length > 2) mi = toms[Math.floor(toms.length / 2)];
+  if (mi < 0) mi = lo >= 0 && hi >= 0 ? (lo < hi ? lo : hi) : Math.max(lo, hi);
+  if (hi < 0) hi = mi;
+  if (lo < 0) lo = mi;
+  return { kick: Math.max(0, kick), low: lo, mid: mi, high: hi, kickMask: kickMask || 1, hatMask };
+}
 export const EF = { none: 0, accent: 1, pad: 2, both: 3 } as const;
 export const ENS_BARS = [1, 2, 4, 8, 16];
 export const M = { fixed: 0, up: 1, down: 2, upDown: 3, stairs: 4, waves: 5, pedalUp: 6, pedalDown: 7, neighbor: 8, trill: 9, octave: 10,
@@ -182,6 +225,7 @@ export type Orb = {
 export type Ctx = {
   qps: number; swingQ: number; ppqNow: number; scale: number; scaleSize: number; scaleOnly: boolean; prog: number; chordQ: number; evol: number; evolQ: number; seed: number;
   ensVar?: number; ensBars?: number; ensCentre?: boolean; ensFirst?: number; // 29 nov. 2026 : variation d'ensemble (batteries)
+  fp?: FillPads; // 30 nov. 2026 : sons du kit pour les fills
 };
 /** t en noires (au tempo) ou en secondes (libre). */
 export type Hit = { t: number; vel: number; value: number; gapSec: number; j: number };
@@ -239,11 +283,24 @@ export function tourHits(o: Orb, x: Ctx, c: number, emit: (h: Hit) => void) {
     const ens = !o.mel && tempo && (eVar !== EV.none || eFirst !== EF.none);
     const bar = ens ? Math.floor(tq / 4 + 1e-9) : 0;
     const inBar = ens ? tq - 4 * bar : 0;
-    const ensLast = ens && eVar !== EV.none && (o.k > 0 || !!x.ensCentre) && bar % eBars === eBars - 1;
-    if (ensLast && (eVar === EV.silence || (eVar === EV.break1 && inBar >= 3 - 1e-9) || (eVar === EV.break2 && inBar >= 2 - 1e-9))) continue;
-    let t = tq;
-    if (tempo && x.swingQ > 0) { const s16 = t * 4, r16 = Math.round(s16); if (Math.abs(s16 - r16) < 1e-6 && (r16 & 1) !== 0) t += x.swingQ; }
-    if (o.prob < 1 && hash01(U(BigInt(c) * 7919n + BigInt(o.k * 131 + j) * 104729n + 17n)) >= o.prob) continue;
+    const ensBar = ens && eVar !== EV.none && bar % eBars === eBars - 1;
+    const ensLast = ensBar && (o.k > 0 || !!x.ensCentre);
+    if (ensLast && inBar >= ensCut(eVar) - 1e-9) continue;
+    if (ensLast && eVar === EV.off && Math.abs(inBar - Math.round(inBar)) < 1e-6) continue;
+    if (ensLast && eVar === EV.gate && (Math.floor(inBar * 4 + 1e-6) & 1) !== 0) continue;
+    if (ensBar && o.value >= 0 && o.value < 32) {
+      const fp = x.fp ?? { kickMask: 1, hatMask: 0 };
+      const isKick = ((fp.kickMask >>> o.value) & 1) !== 0, isHat = ((fp.hatMask >>> o.value) & 1) !== 0;
+      if ((eVar === EV.noKick && isKick) || (eVar === EV.kickOnly && !isKick) || (eVar === EV.hatsOnly && !isHat)) continue;
+    }
+    let tqe = tq;
+    if (ensLast && eVar === EV.half) tqe = 4 * bar + inBar * 2;
+    if (ensLast && eVar === EV.reverse && inBar > 1e-9) tqe = 4 * bar + 4 - inBar;
+    let t = tqe;
+    const shuf = ensLast && eVar === EV.shuffle && Math.abs(tqe * 4 - Math.round(tqe * 4)) < 1e-6 && (Math.round(tqe * 4) & 1) !== 0;
+    if (shuf) t += 1 / 12;
+    else if (tempo && x.swingQ > 0) { const s16 = t * 4, r16 = Math.round(s16); if (Math.abs(s16 - r16) < 1e-6 && (r16 & 1) !== 0) t += x.swingQ; }
+    if (o.prob < 1 && hash01(U(BigInt(c) * 7919n + BigInt(o.k * 131 + j) * 104729n + 17n + BigInt(x.seed) * 2654435761n)) >= o.prob) continue;
     const prog = (tin + ph) / N;
     let a = 1;
     switch (o.acc) {
@@ -260,6 +317,7 @@ export function tourHits(o: Orb, x: Ctx, c: number, emit: (h: Hit) => void) {
     }
     if (!o.mel && o.motif === R.build) a *= 0.35 + 0.65 * prog;
     if (!o.mel && o.motif === R.slow) a *= 1 - 0.65 * prog;
+    if (ensLast && eVar === EV.cresc) a *= 0.35 + 0.65 * (inBar / 4);
     const ensOne = ens && (eFirst === EF.accent || eFirst === EF.both) && inBar < 1e-6 && bar % eBars === 0;
     const vel = Math.fround(clamp(ensOne ? Math.max(o.vel * a * 1.3 + 0.1, 0.9) : o.vel * a, 0.02, 1));
     let value = o.value;
@@ -322,6 +380,13 @@ export function tourHits(o: Orb, x: Ctx, c: number, emit: (h: Hit) => void) {
           const g = eVar === EV.fill ? 0.25 : 1 / 6;
           for (let e = 1; e < 24 && e * g < gapQ - 1e-9 && inBar + e * g < 4 - 1e-9; ++e) sub(e * g, 0.55 + 0.45 * clamp((inBar + e * g - 2) / 2, 0, 1));
         }
+        if (eVar === EV.stutter) for (let r = 1; r <= 3; ++r) sub(r, 0.75 + 0.08 * r);
+        if (eVar === EV.stutterAcc) {
+          if (inBar < 0.5 - 1e-9) for (let r = 0; r < 2; ++r) sub(1 + 0.5 * r, 0.6 + 0.05 * r);
+          if (inBar < 0.25 - 1e-9) for (let r = 0; r < 4; ++r) sub(2 + 0.25 * r, 0.7 + 0.04 * r);
+          if (inBar < 0.125 - 1e-9) for (let r = 0; r < 8; ++r) sub(3 + 0.125 * r, 0.82 + 0.025 * r);
+        }
+        if (eVar === EV.ratchet && inBar + 0.125 < 4 - 1e-9) sub(0.125, 0.7);
       }
     }
   }
@@ -332,14 +397,61 @@ export function tourHits(o: Orb, x: Ctx, c: number, emit: (h: Hit) => void) {
 /** 29 nov. 2026 : coups propres à la variation d'ensemble (roulement final, son du premier temps) dans [q0, q1[. */
 export function ensembleHits(x: Ctx, rollPad: number, firstPad: number, q0: number, q1: number, emit: (h: Hit) => void) {
   const B = Math.max(1, x.ensBars ?? 4), P = 4 * B, eVar = x.ensVar ?? 0, eFirst = x.ensFirst ?? 0;
+  const fp = x.fp ?? { kick: 0, low: -1, mid: -1, high: -1, kickMask: 1, hatMask: 0 };
+  const sn = rollPad, kk = fp.kick, lo = fp.low >= 0 ? fp.low : rollPad, mi = fp.mid >= 0 ? fp.mid : rollPad, hi = fp.high >= 0 ? fp.high : rollPad;
+  const put = (t: number, vel: number, pad: number, stepQ: number) => {
+    if (t >= q0 - 1e-12 && t < q1 - 1e-12) emit({ t, vel: Math.fround(clamp(vel, 0.02, 1)), value: pad, gapSec: stepQ / x.qps, j: 200 });
+  };
+  const roll = (t0: number, t1: number, step: number, v0: number, v1: number, pad: number) => {
+    const n = Math.max(1, Math.round((t1 - t0) / step));
+    for (let e = 0; e < n; ++e) put(t0 + e * step, v0 + ((v1 - v0) * e) / Math.max(1, n - 1), pad, step);
+  };
+  const seq = (t0: number, step: number, pads: number[], v0: number, v1: number) => {
+    const n = pads.length;
+    pads.forEach((pd, e) => put(t0 + e * step, v0 + ((v1 - v0) * e) / Math.max(1, n - 1), pd, step));
+  };
   for (let ph = Math.max(0, Math.floor(q0 / P) - 1); ph <= Math.floor(q1 / P) + 1; ++ph) {
-    const start = ph * P;
+    const start = ph * P, end = start + P;
     if ((eFirst === EF.pad || eFirst === EF.both) && start >= q0 - 1e-12 && start < q1 - 1e-12) emit({ t: start, vel: 1, value: firstPad, gapSec: 0.5 / x.qps, j: 201 });
-    if (eVar === EV.roll)
-      for (let e = 0; e < 4; ++e) {
-        const t = start + P - 1 + e * 0.25;
-        if (t >= q0 - 1e-12 && t < q1 - 1e-12) emit({ t, vel: Math.fround(0.5 + 0.15 * e), value: rollPad, gapSec: 0.25 / x.qps, j: 200 });
+    switch (eVar) {
+      case EV.roll:
+        for (let e = 0; e < 4; ++e) {
+          const t = start + P - 1 + e * 0.25;
+          if (t >= q0 - 1e-12 && t < q1 - 1e-12) emit({ t, vel: Math.fround(0.5 + 0.15 * e), value: rollPad, gapSec: 0.25 / x.qps, j: 200 });
+        }
+        break;
+      case EV.brRoll1: roll(end - 1, end, 0.125, 0.45, 1, sn); break;
+      case EV.brRoll2: roll(end - 2, end - 1, 0.25, 0.45, 0.7, sn); roll(end - 1, end, 0.125, 0.72, 1, sn); break;
+      case EV.brTri: case EV.rollTri: roll(end - 2, end, 1 / 6, 0.42, 1, sn); break;
+      case EV.brToms: seq(end - 2, 0.25, [sn, sn, hi, hi, mi, mi, lo, lo], 0.6, 1); break;
+      case EV.brKick: roll(end - 2, end - 1, 0.5, 0.7, 0.8, kk); roll(end - 1, end, 0.25, 0.82, 1, kk); break;
+      case EV.roll2: roll(end - 2, end, 0.25, 0.4, 1, sn); break;
+      case EV.rollAccel:
+        roll(end - 4, end - 3, 0.5, 0.35, 0.45, sn); roll(end - 3, end - 2, 1 / 3, 0.5, 0.6, sn);
+        roll(end - 2, end - 1, 0.25, 0.62, 0.8, sn); roll(end - 1, end, 0.125, 0.82, 1, sn);
+        break;
+      case EV.rollBar: roll(end - 4, end, 0.25, 0.3, 1, sn); break;
+      case EV.build: case EV.build2: {
+        const s0 = eVar === EV.build ? start : Math.max(start, end - 8), seg = (end - s0) / 4;
+        const steps = [1, 0.5, 0.25, 0.125];
+        for (let g = 0; g < 4; ++g) {
+          const a = s0 + g * seg, st = Math.min(steps[g], seg);
+          const n = Math.max(1, Math.round(seg / st));
+          for (let e = 0; e < n; ++e) { const t = a + e * st; put(t, 0.3 + (0.7 * (t - s0)) / (end - s0), sn, st); }
+        }
+        break;
       }
+      case EV.poly3: for (let e = 0; e < 6; ++e) put(end - 4 + e * 0.75, 0.5 + 0.1 * e, sn, 0.75); break;
+      case EV.tomsDown: seq(end - 1, 0.25, [hi, hi, mi, lo], 0.7, 1); break;
+      case EV.tomsUp: seq(end - 2, 0.25, [lo, lo, mi, mi, hi, hi, sn, sn], 0.55, 1); break;
+      case EV.tomsTri: seq(end - 2, 1 / 6, [hi, hi, hi, hi, mi, mi, mi, mi, lo, lo, lo, lo], 0.55, 1); break;
+      case EV.rockFill: seq(end - 2, 0.25, [sn, sn, sn, sn, hi, mi, lo, lo], 0.55, 1); break;
+      case EV.kickRoll: roll(end - 1, end, 0.25, 0.7, 1, kk); break;
+      case EV.kickRollBar:
+        roll(end - 4, end - 2, 0.5, 0.6, 0.75, kk); roll(end - 2, end - 1, 0.25, 0.78, 0.88, kk); roll(end - 1, end, 0.125, 0.9, 1, kk);
+        break;
+      default: break;
+    }
   }
 }
 

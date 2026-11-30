@@ -1141,12 +1141,28 @@ step sequencer and the keyboard.
   solo, lock. Synths: melodic **pattern** (a fixed note or 33 patterns: rises, arpeggios, pedals, cascades,
   spirals…), range, step (second to fifth), shift (canon between orbits), **follows chord**. Drum machines:
   **rhythm motif** (rolls, flam, gallop, drag, triplet, stutter…) and, for **the whole kit**, the **ensemble
-  variation** on the last bar of each phrase (fill, break, final roll) and the **downbeat** (accent, crash).
+  variation** on the last bar of each phrase and the **downbeat** (accent, crash). **39 ensemble variations**:
+  - **breaks**: the groove stops near the end and a roll fills the gap (snare in thirty-seconds, accelerating roll,
+    triplets, snare and toms, kick roll);
+  - **rolls** over the groove: two beats, accelerating over the bar (eighths → triplets → sixteenths →
+    thirty-seconds), triplets, a whole bar, **snare build-up** over the phrase or over the last 2 bars (quarters →
+    eighths → sixteenths → thirty-seconds, in crescendo), 3-against-4 fill;
+  - **toms**: going down, going up, triplets, snare then toms; **kick**: roll on the last beat or over the bar;
+  - **transformed groove**: stutter (beat 1 repeated, or shorter and shorter), half-time, reversed, offbeats only,
+    no kick, kick only, hats only, chopped, crescendo, ratchets, shuffle, breath;
+  - and the simplest ones: fill of the second half, denser, silence, **gap** on the last beat or the last two,
+    final roll.
+  The fills play the kit's sounds: the chosen snare ("Roll sound"), the toms and the kick found automatically. Each
+  style preset has its own variation (accelerating roll in trance, kick dropping out in psy, stutter in hard techno,
+  toms in breakbeat and tribe, kick rolls in hardcore…).
 - **Harmony**: **33 scales** — major, minors, modes, pentatonics, blues, whole-tone, chromatic, and **18 world
   scales** (1.4): **slendro** and **pelog** (gamelan), kumoi, iwato, yo, ryūkyū, double harmonic (raga Bhairav),
   raga Todi, Hungarian minor, Persian, Neapolitan minor, melodic minor, Locrian, enigmatic, diminished, bebop
   dominant, Prometheus. **25 chord progressions** (trance, psytrance, Andalusian, goa…), **evolution** (an orbit
   changes a little every 4 to 32 bars, always the same for a given seed).
+- **Seed**: the Orbitorium's random number. It picks the hits that drop out when an orbit is below 100 %
+  probability, the "frozen / living random" accents, the orbits' evolution, the random patterns and the
+  "neighbouring keys" key changes. The same seed always plays the same; another seed, another version.
 - **Circle of fifths**: the wheel (majors outside, relative minors inside); touching a box changes the key, the
   orbits follow. Automatic change every 2 to 32 bars (fifths, relative, parallel, dominant, I-IV-V-I turn,
   neighbouring keys…); **key order** (1.4): up to **5 boxes** filled by hand, played in order — the progressions keep

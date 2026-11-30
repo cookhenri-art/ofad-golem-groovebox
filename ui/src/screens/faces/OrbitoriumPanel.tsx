@@ -30,7 +30,7 @@ import { noteName as noteName12, toNorm, toPlain } from "../../engine/params";
 import { STEPS_PER_BAR, type ModuleDesc } from "../../engine/protocol";
 import { paramAddress } from "../../controls/bindings";
 import { Control, type Ctl } from "./SynthPanel";
-import { CHORD_Q, ENS_BARS, EVOL_Q, FREE, GRID_SPQ, KEY_PER_Q, LEN_Q, M, PHRASE, PROGS, SCALES, degreeSemis, ensembleHits, keyAt, motifScalable, pathKeyAt, noteValueName, orbitHitsQ, positionName, tourHits, type Ctx, type Orb } from "./orbiCore";
+import { CHORD_Q, ENS_BARS, EVOL_Q, FREE, GRID_SPQ, KEY_PER_Q, LEN_Q, M, PHRASE, PROGS, SCALES, degreeSemis, ensembleHits, fillPadsOf, keyAt, motifScalable, pathKeyAt, noteValueName, orbitHitsQ, positionName, tourHits, type Ctx, type Orb } from "./orbiCore";
 import { OrbiFifths } from "./OrbiFifths";
 import { DRUM_PRESETS, MEL_PRESETS, STYLES, STYLE_DRUM, STYLE_MEL, resolveRoles, roleAccent, type OrbPreset } from "./orbiPresets";
 import { presetValues } from "./orbiApply";
@@ -139,6 +139,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     evolQ: EVOL_Q[Math.round(get("omevolper"))] ?? 32, seed: Math.round(get(mel ? "omseed" : "orbiseed")),
     ensVar: ens ? Math.round(get("orbiensvar")) : 0, ensBars: ENS_BARS[Math.round(get("orbiensphr"))] ?? 4, ensCentre: ens && get("orbiensscope") > 0.5,
     ensFirst: ens ? Math.round(get("orbiensfirst")) : 0,
+    fp: fillPadsOf(m.padKinds ?? [], m.padNames ?? []), // 30 nov. 2026 : sons du kit pour les fills (comme le moteur)
   };
   const coreOrb = (o: Orbit, k: number): Orb => ({
     k, hits: o.hits, value: o.pad, lq: LEN_Q[o.len] ?? 1, T: Math.max(0.1, o.free), rot: o.rot, vel: o.vel, prob: o.prob, back: o.back, mel, follow: o.follow,
@@ -659,10 +660,10 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
         </div>
         {ens && <div className="orbi-head orbi-ens">
           <span className="orbi-ens-tag" title="Pour tout le kit, sur la dernière mesure de chaque phrase (orbites au tempo)">Tout le kit</span>
-          <Control channel={channel} module={m} ctl={{ id: "orbiensvar", k: "menu", label: "Variation d'ensemble", tip: "Sur la dernière mesure de chaque phrase, pour toutes les orbites au tempo : fill de la deuxième moitié (doubles ou triolets jusqu'au coup suivant, en crescendo), plus dense, silence, break du dernier temps ou des deux derniers, roulement final (le dernier temps en doubles sur le son choisi). S'ajoute à la variation de chaque orbite" }} />
+          <Control channel={channel} module={m} ctl={{ id: "orbiensvar", k: "menu", label: "Variation d'ensemble", tip: "Sur la dernière mesure de chaque phrase, pour toutes les orbites au tempo. Breaks : le groove se coupe et un roulement remplit le trou (caisse, accéléré, triolets, caisse et toms, kick). Roulements par-dessus le groove (deux temps, accéléré, triolets, une mesure, montée de caisse sur la phrase ou sur 2 mesures, 3 contre 4). Toms (descente, montée, triolets, caisse puis toms). Kick (roulement du dernier temps ou de la mesure). Groove transformé : stutter, demi-temps, à l'envers, contretemps seuls, sans le kick, kick seul, charleys seuls, haché, crescendo, ratchets, shuffle, respiration. Trou et silence : rien sur la fin. S'ajoute à la variation de chaque orbite" }} />
           <Control channel={channel} module={m} ctl={{ id: "orbiensphr", k: "menu", label: "Phrase", tip: "Longueur de la phrase d'ensemble, en mesures : la variation tombe sur sa dernière mesure, le premier temps sur son 1" }} />
-          <Control channel={channel} module={m} ctl={{ id: "orbiensscope", k: "toggle", label: "Avec le centre", on: 1, dimUnless: { id: "orbiensvar", in: [1, 2, 3, 4, 5, 6], msg: "Choisissez une variation d'ensemble" }, tip: "La variation touche aussi le centre (la grosse caisse) : roulement de kick au fill, break complet" }} />
-          <Control channel={channel} module={m} ctl={{ id: "orbiensroll", k: "menu", label: "Son du roulement", dimUnless: { id: "orbiensvar", eq: 7, msg: "Pour le roulement final" }, tip: "Le son qui roule sur le dernier temps de la phrase" }} />
+          <Control channel={channel} module={m} ctl={{ id: "orbiensscope", k: "toggle", label: "Avec le centre", on: 1, dimUnless: { id: "orbiensvar", in: [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 26, 27, 28, 29, 30, 34, 35, 36, 37, 38], msg: "Choisissez une variation qui touche le groove" }, tip: "La variation touche aussi le centre (la grosse caisse) : roulement de kick au fill, break complet" }} />
+          <Control channel={channel} module={m} ctl={{ id: "orbiensroll", k: "menu", label: "Son du roulement", dimUnless: { id: "orbiensvar", in: [7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23], msg: "Pour les roulements et fills de caisse" }, tip: "Le son des roulements et des fills de caisse (les toms et le kick du kit sont trouvés tout seuls)" }} />
           <Control channel={channel} module={m} ctl={{ id: "orbiensfirst", k: "menu", label: "Premier temps", tip: "Sur le 1 de chaque phrase (juste après la variation) : accent de tout ce qui frappe, un son choisi (une crash), ou les deux" }} />
           <Control channel={channel} module={m} ctl={{ id: "orbiensfpad", k: "menu", label: "Son du 1er temps", dimUnless: { id: "orbiensfirst", in: [2, 3], msg: "Choisissez « Son choisi »" }, tip: "Le son joué sur le 1 de chaque phrase" }} />
         </div>}

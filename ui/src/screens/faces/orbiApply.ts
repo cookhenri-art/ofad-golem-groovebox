@@ -30,7 +30,7 @@ export function presetValues(m: OrbiModule, p: OrbPreset | null): [string, numbe
   const fields = mel ? [...MEL_FIELDS, ...(v3 ? ["step", "shift"] : [])] : DRUM_FIELDS;
   // tout revient aux réglages d'origine, puis le préréglage
   for (let k = 0; k < N; ++k) for (const f of fields) set(`${PX}${k + 1}${f}`, p ? NEUTRAL[f] ?? def(`${PX}${k + 1}${f}`) : def(`${PX}${k + 1}${f}`));
-  for (const gid of mel ? ["omswing", "omscale", "omoct", "omscaleonly", "omprog", "omchord", "omevol", "omevolper"] : ["orbiswing"]) set(gid, def(gid));
+  for (const gid of mel ? ["omswing", "omscale", "omoct", "omscaleonly", "omprog", "omchord", "omevol", "omevolper"] : ["orbiswing", "orbiensvar", "orbiensphr", "orbiensscope", "orbiensfirst"]) set(gid, def(gid));
   if (!mel) {
     // l'ordre d'origine des sons, puis les rôles du préréglage
     const kick = kinds.indexOf("kick");

@@ -3180,7 +3180,7 @@ juce::ValueTree GrooveboxProcessor::projectToTree (bool withSamples) const
     // version 4 : 20 modes d'arpège (8 avant) ; version 5 : réserve de 6 dB (poly à chorus, wave morph) ;
     // version 6 : division par pattern ; version 7 : divisions au tempo jusqu'à 16 mesures ;
     // version 8 : 64 ondes pour l'oscillateur 3 du wave morph
-    project.setProperty ("version", 22, nullptr); // 22 : 18 gammes du monde ajoutées à l'Orbitorium (15 avant) ; 21 : 11 accents de volume ajoutés à l'Orbitorium (8 avant) ; 20 : déclin des pads de synthèse appliqué à leur échantillon ; 19 : 3 modes de LFO ajoutés (une fois, tenu, demi-cycle) ; 18 : Pieuvre 8 à 8 pistes internes (anciennes pistes Pieuvre regroupées) ; 17 : réserve commune de Pieuvre 8 (153 choix d'emplacement) ; 16 : Hopscotch à 64 pas (51 choix par pas) ; 15 : 12 algorithmes dans l'Atmosphère (5 avant) ; 12 : position W (onde choisie) dans les générateurs de l'orbiteur ; 13 : bus de groupe (canaux 21 à 24) ; 14 : « Prise de son » ajoutée aux sources des vocodeurs
+    project.setProperty ("version", 23, nullptr); // 23 : 31 variations d'ensemble ajoutées à l'Orbitorium des batteries (8 avant) ; 22 : 18 gammes du monde ajoutées à l'Orbitorium (15 avant) ; 21 : 11 accents de volume ajoutés à l'Orbitorium (8 avant) ; 20 : déclin des pads de synthèse appliqué à leur échantillon ; 19 : 3 modes de LFO ajoutés (une fois, tenu, demi-cycle) ; 18 : Pieuvre 8 à 8 pistes internes (anciennes pistes Pieuvre regroupées) ; 17 : réserve commune de Pieuvre 8 (153 choix d'emplacement) ; 16 : Hopscotch à 64 pas (51 choix par pas) ; 15 : 12 algorithmes dans l'Atmosphère (5 avant) ; 12 : position W (onde choisie) dans les générateurs de l'orbiteur ; 13 : bus de groupe (canaux 21 à 24) ; 14 : « Prise de son » ajoutée aux sources des vocodeurs
 
     for (int t = 0; t < numTracks; ++t)
     {
@@ -3598,9 +3598,14 @@ void GrooveboxProcessor::projectFromTree (const juce::ValueTree& projectIn)
 float GrooveboxProcessor::migrateValue (int version, int g, float v) const
 {
     // Réglages rangés par une version plus ancienne du format de projet (projet, photo ou scène).
-    if (version >= 22 || g < 0) return v;
+    if (version >= 23 || g < 0) return v;
     const auto* d = engine.describe (g);
     if (d == nullptr) return v;
+    // version 23 (30 nov. 2026) : 31 variations d'ensemble ajoutées à la fin (8 choix avant), réglage « orbiensvar »
+    // des batteries
+    if (const auto local = localOf (g); local >= instrumentBase && local < insertBase && d->id == "orbiensvar" && d->choices.size() == 39)
+        return d->toNorm ((float) juce::jlimit (0, 7, (int) std::floor (v * 8.0f)));
+    if (version >= 22) return v;
     // version 22 (29 nov. 2026) : 18 gammes du monde (gamelan, Japon, Inde…) ajoutées à la fin des gammes de
     // l'Orbitorium (15 choix avant), réglage « omscale » des synthés
     if (const auto local = localOf (g); local >= instrumentBase && local < insertBase && d->id == "omscale" && d->choices.size() == 33)

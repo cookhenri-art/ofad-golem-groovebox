@@ -55,7 +55,7 @@ twice, always under control.
 
 🪐 **The Orbitorium**, on every synth and every drum machine: orbits turn around a centre, each at its own speed,
 and play notes of the scale or the sounds of the kit. Polyrhythms, melodies that never repeat, phrases that evolve.
-🥁 Grids, melodic and rhythm motifs, accents, fills and breaks for the whole kit
+🥁 Grids, melodic and rhythm motifs, accents, and 39 end-of-phrase variations for the whole kit (breaks that roll, build-ups, toms, kick rolls, stutter…)
 🎶 33 scales (18 world scales: gamelan, Japan, ragas, Hungarian, Persian…), 25 progressions, circle of fifths
 🎯 95 style presets (trance, psytrance, techno, breakbeat, drum & bass, dubstep, hardcore, free party…), guided
 random, and Print the result into your pattern
@@ -119,7 +119,7 @@ one and you get a polyrhythm; give each orbit its own melodic motif and the melo
 🥁 Per orbit: cycle, hits, start, grid (eighths, sixteenths, triplets…), motif, accents, end-of-phrase variation
 🎶 33 scales, including 18 world scales (slendro, pelog, kumoi, iwato, ragas, Hungarian, Persian, Prometheus…)
 🔄 25 chord progressions and the circle of fifths: automatic key changes, or your own key order
-🥁 Drum machines: 16 orbits, plus fills, breaks and a crash on the downbeat for the whole kit
+🥁 Drum machines: 16 orbits, plus 39 end-of-phrase variations (breaks that roll, accelerating rolls, triplets, snare build-ups, toms, kick rolls, stutter, half-time…) and a crash on the downbeat
 🎯 95 style presets: trance, psytrance, techno, breakbeat, big beat, electro, drum & bass, dubstep, hardcore, free
 party, build-ups
 🎲 Guided random in the style, copy / paste an orbit, and Print a few bars into your pattern to edit them by hand

@@ -62,15 +62,18 @@ PLAYING
   Force: plugin tracks always get the melodic keyboard (the 16-pad drum mode is kept for the Force's own
   drum tracks). Either Shift + Note: scale Chromatic, Pad Rows Continuous, bottom-left pad on C1 (36),
   so the two bottom rows play sounds 1-8 and 9-16 (the step sequencer then shows every sound); or
-  "Pad layout" (first screen of sound 1) = "C major" or "C minor", matching the project scale (root C):
+  "Pad layout" (GLOBAL key) = "C major" or "C minor", matching the project scale (root C):
   one sound per scale note from C1, the bottom-left 4x4 square plays sounds 1-16 (Oct-/Oct+ until the
   bottom-left pad plays sound 1).
 - Last control "Volume" (plugin output).
-- ORBI key (every synth and drum machine): the Orbitorium of GOLEM, without the animated diagram. It plays
-  while the machine plays. First screen: on / off, "ORBI preset" (the style presets of GOLEM: trance,
-  psytrance, techno, drum & bass, dubstep, hardcore, free party...), scale, tonic, progression, circle of
-  fifths. Next screen: "Orbit" chooses the orbit (Center, Orbit 1...), the other controls set that orbit
-  (note or sound, hits, cycle, start, grid, pattern, velocity...). Press ORBI again for the next screen.
+- ORBI key (every synth and drum machine, right after the first key; on drum machines after GLOBAL): the
+  Orbitorium of GOLEM, without the animated diagram. It plays while the machine plays. First screen: on / off,
+  "ORBI preset" (the style presets of GOLEM: trance, psytrance, techno, drum & bass, dubstep, hardcore, free
+  party...), scale, tonic, progression, circle of fifths; drum machines: 39 end-of-phrase ensemble variations
+  (breaks that roll, accelerating rolls, triplets, snare build-ups, toms, kick rolls, stutter, half-time...).
+  Next screen: "Orbit" chooses the orbit (Center, Orbit 1...), the other controls set that orbit (note or
+  sound, hits, cycle, start, grid, pattern, velocity...). Press ORBI again for the next screen. No "Print": a
+  plugin cannot write notes into the machine's sequences (record the track's audio to freeze it).
 - Sustain pedal (CC 64) on every instrument.
 
 GOOD TO KNOW
@@ -93,6 +96,9 @@ YOUR SAMPLES, VOCODERS
 - Octopus 8: NOTES page, "1 pad = 1 track" (pads 1-8 play tracks T1-T8) or keyboard zones, low / high
   note per track (default T1 from C1 = 36, one octave per track).
 - Kick Forge: loading a WAV on a layer switches it to "My samples" and turns it on.
+- Drum machines (Electronic kit, Boom 80, Club 90, Dragon Fist, Cut of the Beat): one WAV per pad, LOAD
+  page; "Load into" = the pad (the first sample pad is picked for you). On a synthesis pad, the sample is
+  layered over its machine, as in GOLEM.
 - Gamer Lover (video game music): pick the chip on the first screen (8 bits, Handheld, 16-bit FM,
   16-bit samples, Drums). With "Drums", notes 36 to 51 play the 16 console drum sounds.
   The "Console" page sets the bit depth, sample rate, speaker filter and echo, for every chip.

@@ -417,12 +417,103 @@ namespace grv::instruments::orbi
     }
     /** 29 nov. 2026 (retour d'Henrico) : variation d'ENSEMBLE des batteries — sur la dernière mesure de chaque phrase
         (en mesures, commune à toutes les orbites au tempo), et quelque chose sur le premier temps de la phrase. */
-    enum EnsVar { evNone = 0, evFill, evFillTri, evDense, evSilence, evBreak1, evBreak2, evRoll, numEnsVars };
+    /** 30 nov. 2026 (retour d'Henrico : « un break qui fait juste un silence, ce n'est pas ce qu'on attend ») : 31
+        variations de plus, À LA FIN de la liste (projets : version 23 du format). Les deux « Break » d'avant
+        s'appellent « Trou » (c'est ce qu'ils font : le trou avant la reprise) ; les vrais breaks coupent le groove ET
+        roulent dedans. Familles (compétences de composition électro : fills, montées, breaks, stutter) :
+        - breaks : le groove se coupe sur la fin, un roulement (caisse, triolets, caisse + toms, kick) remplit le trou ;
+        - roulements par-dessus le groove : 2 temps, accéléré (croches → triolets → doubles → triples), triolets,
+          une mesure, montée de caisse sur la phrase ou sur les 2 dernières mesures (noires → croches → doubles →
+          triples, en crescendo), fill 3 contre 4 ;
+        - toms : descente, montée, triolets, caisse puis toms (fill « rock ») ;
+        - kick : roulement du dernier temps, roulement accéléré sur la mesure (hardcore, frenchcore) ;
+        - le groove transformé sur la dernière mesure : stutter (le 1er temps répété, ou de plus en plus court),
+          demi-temps, à l'envers, contretemps seuls, sans le kick, kick seul, charleys seuls, haché, crescendo,
+          ratchets, shuffle, respiration (la dernière croche coupée).
+        Les fills jouent les sons du kit trouvés par famille (caisse = « Son du roulement », toms, kick), voir FillPads. */
+    enum EnsVar { evNone = 0, evFill, evFillTri, evDense, evSilence, evBreak1, evBreak2, evRoll,
+                  evBrRoll1, evBrRoll2, evBrTri, evBrToms, evBrKick,
+                  evRoll2, evRollAccel, evRollTri, evRollBar, evBuild, evBuild2, evPoly3,
+                  evTomsDown, evTomsUp, evTomsTri, evRockFill,
+                  evKickRoll, evKickRollBar,
+                  evStutter, evStutterAcc, evHalf, evReverse, evOff, evNoKick, evKickOnly, evHatsOnly, evGate, evCresc, evRatchet, evShuffle, evBreathe,
+                  numEnsVars };
     inline const std::vector<std::string>& ensVarNames()
     {
-        static const std::vector<std::string> n { "Aucune", "Fill (doubles)", "Fill (triolets)", "Plus dense", "Silence", "Break (dernier temps)",
-                                                  "Break (deux derniers temps)", "Roulement final" };
+        static const std::vector<std::string> n { "Aucune", "Fill (doubles)", "Fill (triolets)", "Plus dense", "Silence", "Trou (dernier temps)",
+                                                  "Trou (deux derniers temps)", "Roulement final",
+                                                  "Break + roulement (dernier temps)", "Break + roulement acc\xC3\xA9l\xC3\xA9r\xC3\xA9", "Break + triolets",
+                                                  "Break + caisse et toms", "Break + roulement de kick",
+                                                  "Roulement (deux temps)", "Roulement acc\xC3\xA9l\xC3\xA9r\xC3\xA9 (mesure)", "Roulement en triolets",
+                                                  "Roulement d'une mesure", "Mont\xC3\xA9" "e de caisse (phrase)", "Mont\xC3\xA9" "e de caisse (2 mesures)",
+                                                  "Fill 3 contre 4",
+                                                  "Toms qui descendent", "Toms qui montent", "Toms en triolets", "Caisse puis toms",
+                                                  "Roulement de kick", "Roulement de kick (mesure)",
+                                                  "Stutter (1er temps r\xC3\xA9p\xC3\xA9t\xC3\xA9)", "Stutter acc\xC3\xA9l\xC3\xA9r\xC3\xA9", "Demi-temps",
+                                                  "\xC3\x80 l'envers", "Contretemps seuls", "Sans le kick", "Kick seul", "Charleys seuls", "Hach\xC3\xA9",
+                                                  "Crescendo", "Ratchets", "Shuffle", "Respiration (derni\xC3\xA8re croche)" };
         return n;
+    }
+    /** Variations qui jouent des coups à elles (fills sur des sons du kit), en plus des orbites. */
+    inline bool ensHasFill (int v) noexcept
+    {
+        return v == evRoll || (v >= evBrRoll1 && v <= evKickRollBar);
+    }
+    /** Où le groove des orbites s'arrête dans la dernière mesure (en noires depuis le début de la mesure). */
+    inline double ensCut (int v) noexcept
+    {
+        switch (v)
+        {
+            case evSilence: return 0.0;
+            case evBreak1: case evBrRoll1: return 3.0;
+            case evBreak2: case evBrRoll2: case evBrTri: case evBrToms: case evBrKick: case evHalf: return 2.0;
+            case evStutter: case evStutterAcc: return 1.0;
+            case evBreathe: return 3.5;
+            default: return 4.0;
+        }
+    }
+    /** Marge en noires pour retrouver les coups déplacés par la variation (en arrière / en avant). */
+    inline double ensLookBack (int v) noexcept { return v == evNone ? 0.0 : (v == evStutter || v == evStutterAcc || v == evHalf || v == evReverse) ? 4.0 : 2.0; }
+    inline double ensLookAhead (int v) noexcept { return v == evReverse ? 4.0 : 0.0; }
+    /** Les sons du kit pour les fills, trouvés par famille de pad (calculés hors du fil audio). */
+    struct FillPads
+    {
+        int kick = 0, low = -1, mid = -1, high = -1;
+        std::uint32_t kickMask = 1u, hatMask = 0u;
+    };
+    inline FillPads fillPadsOf (const std::vector<std::string>& kinds, const std::vector<std::string>& names)
+    {
+        FillPads f;
+        f.kickMask = 0u;
+        std::vector<int> toms;
+        auto lower = [] (std::string t) { for (auto& ch : t) ch = (char) std::tolower ((unsigned char) ch); return t; };
+        int kick = -1;
+        for (int p = 0; p < (int) kinds.size() && p < 16; ++p)
+        {
+            const auto& k = kinds[(size_t) p];
+            if (k == "kick") { f.kickMask |= 1u << p; if (kick < 0) kick = p; }
+            if (k == "hatClosed" || k == "hatOpen") f.hatMask |= 1u << p;
+            if (k == "tom") toms.push_back (p);
+        }
+        f.kick = std::max (0, kick);
+        if (f.kickMask == 0u) f.kickMask = 1u;
+        int lo = -1, hi = -1, mi = -1;
+        for (int p : toms)
+        {
+            const auto nm = p < (int) names.size() ? lower (names[(size_t) p]) : std::string();
+            if (lo < 0 && (nm.find ("grave") != std::string::npos || nm.find ("low") != std::string::npos || nm.find ("basse") != std::string::npos)) lo = p;
+            else if (hi < 0 && (nm.find ("aigu") != std::string::npos || nm.find ("high") != std::string::npos || nm.find ("haut") != std::string::npos)) hi = p;
+            else if (mi < 0) mi = p;
+        }
+        // sans nom parlant : dans l'ordre des pads (grave, médium, aigu)
+        if (lo < 0 && ! toms.empty()) lo = toms.front();
+        if (hi < 0 && toms.size() > 1) hi = toms.back();
+        if (mi < 0 && toms.size() > 2) mi = toms[toms.size() / 2];
+        if (mi < 0) mi = lo >= 0 && hi >= 0 ? (lo < hi ? lo : hi) : std::max (lo, hi);
+        if (hi < 0) hi = mi;
+        if (lo < 0) lo = mi;
+        f.low = lo; f.mid = mi; f.high = hi;
+        return f;
     }
     inline const std::vector<std::string>& ensPhraseNames() { static const std::vector<std::string> n { "1 mesure", "2 mesures", "4 mesures", "8 mesures", "16 mesures" }; return n; }
     inline int ensPhraseBars (int i) noexcept { static constexpr int b[] { 1, 2, 4, 8, 16 }; return b[i < 0 ? 0 : i > 4 ? 4 : i]; }
@@ -717,6 +808,7 @@ namespace grv::instruments::orbi
         int prog = 0; double chordQ = 4.0, evol = 0.0, evolQ = 32.0; int seed = 1;
         // 29 nov. 2026 : variation d'ensemble des batteries (phrase en mesures de 4 noires)
         int ensVar = 0, ensBars = 4; bool ensCentre = false; int ensFirst = 0;
+        FillPads fp; // 30 nov. 2026 : sons du kit pour les fills et les variations « kick », « charleys »
     };
     /** Un coup : t en noires (au tempo) ou en secondes (libre) depuis le départ ; gapSec : écart jusqu'au coup suivant. */
     struct Hit { double t; float vel; int value; double gapSec; int j; };
@@ -786,16 +878,33 @@ namespace grv::instruments::orbi
             const bool ens = ! o.mel && tempo && (x.ensVar != evNone || x.ensFirst != efNone);
             const auto bar = ens ? (long long) std::floor (tq / 4.0 + 1.0e-9) : 0LL;
             const double inBar = ens ? tq - 4.0 * (double) bar : 0.0;
-            const bool ensLast = ens && x.ensVar != evNone && (o.k > 0 || x.ensCentre) && bar % std::max (1, x.ensBars) == x.ensBars - 1;
-            if (ensLast && (x.ensVar == evSilence || (x.ensVar == evBreak1 && inBar >= 3.0 - 1.0e-9) || (x.ensVar == evBreak2 && inBar >= 2.0 - 1.0e-9))) continue;
-            double t = tq;
-            if (tempo && x.swingQ > 0.0)
+            const bool ensBar = ens && x.ensVar != evNone && bar % std::max (1, x.ensBars) == x.ensBars - 1;
+            const bool ensLast = ensBar && (o.k > 0 || x.ensCentre);
+            if (ensLast && inBar >= ensCut (x.ensVar) - 1.0e-9) continue;
+            if (ensLast && x.ensVar == evOff && std::abs (inBar - std::round (inBar)) < 1.0e-6) continue;
+            if (ensLast && x.ensVar == evGate && (((long long) std::floor (inBar * 4.0 + 1.0e-6)) & 1LL) != 0) continue;
+            // 30 nov. 2026 : variations par famille de son (kick, charleys) : toutes les orbites, centre compris
+            if (ensBar && o.value >= 0 && o.value < 32)
+            {
+                const bool isKick = ((x.fp.kickMask >> o.value) & 1u) != 0u, isHat = ((x.fp.hatMask >> o.value) & 1u) != 0u;
+                if ((x.ensVar == evNoKick && isKick) || (x.ensVar == evKickOnly && ! isKick) || (x.ensVar == evHatsOnly && ! isHat)) continue;
+            }
+            // déplacements dans la dernière mesure : demi-temps, à l'envers, shuffle
+            double tqe = tq;
+            if (ensLast && x.ensVar == evHalf) tqe = 4.0 * (double) bar + inBar * 2.0;
+            if (ensLast && x.ensVar == evReverse && inBar > 1.0e-9) tqe = 4.0 * (double) bar + 4.0 - inBar;
+            double t = tqe;
+            const bool shuf = ensLast && x.ensVar == evShuffle && std::abs (tqe * 4.0 - std::round (tqe * 4.0)) < 1.0e-6
+                              && (((long long) std::round (tqe * 4.0)) & 1LL) != 0;
+            if (shuf) t += 1.0 / 12.0;
+            else if (tempo && x.swingQ > 0.0)
             {
                 const auto s16 = t * 4.0, r16 = std::round (s16);
                 if (std::abs (s16 - r16) < 1.0e-6 && ((long long) r16 & 1LL) != 0) t += x.swingQ;
             }
-            // probabilité : le même tirage que la v1 (le même tour rejoue pareil)
-            if (o.prob < 1.0 && hash01 ((std::uint64_t) (std::int64_t) c * 7919u + (std::uint64_t) (o.k * 131 + j) * 104729u + 17u) >= o.prob) continue;
+            // probabilité : le même tour rejoue pareil ; 30 nov. 2026 (demande d'Henrico) : la graine change le tirage
+            if (o.prob < 1.0 && hash01 ((std::uint64_t) (std::int64_t) c * 7919u + (std::uint64_t) (o.k * 131 + j) * 104729u + 17u
+                                        + (std::uint64_t) (std::int64_t) x.seed * 2654435761ULL) >= o.prob) continue;
             // accents
             const double prog = ((double) tin + ph) / N;
             double a = 1.0;
@@ -816,6 +925,7 @@ namespace grv::instruments::orbi
             }
             if (! o.mel && o.motif == rBuild) a *= 0.35 + 0.65 * prog;
             if (! o.mel && o.motif == rSlow) a *= 1.0 - 0.65 * prog;
+            if (ensLast && x.ensVar == evCresc) a *= 0.35 + 0.65 * (inBar / 4.0);
             // premier temps de la phrase d'ensemble : accent (tout ce qui frappe sur le 1)
             const bool ensOne = ens && (x.ensFirst == efAccent || x.ensFirst == efBoth) && inBar < 1.0e-6 && bar % std::max (1, x.ensBars) == 0;
             const auto vel = (float) std::clamp (ensOne ? std::max (o.vel * a * 1.3 + 0.1, 0.9) : o.vel * a, 0.02, 1.0);
@@ -892,6 +1002,19 @@ namespace grv::instruments::orbi
                         for (int e = 1; e < 24 && e * g < gapQ - 1.0e-9 && inBar + e * g < 4.0 - 1.0e-9; ++e)
                             sub (e * g, 0.55 + 0.45 * std::clamp ((inBar + e * g - 2.0) / 2.0, 0.0, 1.0));
                     }
+                    // 30 nov. 2026 : stutter (le 1er temps rejoué sur les temps 2, 3 et 4)
+                    if (x.ensVar == evStutter)
+                        for (int r = 1; r <= 3; ++r) sub ((double) r, 0.75 + 0.08 * r);
+                    // stutter accéléré : la 1re croche deux fois (temps 2), la 1re double quatre fois (temps 3), la
+                    // 1re triple croche huit fois (temps 4), en crescendo
+                    if (x.ensVar == evStutterAcc)
+                    {
+                        if (inBar < 0.5 - 1.0e-9) for (int r = 0; r < 2; ++r) sub (1.0 + 0.5 * r, 0.6 + 0.05 * r);
+                        if (inBar < 0.25 - 1.0e-9) for (int r = 0; r < 4; ++r) sub (2.0 + 0.25 * r, 0.7 + 0.04 * r);
+                        if (inBar < 0.125 - 1.0e-9) for (int r = 0; r < 8; ++r) sub (3.0 + 0.125 * r, 0.82 + 0.025 * r);
+                    }
+                    // ratchets : chaque coup doublé une triple croche plus tard
+                    if (x.ensVar == evRatchet && inBar + 0.125 < 4.0 - 1.0e-9) sub (0.125, 0.7);
                 }
             }
         }
@@ -910,17 +1033,80 @@ namespace grv::instruments::orbi
         const int B = std::max (1, x.ensBars);
         const double P = 4.0 * B;
         const auto p0 = (long long) std::floor (q0 / P) - 1, p1 = (long long) std::floor (q1 / P) + 1;
+        const int sn = rollPad, kk = x.fp.kick, lo = x.fp.low >= 0 ? x.fp.low : rollPad, mi = x.fp.mid >= 0 ? x.fp.mid : rollPad,
+                  hi = x.fp.high >= 0 ? x.fp.high : rollPad;
+        // un coup, s'il tombe dans la fenêtre
+        const auto put = [&] (double t, double vel, int pad, double stepQ)
+        {
+            if (t >= q0 - 1.0e-12 && t < q1 - 1.0e-12) emit (Hit { t, (float) std::clamp (vel, 0.02, 1.0), pad, stepQ / x.qps, 200 });
+        };
+        // un roulement de t0 à t1 (pas de step noires), vélocité de v0 à v1
+        const auto roll = [&] (double t0, double t1, double step, double v0, double v1, int pad)
+        {
+            const int n = std::max (1, (int) std::lround ((t1 - t0) / step));
+            for (int e = 0; e < n; ++e) put (t0 + e * step, v0 + (v1 - v0) * e / std::max (1, n - 1), pad, step);
+        };
+        // une suite de sons, un par pas (vélocité de v0 à v1)
+        const auto seq = [&] (double t0, double step, std::initializer_list<int> pads, double v0, double v1)
+        {
+            const int n = (int) pads.size();
+            int e = 0;
+            for (int pd : pads) { put (t0 + e * step, v0 + (v1 - v0) * e / std::max (1, n - 1), pd, step); ++e; }
+        };
         for (auto ph = std::max (0LL, p0); ph <= p1; ++ph)
         {
-            const double start = (double) ph * P;
+            const double start = (double) ph * P, end = start + P;
             if ((x.ensFirst == efPad || x.ensFirst == efBoth) && start >= q0 - 1.0e-12 && start < q1 - 1.0e-12)
                 emit (Hit { start, 1.0f, firstPad, 0.5 / x.qps, 201 });
-            if (x.ensVar == evRoll)
-                for (int e = 0; e < 4; ++e)
+            switch (x.ensVar)
+            {
+                case evRoll:
+                    for (int e = 0; e < 4; ++e)
+                    {
+                        const double t = start + P - 1.0 + e * 0.25;
+                        if (t >= q0 - 1.0e-12 && t < q1 - 1.0e-12) emit (Hit { t, (float) (0.5 + 0.15 * e), rollPad, 0.25 / x.qps, 200 });
+                    }
+                    break;
+                case evBrRoll1: roll (end - 1.0, end, 0.125, 0.45, 1.0, sn); break;
+                case evBrRoll2: roll (end - 2.0, end - 1.0, 0.25, 0.45, 0.7, sn); roll (end - 1.0, end, 0.125, 0.72, 1.0, sn); break;
+                case evBrTri: case evRollTri: roll (end - 2.0, end, 1.0 / 6.0, 0.42, 1.0, sn); break;
+                case evBrToms: seq (end - 2.0, 0.25, { sn, sn, hi, hi, mi, mi, lo, lo }, 0.6, 1.0); break;
+                case evBrKick: roll (end - 2.0, end - 1.0, 0.5, 0.7, 0.8, kk); roll (end - 1.0, end, 0.25, 0.82, 1.0, kk); break;
+                case evRoll2: roll (end - 2.0, end, 0.25, 0.4, 1.0, sn); break;
+                case evRollAccel:
+                    roll (end - 4.0, end - 3.0, 0.5, 0.35, 0.45, sn); roll (end - 3.0, end - 2.0, 1.0 / 3.0, 0.5, 0.6, sn);
+                    roll (end - 2.0, end - 1.0, 0.25, 0.62, 0.8, sn); roll (end - 1.0, end, 0.125, 0.82, 1.0, sn);
+                    break;
+                case evRollBar: roll (end - 4.0, end, 0.25, 0.3, 1.0, sn); break;
+                case evBuild: case evBuild2:
                 {
-                    const double t = start + P - 1.0 + e * 0.25;
-                    if (t >= q0 - 1.0e-12 && t < q1 - 1.0e-12) emit (Hit { t, (float) (0.5 + 0.15 * e), rollPad, 0.25 / x.qps, 200 });
+                    // noires, croches, doubles, triples croches : un quart de la montée chacun, en crescendo
+                    const double s0 = x.ensVar == evBuild ? start : std::max (start, end - 8.0), seg = (end - s0) / 4.0;
+                    static constexpr double steps[] { 1.0, 0.5, 0.25, 0.125 };
+                    for (int g = 0; g < 4; ++g)
+                    {
+                        const double a = s0 + g * seg, st = std::min (steps[g], seg);
+                        const int n = std::max (1, (int) std::lround (seg / st));
+                        for (int e = 0; e < n; ++e)
+                        {
+                            const double t = a + e * st;
+                            put (t, 0.3 + 0.7 * (t - s0) / (end - s0), sn, st);
+                        }
+                    }
+                    break;
                 }
+                case evPoly3: for (int e = 0; e < 6; ++e) put (end - 4.0 + e * 0.75, 0.5 + 0.1 * e, sn, 0.75); break;
+                case evTomsDown: seq (end - 1.0, 0.25, { hi, hi, mi, lo }, 0.7, 1.0); break;
+                case evTomsUp: seq (end - 2.0, 0.25, { lo, lo, mi, mi, hi, hi, sn, sn }, 0.55, 1.0); break;
+                case evTomsTri: seq (end - 2.0, 1.0 / 6.0, { hi, hi, hi, hi, mi, mi, mi, mi, lo, lo, lo, lo }, 0.55, 1.0); break;
+                case evRockFill: seq (end - 2.0, 0.25, { sn, sn, sn, sn, hi, mi, lo, lo }, 0.55, 1.0); break;
+                case evKickRoll: roll (end - 1.0, end, 0.25, 0.7, 1.0, kk); break;
+                case evKickRollBar:
+                    roll (end - 4.0, end - 2.0, 0.5, 0.6, 0.75, kk); roll (end - 2.0, end - 1.0, 0.25, 0.78, 0.88, kk);
+                    roll (end - 1.0, end, 0.125, 0.9, 1.0, kk);
+                    break;
+                default: break;
+            }
         }
     }
 
@@ -955,7 +1141,12 @@ namespace grv::instruments::orbi
             return std::clamp (60 + tunRoot + (std::clamp ((int) g[mgOct], 0, 8) - 4) * tunCount + shift + value, 0, 127);
         }
         int tunBase = -1, tunRootIdx = -1, tunCount = 0, tunRoot = 0; // accordage du synthé (-1 : sans accordage)
-        void bind (const grv::engine::ModuleDesc& d) { base = d.indexOf ("orbion"); extBase = d.indexOf ("orbiseed"); ensBase = d.indexOf ("orbiensvar"); }
+        FillPads fillPads;      // 30 nov. 2026 : sons du kit pour les fills d'ensemble
+        void bind (const grv::engine::ModuleDesc& d)
+        {
+            base = d.indexOf ("orbion"); extBase = d.indexOf ("orbiseed"); ensBase = d.indexOf ("orbiensvar");
+            fillPads = fillPadsOf (d.padKinds, d.padNames);
+        }
         void bindMelodic (const grv::engine::ModuleDesc& d)
         {
             base = d.indexOf ("omon"); count = melOrbits; stride = melFields; globals = melGlobals; mel = true;
@@ -1044,6 +1235,7 @@ namespace grv::instruments::orbi
                 x.ensBars = ensPhraseBars ((int) e[enPhrase]);
                 x.ensCentre = e[enScope] > 0.5f;
                 x.ensFirst = std::clamp ((int) e[enFirst], 0, 3);
+                x.fp = fillPads;
             }
             return x;
         }
@@ -1099,9 +1291,9 @@ namespace grv::instruments::orbi
                     // fenêtre du bloc, en noires (au tempo) ou en secondes (libre) ; on regarde en arrière de quoi
                     // retrouver les petits coups ajoutés et le swing
                     const double a0 = tempo ? ppq : freeT, a1 = tempo ? ppq + dq : freeT + dt;
-                    const double look = (0.13 + extraLookQ (b) + x.swingQ + (x.ensVar != evNone ? 2.0 : 0.0)) / (tempo ? 1.0 : x.qps);
+                    const double look = (0.13 + extraLookQ (b) + x.swingQ + ensLookBack (x.ensVar)) / (tempo ? 1.0 : x.qps);
                     const auto cFirst = std::max (0LL, (long long) std::floor ((a0 - look) / L) - 1);
-                    const auto cLast = (long long) std::floor ((a1 + extraAheadQ (b) / (tempo ? 1.0 : x.qps)) / L);
+                    const auto cLast = (long long) std::floor ((a1 + (extraAheadQ (b) + ensLookAhead (x.ensVar)) / (tempo ? 1.0 : x.qps)) / L);
                     for (auto c = cFirst; c <= cLast && c - cFirst < 512; ++c)
                         tourHits (b, x, c, [&] (const Hit& h) {
                             if (h.t < a0 - 1.0e-12 || h.t >= a1 - 1.0e-12) return;
@@ -1115,7 +1307,7 @@ namespace grv::instruments::orbi
                 flash[(size_t) k].store (fl[(size_t) k], std::memory_order_relaxed);
             }
             // variation d'ensemble : roulement final et son du premier temps (pas en solo)
-            if (on && playing && ! mel && ensBase >= 0 && ! anySolo && (x.ensVar == evRoll || x.ensFirst == efPad || x.ensFirst == efBoth))
+            if (on && playing && ! mel && ensBase >= 0 && ! anySolo && (ensHasFill (x.ensVar) || x.ensFirst == efPad || x.ensFirst == efBoth))
             {
                 const auto* e = p + ensBase;
                 ensembleHits (x, std::clamp ((int) e[enRollPad], 0, 15), std::clamp ((int) e[enFirstPad], 0, 15), ppq, ppq + dq,

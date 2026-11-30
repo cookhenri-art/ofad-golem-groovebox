@@ -9,14 +9,14 @@ T = THEMES
 # ============================== A ==============================
 make_a("A-Machine", "drumA", "Machine électronique", "Drum - Machine electronique", "#ff8a3d",
        kit_strips("drumA", range(1, 9), ("tune", "Accord"), ("decay", "Déclin"), ("mach",), chipname=False),
-       ["Sons 1-8", "Sons 9-16", "Mixage"], "Gros bouton = boutons 1 à 8 · petit bouton = 9 à 16",
+       ["Sons 1-8", "Sons 9-16"], "Gros bouton = boutons 1 à 8 · petit bouton = 9 à 16 · rappuyer sur KIT : autres sons",
        ["Kit", "1 BD", "2 SD", "3 CP", "4 RS", "5 CH  ›"], bar=False, abfs=24, bigfs=16, smallfs=13, namecol="#c9cbd2")
 make_a("A-Drum-DragonFist", "drumImp", "Dragon Fist", "Drum - Dragon Fist", "#ff6b4a",
        kit_strips("drumImp", range(1, 9), ("tune", "Accord"), ("decay", "Déclin"), ("fx",)),
-       ["Sons 1-8", "Sons 9-16"], "Gros bouton = boutons 1 à 8 · petit = 9 à 16", ["Kit", "1 BD", "2 SD", "3 SD", "4 HT", "5 LT  ›"])
+       ["Sons 1-8", "Sons 9-16"], "Gros bouton = boutons 1 à 8 · petit = 9 à 16 · rappuyer sur KIT : autres sons", ["Kit", "1 BD", "2 SD", "3 SD", "4 HT", "5 LT  ›"])
 make_a("A-Drum-CutOfTheBeat", "drumNrv", "Cut of the Beat", "Drum - Cut of the Beat", "#57d0c3",
        kit_strips("drumNrv", range(1, 9), ("tune", "Accord"), ("decay", "Déclin"), ("fx",)),
-       ["Sons 1-8", "Sons 9-16"], "Gros bouton = boutons 1 à 8 · petit = 9 à 16", ["Kit", "1 BD", "2 BD", "3 SD", "4 CP", "5 RS  ›"],
+       ["Sons 1-8", "Sons 9-16"], "Gros bouton = boutons 1 à 8 · petit = 9 à 16 · rappuyer sur KIT : autres sons", ["Kit", "1 BD", "2 BD", "3 SD", "4 CP", "5 RS  ›"],
        bg="#101618", panel="#172024", line="#24313a")
 make_a("A-Drum-MicroTonnerre", "microton", "Micro Tonnerre", "Drum - Micro Tonnerre", "#ffd25a",
        kit_strips("microton", range(1, 9), ("freq", "Fréquence"), ("odec", "Déclin"), ("wave",)),
@@ -24,11 +24,11 @@ make_a("A-Drum-MicroTonnerre", "microton", "Micro Tonnerre", "Drum - Micro Tonne
        bg="#15140f", panel="#1d1c16", line="#2f2d24")
 make_a("A-Sampler-Cutsample", "sampler", "Cutsample", "Sampler - Cutsample", "#ff7aa8",
        kit_strips("sampler", range(1, 9), ("tune", "Accord"), ("cutoff", "Coupure"), ("mode",)),
-       ["Zones 1-8", "Zones 9-16"], "Gros bouton = boutons 1 à 8 · petit = 9 à 16", ["Zones", "Samples", "Z1", "Z2", "Z3", "Z4  ›"],
+       ["Zones 1-8", "Zones 9-16"], "Gros bouton = boutons 1 à 8 · petit = 9 à 16 · rappuyer sur ZONES : autres zones", ["Zones", "Samples", "Z1", "Z2", "Z3", "Z4  ›"],
        bg="#17111a", panel="#1f1724", line="#33243a")
 make_a("A-Sampler-Poussiere", "sp", "Poussière de Vinyle", "Sampler - Poussiere de Vinyle", "#f0c25a",
        kit_strips("sp", range(1, 9), ("tune", "Accord"), ("cutoff", "Coupure"), ("bus",)),
-       ["Pads 1-8", "Pads 9-16", "Bus"], "Gros bouton = boutons 1 à 8 · petit = 9 à 16", ["Pads", "Samples", "Bus", "P1", "P2", "P3  ›"],
+       ["Pads 1-8", "Pads 9-16"], "Gros bouton = boutons 1 à 8 · petit = 9 à 16 · rappuyer sur PADS : autres pads", ["Pads", "Samples", "Bus", "P1", "P2", "P3  ›"],
        bg="#16130e", panel="#1e1a13", line="#332c20")
 
 ly = []
@@ -43,7 +43,7 @@ for n in range(1, 9):
                "big": kv("lyra", "t%d" % n, "Accord"), "small": kv("lyra", "p%dsharp" % k, "Forme"),
                "lvl": round(ang(mod) / 2.7), "ll": "Modulation", "lv": fmt(mod),
                "xl": "Hauteur", "xv": fmt(P("lyra", "q%dpitch" % g))})
-make_a("A-Drone-OctoLyma", "lyra", "Octo Lyma", "Drone - Octo Lyma", "#9b8cff", ly, ["Voix", "Groupes", "Retard"],
+make_a("A-Drone-OctoLyma", "lyra", "Octo Lyma", "Drone - Octo Lyma", "#9b8cff", ly, ["Voix"],
        "Une tranche par voix · la forme et la modulation sont partagées par paire", ["Voix", "Paires", "Groupes", "LFO", "Filtre", "Retard"],
        bg="#12111a", panel="#1a1824", line="#2c2840")
 

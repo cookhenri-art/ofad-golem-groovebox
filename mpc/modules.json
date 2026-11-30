@@ -10,7 +10,15 @@
    "category": "Drum",
    "header": "instruments/DrumKit.h",
    "make": "std::make_unique<grv::instruments::DrumKit> (grv::instruments::kitAnalogDesc(), grv::instruments::kitAnalogPads())",
-   "base_name": "Machine electronique"
+   "base_name": "Machine electronique",
+   "extras": {
+    "folder": "Samples",
+    "exts": [
+     ".wav"
+    ],
+    "slots": 16,
+    "label": "Pad"
+   }
   },
   {
    "key": "drum80",
@@ -20,7 +28,15 @@
    "category": "Drum",
    "header": "instruments/DrumKit.h",
    "make": "std::make_unique<grv::instruments::DrumKit> (grv::instruments::kit80Desc(), grv::instruments::kit80Pads())",
-   "base_name": "Boum 80"
+   "base_name": "Boum 80",
+   "extras": {
+    "folder": "Samples",
+    "exts": [
+     ".wav"
+    ],
+    "slots": 16,
+    "label": "Pad"
+   }
   },
   {
    "key": "drum90",
@@ -30,7 +46,15 @@
    "category": "Drum",
    "header": "instruments/DrumKit.h",
    "make": "std::make_unique<grv::instruments::DrumKit> (grv::instruments::kit90Desc(), grv::instruments::kit90Pads())",
-   "base_name": "Club 90"
+   "base_name": "Club 90",
+   "extras": {
+    "folder": "Samples",
+    "exts": [
+     ".wav"
+    ],
+    "slots": 16,
+    "label": "Pad"
+   }
   },
   {
    "key": "drumImp",
@@ -40,7 +64,15 @@
    "category": "Drum",
    "header": "instruments/DrumKit.h",
    "make": "std::make_unique<grv::instruments::DrumKit> (grv::instruments::kitImpactDesc(), grv::instruments::kitImpactPads())",
-   "base_name": "Dragon Fist"
+   "base_name": "Dragon Fist",
+   "extras": {
+    "folder": "Samples",
+    "exts": [
+     ".wav"
+    ],
+    "slots": 16,
+    "label": "Pad"
+   }
   },
   {
    "key": "drumNrv",
@@ -50,7 +82,15 @@
    "category": "Drum",
    "header": "instruments/DrumKit.h",
    "make": "std::make_unique<grv::instruments::DrumKit> (grv::instruments::kitNerveDesc(), grv::instruments::kitNervePads())",
-   "base_name": "Cut of the Beat"
+   "base_name": "Cut of the Beat",
+   "extras": {
+    "folder": "Samples",
+    "exts": [
+     ".wav"
+    ],
+    "slots": 16,
+    "label": "Pad"
+   }
   },
   {
    "key": "acid",

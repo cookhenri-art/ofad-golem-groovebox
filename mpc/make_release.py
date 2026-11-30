@@ -147,15 +147,18 @@ PLAYING
   Force: plugin tracks always get the melodic keyboard (the 16-pad drum mode is kept for the Force's own
   drum tracks). Either Shift + Note: scale Chromatic, Pad Rows Continuous, bottom-left pad on C1 (36),
   so the two bottom rows play sounds 1-8 and 9-16 (the step sequencer then shows every sound); or
-  "Disposition pads" (first screen of sound 1) = "Do majeur" or "Do mineur", matching the
+  "Disposition pads" (GLOBAL key) = "Do majeur" or "Do mineur", matching the
   project scale (root C): one sound per scale note from C1, the bottom-left 4x4 square plays sounds 1-16
   (Oct-/Oct+ until the bottom-left pad plays sound 1).
 - Last control "Volume" (plugin output).
-- ORBI key (every synth and drum machine): the Orbitorium of GOLEM, without the animated diagram. It plays
-  while the machine plays. First screen: on / off, "ORBI preset" (the style presets of GOLEM: trance,
-  psytrance, techno, drum & bass, dubstep, hardcore, free party...), scale, tonic, progression, circle of
-  fifths. Next screen: "Orbit" chooses the orbit (Centre, Orbit 1...), the other controls set that orbit
-  (note or sound, hits, cycle, start, grid, motif, velocity...). Press ORBI again for the next screen.
+- ORBI key (every synth and drum machine, right after the first key; on drum machines after GLOBAL): the
+  Orbitorium of GOLEM, without the animated diagram. It plays while the machine plays. First screen: on / off,
+  "ORBI preset" (the style presets of GOLEM: trance, psytrance, techno, drum & bass, dubstep, hardcore, free
+  party...), scale, tonic, progression, circle of fifths; drum machines: 39 end-of-phrase ensemble variations
+  (breaks that roll, accelerating rolls, triplets, snare build-ups, toms, kick rolls, stutter, half-time...).
+  Next screen: "Orbit" chooses the orbit (Centre, Orbit 1...), the other controls set that orbit (note or
+  sound, hits, cycle, start, grid, motif, velocity...). Press ORBI again for the next screen. No "Print": a
+  plugin cannot write notes into the machine's sequences (record the track's audio to freeze it).
 - Sustain pedal (CC 64) on every instrument.
 
 GOOD TO KNOW
@@ -179,6 +182,9 @@ YOUR SAMPLES, VOCODERS
 - Pieuvre 8: NOTES page, "1 pad = 1 piste" (pads 1-8 play tracks T1-T8) or keyboard zones, low / high
   note per track (default T1 from C1 = 36, one octave per track).
 - Kick Forge: loading a WAV on a layer switches it to "Mes samples" and turns it on.
+- Drum machines (Machine electronique, Boum 80, Club 90, Dragon Fist, Cut of the Beat): one WAV per pad,
+  CHARGER page; "Charger dans" = the pad (the first sample pad is picked for you). On a synthesis pad, the
+  sample is layered over its machine, as in GOLEM.
 - Gamer Lover (video game music): pick the chip on the first screen (8 bits, Portable, 16 bits FM,
   16 bits samples, Batterie). With "Batterie", notes 36 to 51 play the 16 console drum sounds.
   The "Console" page sets the bit depth, sample rate, speaker filter and echo, for every chip.
@@ -210,18 +216,22 @@ JEU
 - Toucher un réglage : la grosse molette le modifie.
   Double toucher : grande fenêtre ; menus : double toucher ; enveloppes : toucher un point et glisser.
 - Programmes = sons d'usine de GOLEM (programme 0 « Init » = réglages par défaut).
-- Touche ORBI (tous les synthés et toutes les batteries) : l'Orbitorium de GOLEM, sans le schéma animé ; il joue
-  pendant la lecture de la machine. Premier écran : marche, « ORBI préréglage » (les préréglages par style de
-  GOLEM), gamme, tonique, progression, cycle des quintes. Écran suivant : « Orbite » choisit l'orbite (Centre,
-  Orbite 1...), les autres réglages sont ceux de cette orbite (note ou son, coups, cycle, départ, grille,
-  motif, vélocité...). Rappuyer sur ORBI pour l'écran suivant.
+- Touche ORBI (tous les synthés et toutes les batteries, juste après la première touche ; batteries : après
+  GLOBAL) : l'Orbitorium de GOLEM, sans le schéma animé ; il joue pendant la lecture de la machine. Premier
+  écran : marche, « ORBI préréglage » (les préréglages par style de GOLEM), gamme, tonique, progression, cycle
+  des quintes ; batteries : 39 variations d'ensemble de fin de phrase (breaks qui roulent, roulements
+  accélérés, triolets, montées de caisse, toms, roulements de kick, stutter, demi-temps...). Écran suivant :
+  « Orbite » choisit l'orbite (Centre, Orbite 1...), les autres réglages sont ceux de cette orbite (note ou
+  son, coups, cycle, départ, grille, motif, vélocité...). Rappuyer sur ORBI pour l'écran suivant. Pas
+  d'« Imprimer » : un greffon ne peut pas écrire de notes dans les séquences de la machine (enregistrer le son
+  de la piste pour figer ce qu'il joue).
 - Pédale de maintien (CC 64) sur tous les instruments.
 - Batteries : une touche par son (1 GROSSE CAISSE, 2 CAISSE CLAIRE... ; la barre des touches défile),
   deux écrans par son (rappuyer sur la touche). Les notes 36 à 51 jouent les sons 1 à 16.
   Force : les pistes de greffon ont toujours le clavier mélodique (le mode batterie à 16 pads est réservé
   aux pistes de batterie de la Force). Soit Shift + Note : gamme Chromatique, Pad Rows Continuous, pad en
   bas à gauche sur C1 (36) : les deux rangées du bas = sons 1-8 et 9-16 (le séquenceur pas à pas montre
-  alors tous les sons) ; soit « Disposition pads » (premier écran du son 1) = « Do majeur » ou
+  alors tous les sons) ; soit « Disposition pads » (touche GLOBAL) = « Do majeur » ou
   « Do mineur », selon la gamme du projet (tonique Do) : un son par note de la gamme à partir de C1,
   le carré 4x4 en bas à gauche = sons 1 à 16 (Oct-/Oct+ jusqu'à ce que le pad en bas à gauche joue le son 1).
 - Première touche = l'écran principal de l'instrument, dessiné comme une façade :
@@ -250,6 +260,9 @@ VOS SAMPLES, VOCODEURS
   GLOBAL en premier, puis une page par pad.
 - Pieuvre 8 : page NOTES, « 1 pad = 1 piste » (les pads 1 à 8 jouent les pistes T1 à T8) ou zones du
   clavier, note basse / haute par piste (par défaut T1 à partir de C1 = 36, une octave par piste).
+- Batteries (Machine électronique, Boum 80, Club 90, Dragon Fist, Cut of the Beat) : un WAV par pad, page
+  CHARGER ; « Charger dans » = le pad (le premier pad d'échantillon est choisi d'avance). Sur un pad de synthèse,
+  l'échantillon se superpose à sa machine, comme dans GOLEM.
 - Kick Forge : charger un WAV sur une couche la passe en « Mes samples » et l'allume.
 - Gamer Lover (musique de jeux vidéo) : choisir la puce sur le premier écran (8 bits, Portable, 16 bits FM,
   16 bits échantillons, Batterie). Avec « Batterie », les notes 36 à 51 jouent les 16 sons de console.

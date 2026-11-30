@@ -16,7 +16,7 @@
 //     · 21 psy i–♭II–♭III–♭II · 22 psy sombre i–iv–♭II–i · 23 goa i–♭VII–♭VI–♭II · 24 full-on i–♭III–iv–♭III · 25 montée psy
 //   durée de l'accord (omchord) : 0 1/2 mesure · 1 1 mesure · 2 2 mesures · 3 4 mesures
 
-import { A, DV, M, MV, R } from "./orbiCore";
+import { A, DV, EV, M, MV, R } from "./orbiCore";
 
 /** Une orbite d'un préréglage. v : degré (synthé) ou rôle du son (batterie). */
 export type PO = {
@@ -382,6 +382,35 @@ export const DRUM_PRESETS: OrbPreset[] = [
   { name: "Break + bégaiement", style: "Montées et breaks", bpm: 140, tip: "Le kick se tait sur le dernier temps toutes les 4 mesures, la caisse claire bégaie en triples croches à sa place",
     o: [{ ...K4, var: DV.brk, phrase: 1 }, BACK("clap", 80), { v: "snare", len: 11, hits: 1, rot: 93.75, motif: R.stutter, vel: 90 }, OFF("oh", 70)] },
 ];
+
+// 30 nov. 2026 (demande d'Henrico : des fins de phrase plus riches) : la variation d'ensemble de chaque style, sur la
+// dernière mesure de la phrase (4 ou 8 mesures). Choix tirés des compétences de composition électro : roulement
+// accéléré et montée en trance, kick qui saute en psy et en techno hypnotique, stutter en hard techno et en
+// uptempo, toms en breakbeat, big beat et tribe, triolets en drum & bass et en dubstep, roulements de kick en
+// hardcore, frenchcore, gabber et hardtek. Les préréglages « Montées et breaks » gardent leurs orbites seules.
+const ENS_STYLE: Record<string, [number, number]> = {
+  "Trance 4/4": [EV.rollAccel, 3], "Trance + montée de caisse claire": [EV.breathe, 3], "Trance roulante (shaker en doubles)": [EV.roll2, 2],
+  "Tech trance": [EV.stutterAcc, 3], "Hard trance (galop)": [EV.brRoll2, 3], "Trance : break et crash": [EV.brRoll1, 3],
+  "Psytrance roulante": [EV.noKick, 3], "Psy : break et roulement": [EV.brTri, 3], "Full-on (bégaiement)": [EV.stutter, 2],
+  "Psy progressive (offbeat)": [EV.breathe, 2], "Dark psy (triolets)": [EV.tomsTri, 3], "Goa (percussions euclidiennes)": [EV.poly3, 3],
+  "Techno hypnotique": [EV.noKick, 3], "Techno + montée 4 mesures": [EV.stutterAcc, 2], "Hard techno": [EV.kickRollBar, 3],
+  "Techno roulante (rumble)": [EV.gate, 2], "Techno groovy (minimale)": [EV.off, 3], "Techno industrielle": [EV.ratchet, 2],
+  "Breakbeat funky": [EV.rockFill, 2], "Breakbeat syncopé (2 mesures)": [EV.reverse, 2], "Nu skool breaks": [EV.rollTri, 2],
+  "Breaks + roulement": [EV.brToms, 3], "Breakbeat rave": [EV.stutterAcc, 3],
+  "Big beat lourd": [EV.tomsDown, 2], "Big beat roulé": [EV.rollBar, 3], "Big beat breaké (toms)": [EV.tomsUp, 2], "Big beat shuffle": [EV.shuffle, 2],
+  "Électro 808": [EV.tomsDown, 2], "Électro syncopée (2 mesures)": [EV.ratchet, 2], "Électro breakée (bass)": [EV.half, 3], "Électro (cloche et claves)": [EV.hatsOnly, 3],
+  "Two-step": [EV.tomsTri, 3], "Halftime DnB": [EV.stutterAcc, 3], Rollers: [EV.ratchet, 2], "Jungle (coupé)": [EV.stutter, 2],
+  "Neuro stepper": [EV.brRoll2, 3], Liquid: [EV.roll2, 3],
+  "Dubstep demi-temps": [EV.brTri, 3], "Riddim triolets": [EV.stutterAcc, 2], "Dubstep : kick qui avance": [EV.kickRoll, 2],
+  "Hardcore 4/4 + offbeat": [EV.kickRollBar, 3], Frenchcore: [EV.brKick, 3], "Gabber (kick roulé)": [EV.kickRoll, 2],
+  "Industrial hardcore": [EV.gate, 2], Uptempo: [EV.stutterAcc, 3],
+  "Tribe (toms)": [EV.tomsUp, 2], "Tribe roulante (toms qui se répondent)": [EV.tomsTri, 3], "Tekno mentale": [EV.noKick, 3],
+  Hardtek: [EV.kickRoll, 3], "Hardtek roulante": [EV.brRoll1, 2], Acidcore: [EV.ratchet, 2],
+};
+for (const p of DRUM_PRESETS) {
+  const e = ENS_STYLE[p.name];
+  if (e) p.g = { ...(p.g ?? {}), orbiensvar: e[0], orbiensphr: e[1] };
+}
 
 /** Les rôles de sons d'une batterie (d'après les noms et les sortes de pads). */
 export function resolveRoles(padNames: string[], padKinds: string[]): Record<string, number> {

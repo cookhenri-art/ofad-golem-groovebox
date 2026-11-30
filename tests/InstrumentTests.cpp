@@ -1512,6 +1512,84 @@ static void testOrbitorium()
         CHECK (v0 > 0.95f && v8 > 0.95f && std::abs (v4 - 0.8f) < 1.0e-4f, "ensemble : accent sur le premier temps de la phrase");
     }
     {
+        // 30 nov. 2026 : les 31 variations d'ensemble de plus (breaks qui roulent, roulements, toms, kick, groove
+        // transformé) : chacune change le jeu, toutes différentes, aucune valeur folle ; sons du kit trouvés par famille
+        ob::Ctx base; base.qps = 2.0; base.ensBars = 2;
+        base.fp = ob::fillPadsOf ({ "kick", "snare", "clap", "rim", "hatClosed", "hatOpen", "tom", "tom", "tom", "cymbal" },
+                                  { "Grosse caisse", "Caisse claire", "Clap", "Rim", "Charley ferm\xC3\xA9", "Charley ouvert", "Tom aigu", "Tom grave", "Tom m\xC3\xA9" "dium", "Crash" });
+        CHECK (base.fp.kick == 0 && base.fp.low == 7 && base.fp.mid == 8 && base.fp.high == 6 && base.fp.kickMask == 1u && base.fp.hatMask == ((1u << 4) | (1u << 5)),
+               "ensemble : sons du kit pour les fills (kick, toms grave / m\xC3\xA9" "dium / aigu, charleys)");
+        const auto noToms = ob::fillPadsOf ({ "kick", "snare" }, { "Kick", "Snare" });
+        CHECK (noToms.low < 0 && noToms.mid < 0 && noToms.high < 0, "ensemble : sans toms, les fills de toms jouent la caisse");
+        // centre : grosse caisse en noires ; orbite 1 : charley fermé en doubles ; orbite 2 : caisse sur les temps 2 et 4
+        // orbite 3 : clap en euclidien 3 sur 16 (dissymétrique : « à l'envers » s'entend)
+        std::vector<ob::Orb> kit (4);
+        kit[0].k = 0; kit[0].hits = 4; kit[0].lq = 4.0; kit[0].value = 0;
+        kit[1].k = 1; kit[1].hits = 16; kit[1].lq = 4.0; kit[1].grid = 2; kit[1].value = 4;
+        kit[2].k = 2; kit[2].hits = 2; kit[2].lq = 4.0; kit[2].rot = 0.25; kit[2].value = 1;
+        kit[3].k = 3; kit[3].hits = 3; kit[3].lq = 4.0; kit[3].grid = 2; kit[3].value = 2;
+        for (auto& o : kit) { o.vel = 0.8; o.phrase = 4; }
+        using HitList = std::vector<std::array<long long, 3>>; // temps (1/96 de noire), son, vélocité (‰)
+        auto play = [&] (int ev, bool& ok) {
+            auto x = base; x.ensVar = ev;
+            HitList hs;
+            auto add = [&] (const ob::Hit& hh) {
+                ok = ok && std::isfinite (hh.t) && hh.vel > 0.0f && hh.vel <= 1.0f;
+                if (hh.t >= -1.0e-9 && hh.t < 16.0 - 1.0e-9) hs.push_back ({ std::llround (hh.t * 96.0), hh.value, std::lround (hh.vel * 1000.0f) });
+            };
+            for (const auto& o : kit) for (long long c = 0; c < 5; ++c) ob::tourHits (o, x, c, add);
+            ob::ensembleHits (x, 1, 9, 0.0, 16.0, add);
+            std::sort (hs.begin(), hs.end());
+            return hs;
+        };
+        bool ok0 = true;
+        const auto none = play (ob::evNone, ok0);
+        std::vector<HitList> seen;
+        bool allOk = true, allChange = true, allDistinct = true;
+        std::string bad;
+        for (int ev = ob::evBrRoll1; ev < ob::numEnsVars; ++ev)
+        {
+            bool ok = true;
+            const auto hs = play (ev, ok);
+            if (! ok) { allOk = false; bad += " " + ob::ensVarNames()[(size_t) ev]; }
+            if (hs == none) { allChange = false; bad += " =" + ob::ensVarNames()[(size_t) ev]; }
+            // sur une phrase de 2 mesures, la montée sur la phrase et celle des 2 dernières mesures sont la même
+            for (size_t i = 0; i < seen.size(); ++i)
+                if (seen[i] == hs && ! (ev == ob::evBuild2 && (int) i + ob::evBrRoll1 == ob::evBuild)) { allDistinct = false; bad += " ~" + ob::ensVarNames()[(size_t) ev]; }
+            seen.push_back (hs);
+        }
+        CHECK (ob::numEnsVars == 39 && ob::ensVarNames().size() == 39, "ensemble : 39 variations");
+        CHECK (allOk, ("ensemble : valeurs saines" + bad).c_str());
+        CHECK (allChange, ("ensemble : chaque variation change le jeu" + bad).c_str());
+        CHECK (allDistinct, ("ensemble : toutes les variations sont diff\xC3\xA9rentes" + bad).c_str());
+        // quelques comptes précis (phrase de 2 mesures : la 2e et la 4e mesure varient)
+        auto countIn = [&] (int ev, int pad, double from, double to) {
+            bool ok = true; int n = 0;
+            for (const auto& h : play (ev, ok)) if (h[1] == pad && h[0] >= std::llround (from * 96.0) && h[0] < std::llround (to * 96.0)) ++n;
+            return n;
+        };
+        CHECK (countIn (ob::evBrRoll1, 4, 7.0, 8.0) == 0 && countIn (ob::evBrRoll1, 1, 7.0, 8.0) == 8, "ensemble : break + roulement (le groove se tait, 8 triples de caisse)");
+        CHECK (countIn (ob::evRollAccel, 1, 4.0, 8.0) == 17 + 2, "ensemble : roulement acc\xC3\xA9l\xC3\xA9r\xC3\xA9 (2 + 3 + 4 + 8 coups, plus la caisse des temps 2 et 4)");
+        {
+            int b1 = 0, b2 = 0;
+            ob::Ctx x4 = base; x4.ensBars = 4;
+            x4.ensVar = ob::evBuild; ob::ensembleHits (x4, 1, 9, 0.0, 16.0, [&] (const ob::Hit&) { ++b1; });
+            x4.ensVar = ob::evBuild2; ob::ensembleHits (x4, 1, 9, 0.0, 16.0, [&] (const ob::Hit&) { ++b2; });
+            CHECK (b1 == 4 + 8 + 16 + 32 && b2 == 2 + 4 + 8 + 16, "ensemble : mont\xC3\xA9" "e sur une phrase de 4 mesures, mont\xC3\xA9" "e sur les 2 derni\xC3\xA8res");
+        }
+        CHECK (countIn (ob::evBuild, 1, 0.0, 8.0) == 2 + 4 + 8 + 16 + 4, "ensemble : mont\xC3\xA9" "e de caisse sur la phrase (noires, croches, doubles, triples)");
+        CHECK (countIn (ob::evTomsDown, 6, 7.0, 8.0) == 2 && countIn (ob::evTomsDown, 8, 7.0, 8.0) == 1 && countIn (ob::evTomsDown, 7, 7.0, 8.0) == 1, "ensemble : toms qui descendent (aigu, aigu, m\xC3\xA9" "dium, grave)");
+        CHECK (countIn (ob::evKickRollBar, 0, 4.0, 8.0) == 4 + 4 + 8 + 4, "ensemble : roulement de kick acc\xC3\xA9l\xC3\xA9r\xC3\xA9 sur la mesure");
+        CHECK (countIn (ob::evNoKick, 0, 4.0, 8.0) == 0 && countIn (ob::evKickOnly, 4, 4.0, 8.0) == 0 && countIn (ob::evKickOnly, 0, 4.0, 8.0) == 4
+               && countIn (ob::evHatsOnly, 1, 4.0, 8.0) == 0 && countIn (ob::evHatsOnly, 4, 4.0, 8.0) == 16, "ensemble : sans le kick, kick seul, charleys seuls (centre compris)");
+        CHECK (countIn (ob::evHalf, 4, 4.0, 8.0) == 8 && countIn (ob::evStutterAcc, 4, 7.0, 8.0) == 8 && countIn (ob::evStutterAcc, 0, 5.0, 8.0) == 3,
+               "ensemble : demi-temps ; stutter acc\xC3\xA9l\xC3\xA9r\xC3\xA9 (8 triples sur le dernier temps, le centre continue)");
+        // la graine change les coups qui sautent (probabilité), la même graine rejoue pareil
+        ob::Orb pr = kit[1]; pr.prob = 0.5;
+        auto drawn = [&] (int seed) { ob::Ctx x; x.qps = 2.0; x.seed = seed; std::vector<long long> ts; for (long long c = 0; c < 4; ++c) ob::tourHits (pr, x, c, [&] (const ob::Hit& hh) { ts.push_back (std::llround (hh.t * 96.0)); }); return ts; };
+        CHECK (drawn (1) == drawn (1) && drawn (1) != drawn (2) && drawn (2) != drawn (3) && ! drawn (7).empty(), "Orbitorium : la graine change les coups qui sautent, la m\xC3\xAAme graine rejoue pareil");
+    }
+    {
         // 29 nov. 2026 : une grille changée en cours de tour vaut tout de suite (pas au tour suivant)
         auto inst = createInstrument ("drum90");
         inst->prepare (48000.0, 32);

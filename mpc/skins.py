@@ -866,6 +866,13 @@ def skin_kickforge(skin, P_):
             draw_flow_screen(skin, opg, fps, "KICK FORGE", FORGE, "ORBI · " + " · ".join(pn.title.split(" · ")[0] for pn in scr),
                              (12, FACE_HEAD + 8, 1268, 620), K.BG_BOT, hint=len(scrs) > 1)
             assign_qlinks(opg, flow_order(fps)[:16])
+        # 30 nov. 2026 : ORBI en deuxième touche, juste après KICK (demande d'Henrico : visible en première page)
+        for pg in skin.pages:
+            if pg.name == "ORBI":
+                pg.fn = 1
+            elif pg.fn >= 1:
+                pg.fn += 1
+        skin.pages.sort(key=lambda pg: (pg.fn, pg.sub))
 
 
 # =============================================================================================
@@ -1411,9 +1418,11 @@ def kit_pages(mod, P_, used, accent, extras=(), reserved=0, pad_extra=None):
     common = [make_ctl(P_[i], "", names[i]) for i in kitp] + [make_ctl(q, "", q.name) for q in extras]
     kit_common = None
     if pad_extra:
-        # « Disposition pads » reste en tête du premier son (rangée par auto_skin_flow), le reste va à GLOBAL
-        kit_common = [c for c in common if c.p.name != "Disposition pads"]
-        common = [c for c in common if c.p.name == "Disposition pads"]
+        # 30 nov. 2026 (demande d'Henrico) : « Disposition pads » concerne tout le kit : elle va sur l'écran GLOBAL,
+        # en tête, avec les réglages communs et le volume (avant : en tête du premier son)
+        kit_common = ([c for c in common if c.p.name == "Disposition pads"] +
+                      [c for c in common if c.p.name != "Disposition pads"])
+        common = []
     total = 32 - reserved
     base = max(1, min(8, total // max(1, len(pads))))
     extra = max(0, total - base * len(pads)) if base < 8 else 0
@@ -3155,10 +3164,8 @@ def auto_skin_flow(skin, P_, mod, face, title, accent, console=None):
             tabs.append(["PLUS", [[f for _, f in sec_fp]]])
         if kit_tab:
             # 27 nov. 2026 : samplers : GLOBAL avant ZONE 1 (au bout de 16 touches, on ne le trouvait pas)
-            if mod.get("type") in ("sampler", "sp"):
-                tabs.insert(0, kit_tab)
-            else:
-                tabs.append(kit_tab)
+            # 30 nov. 2026 : pareil sur toutes les boîtes (demande d'Henrico) : GLOBAL à côté de KIT, en première page
+            tabs.insert(0, kit_tab)
     elif mod["type"] in HAND_TABS:
         # 27 nov. 2026 : disposition faite à la main (hand_layouts.py) : écrans rangés comme la façade GOLEM
         tabs = hand_tabs(HAND_TABS[mod["type"]], P_, kref, th, pfill, accent)
@@ -3226,7 +3233,9 @@ def auto_skin_flow(skin, P_, mod, face, title, accent, console=None):
                 if x:
                     x[0][1].append(t[1][0])
                     tabs.remove(t)
-    # 29 nov. 2026 (soir) : touche ORBI (Orbitorium) en dernier
+    # 29 nov. 2026 (soir) : touche ORBI (Orbitorium)
+    # 30 nov. 2026 : ORBI en première page des touches (demande d'Henrico) : juste après la page d'accueil
+    # (façade, KIT) et après GLOBAL sur les boîtes ; s'il n'y a pas de page d'accueil, après la première touche
     if ORBI_DATA[0]:
         used_scr = sum(len(t[1]) for t in tabs) + main_entries
         n_or = min(3, 32 - used_scr)
@@ -3234,7 +3243,10 @@ def auto_skin_flow(skin, P_, mod, face, title, accent, console=None):
             n_or = min(n_or, 2)
         if n_or >= 1:
             scrs = orbi_screens(ORBI_DATA[0], n_or)
-            tabs.append(["ORBI", [[fpanel_from_generic(pn, kref, th, pfill) for pn in scr] for scr in scrs]])
+            ot = ["ORBI", [[fpanel_from_generic(pn, kref, th, pfill) for pn in scr] for scr in scrs]]
+            gi = [i for i, t in enumerate(tabs) if kit_tab is not None and t is kit_tab]
+            pos = gi[0] + 1 if gi else (0 if (kit or main_entries) else min(1, len(tabs)))
+            tabs.insert(pos, ot)
         else:
             print("  ORBI : pas de place (%d écrans)" % used_scr)
     # volume : rangé en petit dans le dernier panneau d'un écran qui a de la place (pas d'onglet SORTIE)
@@ -3745,8 +3757,9 @@ def orbi_screens(od, n):
     if mel:
         glob = ["omon", "pre", "omscale", "omroot", "omoct", "omscaleonly", "omswing", "omprog", "omchord", "omevol", "omevolper",
                 "omkeymove", "omkeyper", "omseed"]
-        orb = ["sel", "note", "hits", "len", "rot", "grid", "motif", "amb", "vel", "gate", "prob", "acc", "var", "phrase", "follow", "mute"]
-        more = ["sel", "free", "dir", "solo", "mlen", "step", "shift"]
+        # 30 nov. 2026 (retour d'Henrico) : Solo à côté de Muette ; l'ambitus rejoint les réglages du motif sur l'écran 3
+        orb = ["sel", "note", "hits", "len", "rot", "grid", "motif", "vel", "gate", "prob", "acc", "var", "phrase", "follow", "mute", "solo"]
+        more = ["sel", "free", "dir", "amb", "mlen", "step", "shift"]
         compact = ["omon", "pre", "omscale", "omroot", "omprog", "omchord", "omswing", "sel", "note", "hits", "len", "rot", "grid", "motif", "vel", "gate"]
         if n <= 1:
             return [[pan("Orbitorium · l'orbite choisie", TONES[0], compact, {"note": "big", "hits": "big"})]]

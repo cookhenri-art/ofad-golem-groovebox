@@ -1367,8 +1367,17 @@ public:
             firstNav = numParams();
             {
                 std::vector<std::string> slotNames;
-                for (int k = 0; k < files.slots; ++k) slotNames.push_back (L (ex.label) + " " + std::to_string (k + 1));
-                auto ps = mpc::choiceParam ("mpc_navslot", L ("Nav emplacement").c_str(), slotNames, 0);
+                int slotDef = 0;
+                // 30 nov. 2026 (demande d'Henrico) : boîtes à rythmes : un échantillon par pad, « Charger dans » montre
+                // les noms des pads ; le premier pad d'échantillon est choisi d'avance (charger sur la grosse caisse
+                // superpose l'échantillon à sa machine, comme dans GOLEM)
+                const bool kitPads = ex.label == "Pad" && (int) desc.padNames.size() >= files.slots;
+                for (int k = 0; k < files.slots; ++k)
+                    slotNames.push_back (kitPads ? std::to_string (k + 1) + " " + desc.padNames[(size_t) k] : L (ex.label) + " " + std::to_string (k + 1));
+                if (kitPads)
+                    for (int k = 0; k < files.slots && k < (int) desc.padKinds.size(); ++k)
+                        if (desc.padKinds[(size_t) k] == "sample") { slotDef = k; break; }
+                auto ps = mpc::choiceParam ("mpc_navslot", L ("Nav emplacement").c_str(), slotNames, slotDef);
                 addParam (ps); // automatisable : la Force n'applique les touchers de l'écran et la molette qu'à ceux-là
             }
             for (const char* id : { "mpc_navprev", "mpc_navnext", "mpc_navup" })
