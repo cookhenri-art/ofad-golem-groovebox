@@ -317,6 +317,10 @@ public:
 
     void reset() noexcept { s.fill (0.0); }
 
+    /** 1er déc. 2026 : reprend les coefficients gardés d'un autre filtre (canal gauche → droit d'une voix
+        stéréo, même coupure) : le second canal ne les recalcule pas. Mêmes valeurs, résultat identique. */
+    void copyCoefs (const Ladder& o) noexcept { cFc = o.cFc; cSr = o.cSr; inv = o.inv; G = o.G; G2 = o.G2; G4 = o.G4; }
+
     /** fc en Hz, res 0..1 (auto-oscillation vers 1), drive >= 1. */
     double process (double x, double fc, double res, double sr, Mode mode, double drive = 1.0) noexcept
     {
@@ -372,19 +376,31 @@ public:
     void prepare (double sampleRate) noexcept { sr = sampleRate; hpCoef = std::exp (-kTwoPi * 140.0 / sr); reset(); }
     void reset() noexcept { s.fill (0.0); fb = 0.0; hpX = hpY = 0.0; }
 
+    /** 1er déc. 2026 : coefficients d'un autre filtre (canal gauche → droit), voir process. */
+    void copyCoefs (const DiodeLadder& o) noexcept { cFc = o.cFc; cSr = o.cSr; cG = o.cG; }
+
     double process (double x, double fc, double res) noexcept
     {
-        const auto g = prewarp (fc / sr);
+        static constexpr double spread[4] { 1.0, 0.84, 0.66, 0.5 }; // pôles inégaux
+        // 1er déc. 2026 : coefficients des pôles gardés tant que la coupure ne change pas (mêmes valeurs)
+        if (fc != cFc || sr != cSr)
+        {
+            const auto g = prewarp (fc / sr);
+            for (int i = 0; i < 4; ++i)
+            {
+                const auto gi = g * spread[i] * 1.6;
+                cG[(size_t) i] = gi / (1.0 + gi);
+            }
+            cFc = fc; cSr = sr;
+        }
         const auto k = 17.0 * std::clamp (res, 0.0, 1.0);
         // contre-réaction : sortie retardée d'un échantillon, passée dans un passe-haut
         const auto hp = fb - hpX + hpCoef * hpY;
         hpX = fb; hpY = hp;
         auto in = softClip (x - k * hp * 0.25);
-        static constexpr double spread[4] { 1.0, 0.84, 0.66, 0.5 }; // pôles inégaux
         for (int i = 0; i < 4; ++i)
         {
-            const auto gi = g * spread[i] * 1.6;
-            const auto G = gi / (1.0 + gi);
+            const auto G = cG[(size_t) i];
             const auto v = (in - s[(size_t) i]) * G;
             const auto y = v + s[(size_t) i];
             s[(size_t) i] = y + v;
@@ -397,6 +413,8 @@ public:
 private:
     double sr = 48000.0, hpCoef = 0.98, fb = 0.0, hpX = 0.0, hpY = 0.0;
     std::array<double, 4> s {};
+    double cFc = -1.0, cSr = -1.0;
+    std::array<double, 4> cG {};
 };
 
 /** Coefficients d'un filtre à variables d'état, partageables entre plusieurs filtres (stéréo, étages). */
@@ -424,6 +442,8 @@ public:
     struct Out { double low, band, high; };
     SvfCoefs cache;
     double cFc = -1.0, cRes = -1.0, cSr = -1.0;
+    /** 1er déc. 2026 : coefficients gardés d'un autre filtre (voir Ladder::copyCoefs). */
+    void copyCoefs (const StateFilter& o) noexcept { cache = o.cache; cFc = o.cFc; cRes = o.cRes; cSr = o.cSr; }
 
     Out process (double x, const SvfCoefs& c) noexcept
     {

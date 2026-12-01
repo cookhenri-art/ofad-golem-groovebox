@@ -430,40 +430,42 @@ namespace gd2
         {
             aS = std::max (0.0, a) * 0.001 * sr; hS = std::max (0.0, h) * 0.001 * sr;
             dS = std::max (1.0, d * 0.001 * sr); rS = std::max (1.0, r * 0.001 * sr);
+            stepA = aS < 1.0 ? 0.0 : 1.0 / aS; stepD = 1.0 / dS; stepR = 1.0 / rS;
             sus = std::clamp (s, 0.0, 1.0);
-            if (ca != cA) { cA = ca; kA = kFor (ca); }
-            if (cd != cD) { cD = cd; kD = kFor (cd); }
-            if (cr != cR) { cR = cr; kR = kFor (cr); }
+            if (ca != cA) { cA = ca; kA = kFor (ca); invA = inv (kA); }
+            if (cd != cD) { cD = cd; kD = kFor (cd); invD = inv (kD); }
+            if (cr != cR) { cR = cr; kR = kFor (cr); invR = inv (kR); }
+            sync();
         }
         void gate (bool on) noexcept
         {
-            if (on) { stage = attack; from = value; t = 0.0; }
-            else if (stage != idle && stage != release) { stage = release; from = value; t = 0.0; }
+            if (on) { stage = attack; from = value; t = 0.0; sync(); }
+            else if (stage != idle && stage != release) { stage = release; from = value; t = 0.0; sync(); }
         }
         double next() noexcept
         {
             switch (stage)
             {
                 case attack:
-                    if (aS < 1.0) { value = 1.0; stage = hS >= 1.0 ? hold : decay; t = 0.0; break; }
-                    t += 1.0 / aS;
-                    if (t >= 1.0) { value = 1.0; stage = hS >= 1.0 ? hold : decay; t = 0.0; break; }
-                    value = from + (1.0 - from) * curve (t, kA);
+                    if (aS < 1.0) { value = 1.0; stage = hS >= 1.0 ? hold : decay; t = 0.0; sync(); break; }
+                    t += stepA;
+                    if (t >= 1.0) { value = 1.0; stage = hS >= 1.0 ? hold : decay; t = 0.0; sync(); break; }
+                    value = from + (1.0 - from) * step (t, kA, invA);
                     break;
                 case hold:
                     t += 1.0;
-                    if (t >= hS) { stage = decay; t = 0.0; }
+                    if (t >= hS) { stage = decay; t = 0.0; sync(); }
                     break;
                 case decay:
-                    t += 1.0 / dS;
+                    t += stepD;
                     if (t >= 1.0) { value = sus; stage = sustain; break; }
-                    value = 1.0 + (sus - 1.0) * curve (t, kD);
+                    value = 1.0 + (sus - 1.0) * step (t, kD, invD);
                     break;
                 case sustain: value = sus; break;
                 case release:
-                    t += 1.0 / rS;
+                    t += stepR;
                     if (t >= 1.0) { value = 0.0; stage = idle; break; }
-                    value = from * (1.0 - curve (t, kR));
+                    value = from * (1.0 - step (t, kR, invR));
                     break;
                 default: break;
             }
@@ -472,15 +474,37 @@ namespace gd2
         bool isActive() const noexcept { return stage != idle; }
         double get() const noexcept { return value; }
     private:
-        // courbe 0..1 : 0 = droite ; < 0 = rapide au début (naturel) ; > 0 = lente au début (aspiration)
+        // courbe 0..1 : 0 = droite ; < 0 = rapide au début (naturel) ; > 0 = lente au début (aspiration) :
+        // (e^(k·t) - 1) / (e^k - 1).
+        // 1er déc. 2026 (charge sur la Force : l'Orbitorium fait jouer beaucoup de notes courtes, donc les enveloppes
+        // passent leur temps en attaque, déclin et relâchement) : e^(k·t) n'est plus calculé à chaque échantillon
+        // (deux exponentielles par enveloppe, quatre enveloppes par voix) mais tenu par multiplication (pas constant
+        // de t dans une étape), recalé exactement à chaque bloc (set) et à chaque changement d'étape ; e^k - 1 est
+        // gardé tant que la courbe ne change pas. Même courbe (écart de l'ordre de 1e-12).
         static double kFor (double c) noexcept { return std::clamp (c, -100.0, 100.0) * 0.07; }
-        static double curve (double x, double k) noexcept
+        static double inv (double k) noexcept { return std::abs (k) < 1.0e-3 ? 0.0 : 1.0 / (std::exp (k) - 1.0); }
+        /** Valeur de la courbe à t, ekt (e^(k·t)) avancé d'un pas. */
+        double step (double x, double k, double invK) noexcept
         {
             if (std::abs (k) < 1.0e-3) return x;
-            return (std::exp (k * x) - 1.0) / (std::exp (k) - 1.0);
+            ekt *= mul;
+            return (ekt - 1.0) * invK;
+        }
+        /** e^(k·t) et le facteur d'un pas, pour l'étape en cours. */
+        void sync() noexcept
+        {
+            double k = 0.0, len = 1.0;
+            if (stage == attack) { k = kA; len = aS; }
+            else if (stage == decay) { k = kD; len = dS; }
+            else if (stage == release) { k = kR; len = rS; }
+            else return;
+            if (std::abs (k) < 1.0e-3 || len < 1.0) { ekt = 1.0; mul = 1.0; return; }
+            ekt = std::exp (k * t);
+            mul = std::exp (k / len);
         }
         double sr = 48000.0, value = 0.0, from = 0.0, t = 0.0, aS = 0.0, hS = 0.0, dS = 1.0, rS = 1.0, sus = 1.0;
-        double cA = 1.0e9, cD = 1.0e9, cR = 1.0e9, kA = 0.0, kD = 0.0, kR = 0.0;
+        double cA = 1.0e9, cD = 1.0e9, cR = 1.0e9, kA = 0.0, kD = 0.0, kR = 0.0, invA = 0.0, invD = 0.0, invR = 0.0;
+        double ekt = 1.0, mul = 1.0, stepA = 0.0, stepD = 1.0, stepR = 1.0;
         Stage stage = idle;
     };
 
@@ -494,26 +518,33 @@ namespace gd2
             if (mode >= 1) { ph = phase01 - std::floor (phase01); done = false; }
             age = 0.0;
         }
-        double next (int shape, int mode, double hz, double sr, double delaySec, double smooth) noexcept
+        /** Valeurs du bloc (1er déc. 2026 : calculées une fois par bloc au lieu de chaque échantillon,
+            mêmes valeurs : pas = hz / sr, 1 / sr, coefficient de lissage). */
+        struct Step { double inc, invSr, smoothCoef; };
+        static Step stepFor (double hz, double sr, double smooth) noexcept
         {
-            age += 1.0 / sr;
+            return { hz / sr, 1.0 / sr, smooth > 0.0 ? std::exp (-1.0 / std::max (1.0, smooth * 0.05 * sr)) : 0.0 };
+        }
+        double next (int shape, int mode, const Step& st, double delaySec, double smooth) noexcept
+        {
+            age += st.invSr;
             double y;
             if (done) y = last;
             else
             {
                 const auto prev = ph;
-                ph += hz / sr;
+                ph += st.inc;
                 if (ph >= 1.0)
                 {
                     if (mode == 2) { ph = 1.0; done = true; }
                     else ph -= std::floor (ph);
                 }
-                if (ph < prev || age <= 1.0 / sr) { hold0 = hold1; hold1 = rand(); }
+                if (ph < prev || age <= st.invSr) { hold0 = hold1; hold1 = rand(); }
                 y = shapeAt (shape, ph);
                 last = y;
             }
             y *= lfoDelayGain (age, delaySec);
-            if (smooth > 0.0) { const auto c = std::exp (-1.0 / std::max (1.0, smooth * 0.05 * sr)); sm = y + (sm - y) * c; return sm; }
+            if (smooth > 0.0) { sm = y + (sm - y) * st.smoothCoef; return sm; }
             sm = y;
             return y;
         }
@@ -545,19 +576,27 @@ namespace gd2
     public:
         void prepare (double s) noexcept { sr = s; base.prepare (s); reset(); }
         void reset() noexcept { base.reset(); ladder.reset(); for (auto& a : ap) a.reset(); fb = 0.0; }
+        /** 1er déc. 2026 : coefficients du filtre de l'autre canal de la voix (même coupure) ; chaque canal
+            garde sa mémoire. Résultat identique, calculs faits une fois par échantillon au lieu de deux. */
+        void shareFrom (const Filter& o) noexcept
+        {
+            base.shareFrom (o.base); ladder.copyCoefs (o.ladder);
+            for (size_t i = 0; i < ap.size(); ++i) ap[i].copyCoefs (o.ap[i]);
+            cShape = o.cShape; ratio = o.ratio;
+        }
         double process (double x, int type, double fc, double res, double drive, double shape) noexcept
         {
             if (type < 14) return base.process (x, type, fc, res, drive, shape);
             fc = std::clamp (fc, 16.0, 0.45 * sr);
             switch (type)
             {
-                case 14: return ladder.process (x, fc, res, sr, Ladder::lp18, drive) / std::sqrt (drive);
-                case 15: return ladder.process (x, fc, res, sr, Ladder::lp6, drive) / std::sqrt (drive);
+                case 14: return ladder.process (x, fc, res, sr, Ladder::lp18, drive) / base.sqrtDrive (drive);
+                case 15: return ladder.process (x, fc, res, sr, Ladder::lp6, drive) / base.sqrtDrive (drive);
                 case 16:
                 {
                     // disperseur : 8 passe-tout à la coupure (la phase s'étale, le transitoire « siffle »)
                     const auto q = 0.4 + 6.0 * res * res;
-                    auto y = softClip (x * drive) / std::sqrt (drive);
+                    auto y = softClip (x * drive) / base.sqrtDrive (drive);
                     const auto n = 4 + (int) (shape * 4.0 + 0.5);
                     for (int i = 0; i < n; ++i) { ap[(size_t) i].set (SvfEq::allpass, fc, q, 0.0, sr); y = ap[(size_t) i].process (y); }
                     return y;
@@ -565,10 +604,16 @@ namespace gd2
                 default:
                 {
                     // phaseur : 6 passe-tout étalés autour de la coupure, réinjectés, ajoutés au direct
-                    auto y = softClip (x * drive + fb * 0.85 * res) / std::sqrt (drive);
+                    auto y = softClip (x * drive + fb * 0.85 * res) / base.sqrtDrive (drive);
+                    // 1er déc. 2026 : écarts des 6 passe-tout calculés quand la forme change (mêmes valeurs)
+                    if (shape != cShape)
+                    {
+                        cShape = shape;
+                        for (int i = 0; i < 6; ++i) ratio[(size_t) i] = std::pow (2.0, (i - 2.5) * (0.3 + shape * 0.6));
+                    }
                     for (int i = 0; i < 6; ++i)
                     {
-                        const auto f = fc * std::pow (2.0, (i - 2.5) * (0.3 + shape * 0.6));
+                        const auto f = fc * ratio[(size_t) i];
                         ap[(size_t) i].set (SvfEq::allpass, std::clamp (f, 20.0, 0.45 * sr), 0.7, 0.0, sr);
                         y = ap[(size_t) i].process (y);
                     }
@@ -578,7 +623,8 @@ namespace gd2
             }
         }
     private:
-        double sr = 48000.0, fb = 0.0;
+        double sr = 48000.0, fb = 0.0, cShape = -1.0;
+        std::array<double, 6> ratio {};
         GoodDocFilter base;
         Ladder ladder;
         std::array<SvfEq, 8> ap;
@@ -701,6 +747,7 @@ public:
         {
             bool on, need; int mode, tab, w1, w2, dest, uni; double pos, a1, a2, off, lvl, panL, panR, udet, gC, gS, uw, inv, delayS;
             const SampleRuntime* urt; const SampleBuffer* ubuf;
+            std::array<double, maxUni> ur; // écarts d'unisson (1er déc. 2026 : calculés une fois par bloc, mêmes valeurs)
         };
         std::array<O, numOsc> os {};
         for (int o = 0; o < numOsc; ++o)
@@ -731,6 +778,11 @@ public:
                 const auto centers = (double) (x.uni % 2 == 1 ? 1 : 0);
                 const auto norm = 1.0 / std::sqrt (centers * x.gC * x.gC + sides * x.gS * x.gS + 1.0e-9);
                 x.gC *= norm; x.gS *= norm;
+            }
+            for (int u = 0; u < x.uni; ++u)
+            {
+                const auto s = x.uni > 1 ? 2.0 * u / (x.uni - 1) - 1.0 : 0.0;
+                x.ur[(size_t) u] = x.uni > 1 ? fastExp2 (s * x.udet / 12.0) : 1.0;
             }
             x.uw = std::clamp (p[b + ofUWidth] / 100.0 * (0.5 + sp), 0.0, 1.0);
             x.inv = p[b + ofInv] > 0.5f ? -1.0 : 1.0;
@@ -776,12 +828,13 @@ public:
             x.key = p[b + ffKey] / 100.0; x.env = p[b + ffEnv] / 100.0 * 7.0; x.vel = p[b + ffVel] / 100.0 * (vel - 0.6) * 4.0;
         }
         const auto pAmtSt = (double) p[pAmt];
-        struct Lf { int shape, mode; double hz, dly, smooth; };
+        struct Lf { int shape, mode; double hz, dly, smooth; gd2::VoiceLfo::Step st; };
         std::array<Lf, numLfos> lf {};
         for (int l = 0; l < numLfos; ++l)
         {
             const auto b = lfoBase + l * lfoStride;
-            lf[(size_t) l] = { (int) p[b + lShape], (int) p[b + lMode], (double) p[b + lRate], lfoDelaySeconds ((int) p[b + lDelay]), p[b + lSmooth] / 100.0 };
+            lf[(size_t) l] = { (int) p[b + lShape], (int) p[b + lMode], (double) p[b + lRate], lfoDelaySeconds ((int) p[b + lDelay]), p[b + lSmooth] / 100.0, {} };
+            lf[(size_t) l].st = gd2::VoiceLfo::stepFor (lf[(size_t) l].hz, sr, lf[(size_t) l].smooth);
         }
 
         // granulaire et spectral : sources et réglages du bloc
@@ -794,7 +847,7 @@ public:
             for (int l = 0; l < numLfos; ++l)
             {
                 const auto& x = lf[(size_t) l];
-                lfoOut[(size_t) l] = lfo[(size_t) l].next (x.shape, x.mode, x.hz, sr, x.dly, x.smooth);
+                lfoOut[(size_t) l] = lfo[(size_t) l].next (x.shape, x.mode, x.st, x.dly, x.smooth);
             }
             age += 1.0;
             const auto note = pitch.next (glideCoef) + p[tune] + ev3 * pAmtSt;
@@ -818,14 +871,17 @@ public:
                     case mSpectral: spectral (o, note + x.off, yl, yr); yl *= x.panL; yr *= x.panR; break;
                     default:
                     {
-                        const auto base = noteHz (note + x.off) / sr;
+                        // 1er déc. 2026 : hauteur recalculée seulement quand la note bouge (glisse, enveloppe, LFO)
+                        const auto arg = note + x.off;
+                        if (arg != baseArg[(size_t) o]) { baseArg[(size_t) o] = arg; baseDt[(size_t) o] = noteHz (arg) / sr; }
+                        const auto base = baseDt[(size_t) o];
                         double mono = 0.0;
                         for (int u = 0; u < x.uni; ++u)
                         {
                             const auto s = x.uni > 1 ? 2.0 * u / (x.uni - 1) - 1.0 : 0.0;
                             const bool center = x.uni % 2 == 1 && u == x.uni / 2;
                             const auto g = x.uni == 1 ? 1.0 : (center ? x.gC : x.gS);
-                            const auto dt = x.uni > 1 ? base * fastExp2 (s * x.udet / 12.0) : base;
+                            const auto dt = x.uni > 1 ? base * x.ur[(size_t) u] : base;
                             const auto y = tableOsc (x, ph[(size_t) o][(size_t) u], dt, other, subOut, noiseNow, &wst[(size_t) o][(size_t) (u * 2)]) * g;
                             if (u == 0 || center) mono = y;
                             const auto pu = s * x.uw;
@@ -846,15 +902,26 @@ public:
             if (lvSub != 0.0) { bus[(size_t) subD][0] += subOut * lvSub * subL; bus[(size_t) subD][1] += subOut * lvSub * subR; }
             if (lvN > 0.0) { const auto y = noiseNow * lvN; bus[(size_t) nD][0] += y * nL; bus[(size_t) nD][1] += y * nR; }
 
+            // 1er déc. 2026 (charge sur la Force) : la coupure est calculée une fois par filtre (elle était
+            // recalculée pour chaque canal) et le canal droit reprend les coefficients du gauche (même coupure) :
+            // même résultat, calcul des coefficients fait une fois au lieu de deux
+            double fcNow[2] { 0.0, 0.0 };
+            for (int f = 0; f < 2; ++f)
+            {
+                const auto& x = fs[(size_t) f];
+                if (x.on) fcNow[f] = x.cut * fastExp2 (x.key * (note - 60.0) / 12.0 + x.env * ev2 + x.vel);
+            }
             double out[2];
             for (int c = 0; c < 2; ++c)
             {
+                if (c == 1)
+                    for (int f = 0; f < 2; ++f)
+                        if (fs[(size_t) f].on) filt[(size_t) f][1].shareFrom (filt[(size_t) f][0]);
                 auto run = [&] (int f, double in)
                 {
                     const auto& x = fs[(size_t) f];
                     if (! x.on) return in;
-                    const auto fc = x.cut * fastExp2 (x.key * (note - 60.0) / 12.0 + x.env * ev2 + x.vel);
-                    const auto y = filt[(size_t) f][(size_t) c].process (in, x.type, fc, x.res, x.drive, x.shape);
+                    const auto y = filt[(size_t) f][(size_t) c].process (in, x.type, fcNow[f], x.res, x.drive, x.shape);
                     return in + (y - in) * x.mix;
                 };
                 const auto b0 = bus[0][(size_t) c], b1 = bus[1][(size_t) c], b2 = bus[2][(size_t) c], b3 = bus[3][(size_t) c];
@@ -1216,6 +1283,7 @@ private:
     std::array<std::array<gd2::Filter, 2>, 2> filt;
     std::array<gd2::CurveEnv, gd2::numEnvs> env;
     std::array<gd2::VoiceLfo, gd2::numLfos> lfo;
+    std::array<double, gd2::numOsc> baseArg { -1.0e9, -1.0e9, -1.0e9 }, baseDt {};
     Glide pitch;
     WhiteNoise noise { 0xD0C72u };
     OnePole nlp;

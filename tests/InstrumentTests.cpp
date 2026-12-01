@@ -947,6 +947,7 @@ static void testMycelium()
         inst->setTempo (120.0);
         auto p = defaults (d);
         p[(size_t) d.indexOf ("omon")] = 1.0f;
+        p[(size_t) d.indexOf ("omroot")] = 9.0f; // la (1er déc. 2026 : l'Orbitorium part en do)
         p[(size_t) d.indexOf ("tunsys")] = (float) ts;
         std::vector<float> L (32), R (32), st (128);
         for (int k = 0; k < 4000; ++k) { inst->setPosition (k * 32 / 48000.0 * 2.0, true); inst->render (L.data(), R.data(), 32, p.data()); }
@@ -1514,7 +1515,7 @@ static void testOrbitoriumMelodique()
             auto p = defaults (d);
             p[(size_t) base] = 1.0f;
             // le centre seul, une note tenue presque tout le temps ; notes bien séparées (relâchement court)
-            for (const char* id : { "om2hits", "om3hits", "om4hits" }) p[(size_t) d.indexOf (id)] = 0.0f;
+            for (const char* id : { "om2hits", "om3hits", "om4hits", "om5hits", "om6hits", "om7hits", "om8hits" }) p[(size_t) d.indexOf (id)] = 0.0f; // 1er déc. 2026 : orbites de départ 0, 2, 4, 7
             p[(size_t) d.indexOf ("om1gate")] = 95.0f; p[(size_t) d.indexOf ("e1r")] = 5.0f; p[(size_t) d.indexOf ("e1s")] = 100.0f;
             if (arp) { p[(size_t) d.indexOf ("arp_mode")] = 1.0f; p[(size_t) d.indexOf ("arp_rate")] = 3.0f; p[(size_t) d.indexOf ("arp_gate")] = 40.0f; if (d.indexOf ("arp_on") >= 0) p[(size_t) d.indexOf ("arp_on")] = 1.0f; }
             std::vector<float> L (32), R (32);

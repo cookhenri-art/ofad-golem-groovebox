@@ -129,12 +129,22 @@ class SallenKey12
 public:
     void reset() noexcept { z1 = z2 = z3 = 0.0; }
 
+    /** 1er déc. 2026 : coefficients d'un autre filtre (canal gauche → droit), voir process. */
+    void copyCoefs (const SallenKey12& o) noexcept { cFc = o.cFc; cK = o.cK; cSr = o.cSr; cg = o.cg; cG = o.cG; ca0 = o.ca0; }
+
     double process (double x, bool highpass, double fc, double k, double sat, double sr) noexcept
     {
         k = std::max (0.01, k); // résonance nulle : le chemin reste ouvert
-        const auto g = std::tan (kPi * std::clamp (fc, 15.0, 0.45 * sr) / sr);
-        const auto G = g / (1.0 + g);
-        const auto a0 = 1.0 / (1.0 - k * G + k * G * G);
+        // 1er déc. 2026 : tangente et coefficients gardés tant que coupure, résonance et fréquence ne changent
+        // pas (mêmes valeurs, résultat identique)
+        if (fc != cFc || k != cK || sr != cSr)
+        {
+            cg = std::tan (kPi * std::clamp (fc, 15.0, 0.45 * sr) / sr);
+            cG = cg / (1.0 + cg);
+            ca0 = 1.0 / (1.0 - k * cG + k * cG * cG);
+            cFc = fc; cK = k; cSr = sr;
+        }
+        const auto g = cg, G = cG, a0 = ca0;
         if (! highpass)
         {
             const auto y1 = onePole (x, z1, G);                                    // passe-bas 1
@@ -158,6 +168,7 @@ private:
     static double onePole (double x, double& z, double G) noexcept { const auto v = (x - z) * G; const auto lp = v + z; z = lp + v; return lp; }
     static double onePoleHp (double x, double& z, double G) noexcept { const auto v = (x - z) * G; const auto lp = v + z; z = lp + v; return x - lp; }
     double z1 = 0.0, z2 = 0.0, z3 = 0.0;
+    double cFc = -1.0, cK = -1.0, cSr = -1.0, cg = 0.0, cG = 0.0, ca0 = 1.0;
 };
 
 class Ms20Voice

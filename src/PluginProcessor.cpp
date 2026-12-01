@@ -3184,7 +3184,7 @@ juce::ValueTree GrooveboxProcessor::projectToTree (bool withSamples) const
     // version 4 : 20 modes d'arpège (8 avant) ; version 5 : réserve de 6 dB (poly à chorus, wave morph) ;
     // version 6 : division par pattern ; version 7 : divisions au tempo jusqu'à 16 mesures ;
     // version 8 : 64 ondes pour l'oscillateur 3 du wave morph
-    project.setProperty ("version", 24, nullptr); // 24 : Orbitorium des synthés (« Composition » : 11 variations ajoutées, « suit l'accord » à 4 choix, force des accents à 0 % pour les projets d'avant) et Mycélium (3 cibles ajoutées) ; 23 : 31 variations d'ensemble ajoutées à l'Orbitorium des batteries (8 avant) ; 22 : 18 gammes du monde ajoutées à l'Orbitorium (15 avant) ; 21 : 11 accents de volume ajoutés à l'Orbitorium (8 avant) ; 20 : déclin des pads de synthèse appliqué à leur échantillon ; 19 : 3 modes de LFO ajoutés (une fois, tenu, demi-cycle) ; 18 : Pieuvre 8 à 8 pistes internes (anciennes pistes Pieuvre regroupées) ; 17 : réserve commune de Pieuvre 8 (153 choix d'emplacement) ; 16 : Hopscotch à 64 pas (51 choix par pas) ; 15 : 12 algorithmes dans l'Atmosphère (5 avant) ; 12 : position W (onde choisie) dans les générateurs de l'orbiteur ; 13 : bus de groupe (canaux 21 à 24) ; 14 : « Prise de son » ajoutée aux sources des vocodeurs
+    project.setProperty ("version", 25, nullptr); // 25 : Orbitorium des synthés en do majeur au départ, orbites dans l'ordre de la gamme (centre do, 1 ré… 7 do) (projets d'avant : leurs départs reviennent) ; 24 : Orbitorium des synthés (« Composition » : 11 variations ajoutées, « suit l'accord » à 4 choix, force des accents à 0 % pour les projets d'avant) et Mycélium (3 cibles ajoutées) ; 23 : 31 variations d'ensemble ajoutées à l'Orbitorium des batteries (8 avant) ; 22 : 18 gammes du monde ajoutées à l'Orbitorium (15 avant) ; 21 : 11 accents de volume ajoutés à l'Orbitorium (8 avant) ; 20 : déclin des pads de synthèse appliqué à leur échantillon ; 19 : 3 modes de LFO ajoutés (une fois, tenu, demi-cycle) ; 18 : Pieuvre 8 à 8 pistes internes (anciennes pistes Pieuvre regroupées) ; 17 : réserve commune de Pieuvre 8 (153 choix d'emplacement) ; 16 : Hopscotch à 64 pas (51 choix par pas) ; 15 : 12 algorithmes dans l'Atmosphère (5 avant) ; 12 : position W (onde choisie) dans les générateurs de l'orbiteur ; 13 : bus de groupe (canaux 21 à 24) ; 14 : « Prise de son » ajoutée aux sources des vocodeurs
 
     for (int t = 0; t < numTracks; ++t)
     {
@@ -3807,12 +3807,13 @@ void GrooveboxProcessor::applyProjectContent (const juce::ValueTree& project, bo
         return MacroLink { g, c.hasProperty ("lo") ? unit (c.getProperty ("lo")) : 0.0f, c.hasProperty ("hi") ? unit (c.getProperty ("hi")) : 1.0f,
                            c.hasProperty ("base") ? unit (c.getProperty ("base")) : -1.0f, c.hasProperty ("ref") ? unit (c.getProperty ("ref")) : -1.0f };
     };
+    std::vector<char> storedParam ((size_t) numSlots, 0); // version 25 : réglages présents dans le projet
     for (const auto& c : project)
     {
         if (c.hasType ("PARAMS"))
         {
             for (const auto& p : c)
-                if (const auto g = globalOf (addr (p)); g >= 0) engine.setParam (g, fix (g, unit (p.getProperty ("v"))));
+                if (const auto g = globalOf (addr (p)); g >= 0) { engine.setParam (g, fix (g, unit (p.getProperty ("v")))); storedParam[(size_t) g] = 1; }
         }
         else if (c.hasType ("MOD"))
         {
@@ -3991,6 +3992,12 @@ void GrooveboxProcessor::applyProjectContent (const juce::ValueTree& project, bo
     if (version < 24)
         for (int g = 0; g < numSlots; ++g)
             if (const auto* d = engine.describe (g); d != nullptr && d->id == "omaccf") engine.setParam (g, d->toNorm (0.0f));
+    // version 25 : l'Orbitorium des synthés part en do majeur, orbites dans l'ordre de la gamme ; un
+    // réglage resté à son ancien départ n'est pas dans un projet plus ancien : il reprend sa valeur d'avant
+    if (version < 25)
+        for (int g = 0; g < numSlots; ++g)
+            if (const auto* d = engine.describe (g); d != nullptr && ! storedParam[(size_t) g])
+                if (float old = 0.0f; instruments::orbi::melDefaultBefore25 (d->id, old)) engine.setParam (g, d->toNorm (old));
     // version 20 : le déclin d'un pad de synthèse agit aussi sur l'échantillon qu'on y dépose ; un projet
     // plus ancien lisait ces échantillons en entier : leur déclin est mis au maximum (son inchangé)
     for (const auto& [st, si] : wholeSamplePads) openSampleDecay (st, si);
@@ -4147,7 +4154,11 @@ void GrooveboxProcessor::restoreSnapshot (const juce::ValueTree& snap)
         const auto* d = engine.describe (g);
         if (d == nullptr || (localOf (g) >= modAmountBase && localOf (g) < modAmountBase + numModAssigns)) continue; // profondeurs : avec les modulations
         // version 24 : force des accents de l'Orbitorium à 0 % dans une photo plus ancienne (comme au chargement)
-        const auto v = target[(size_t) g] >= 0.0f ? target[(size_t) g] : d->toNorm (snapVersion < 24 && d->id == "omaccf" ? 0.0f : d->def);
+        // version 25 : départs d'avant de l'Orbitorium des synthés (gamme, tonique, notes et coups des orbites)
+        float old = 0.0f;
+        const auto v = target[(size_t) g] >= 0.0f ? target[(size_t) g]
+                     : d->toNorm (snapVersion < 24 && d->id == "omaccf" ? 0.0f
+                                  : snapVersion < 25 && instruments::orbi::melDefaultBefore25 (d->id, old) ? old : d->def);
         if (std::abs (engine.getParam (g) - v) >= 1.0e-6f) engine.setParam (g, v);
     }
 

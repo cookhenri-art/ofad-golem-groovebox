@@ -33,8 +33,10 @@ export function presetValues(m: OrbiModule, p: OrbPreset | null): [string, numbe
   const kinds = m.padKinds?.length ? m.padKinds : pads.map(() => "kick");
   const v6 = mel && has("om1play");
   const fields = mel ? [...MEL_FIELDS, ...(v3 ? ["step", "shift"] : []), ...(v6 ? COMPO_FIELDS : [])] : DRUM_FIELDS;
-  // tout revient aux réglages d'origine, puis le préréglage
-  for (let k = 0; k < N; ++k) for (const f of fields) set(`${PX}${k + 1}${f}`, p ? NEUTRAL[f] ?? def(`${PX}${k + 1}${f}`) : def(`${PX}${k + 1}${f}`));
+  // tout revient aux réglages d'origine, puis le préréglage. 1er déc. 2026 : la note d'une orbite revient à sa
+  // place dans la gamme (centre do, 1 ré… 7 do à l'octave) : une orbite que le préréglage n'utilise pas, rallumée,
+  // donne sa note de la gamme (avant : toutes au do)
+  for (let k = 0; k < N; ++k) for (const f of fields) set(`${PX}${k + 1}${f}`, p && f !== "note" ? NEUTRAL[f] ?? def(`${PX}${k + 1}${f}`) : mel && f === "note" ? k : def(`${PX}${k + 1}${f}`));
   for (const gid of mel ? ["omswing", "omscale", "omoct", "omscaleonly", "omprog", "omchord", "omevol", "omevolper", ...COMPO_GLOBALS] : ["orbiswing", "orbiensvar", "orbiensphr", "orbiensscope", "orbiensfirst"]) set(gid, def(gid));
   if (!mel) {
     // l'ordre d'origine des sons, puis les rôles du préréglage
@@ -84,7 +86,10 @@ export function presetValues(m: OrbiModule, p: OrbPreset | null): [string, numbe
 
 /** 30 nov. 2026 : « Init » — toutes les orbites muettes sauf le centre, un coup par temps (batterie : la grosse
     caisse ; synthé : la tonique) ; le reste au neutre (pas de grille, de motif, de variation, d'accent), variation
-    d'ensemble et changement de tonalité coupés. L'Orbitorium se met en marche. */
+    d'ensemble et changement de tonalité coupés. L'Orbitorium se met en marche.
+    1er déc. 2026 (Henrico) : synthé — les orbites dans l'ordre de la gamme choisie (en do majeur : centre do, 1 ré,
+    2 mi, 3 fa, 4 sol, 5 la, 6 si, 7 do à l'octave ; en la mineur : la, si, do…), les accords en « Accord ouvert » ;
+    la gamme, la tonique et l'octave du morceau restent. */
 export function initValues(m: OrbiModule): [string, number][] {
   const out = new Map(presetValues(m, null)); // réglages d'origine (ordre des sons d'une batterie compris)
   const has = (id: string) => m.params.some((q) => q.id === id);
@@ -99,7 +104,9 @@ export function initValues(m: OrbiModule): [string, number][] {
   set(`${PX}1hits`, 1);
   set(`${PX}1len`, 2); // 1 temps
   if (mel) {
-    set("om1note", 0);
+    for (let k = 0; k < N; ++k) set(`om${k + 1}note`, k);
+    set("omvoice", 5); // accord ouvert (src/instruments/Orbitorium.h : voOpen)
+    for (const gid of ["omscale", "omroot", "omoct"]) out.delete(gid); // la gamme du morceau reste
     for (const gid of ["omprog", "omevol", "omkeymove", "omswing"]) set(gid, 0);
   } else {
     for (const gid of ["orbiswing", "orbiensvar"]) set(gid, 0);

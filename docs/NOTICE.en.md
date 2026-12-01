@@ -1198,21 +1198,31 @@ step sequencer and the keyboard.
     - **11 more variations** (20 in all), grouped into Melody, Chords, Rhythm and Ornaments: inverted chord, rising
       inversions, anticipations, slow-down, ending triplets, legato, one-step shift, echo, appoggiaturas, neighbour
       notes.
-    - The presets got the composition of their style, and **5 new ones** show it off: House piano (inverted chords),
-      Dub techno (echoed stabs), Trance call / response, Goa sequence, Liquid (open sevenths).
     - **My orbits**, **orbit types** and **Init** keep or reset the composition too; orbits (or a sound with its
       orbits) saved before 1.4 keep their playing (accent strength at 0 %).
 - **On MPC / Force**: the **ORBI** key gives the same settings; **Init** at the top of the preset menu; chord
   voicing and accent strength sit with the harmony, play mode, ornament and anticipation with the chosen orbit,
   and a **Composition** screen is added when there is room.
-- **Style presets** (the instrument's sound does not change): 42 for synths (trance, psytrance, techno, drum &
-  bass, dubstep, hardcore, free party, house), 58 for drum machines (trance, psytrance, techno, breakbeat, big beat,
-  electro, drum & bass, dubstep, hardcore, free party, build-ups and breaks). **Guided random** in the style (New,
-  Vary, Cancel), **Copy / Paste** an orbit (also to another instrument), and **Print**: 1 to 32 bars of the
-  Orbitorium copied into the track's pattern.
+- **Orbit notes**: an orbit's **Note** is a **rank in the scale** (0 = the tonic, 1 = the 2nd note… 7 = the
+  octave, with « Scale notes only »). The orbits are laid out **in scale order**: centre = 1st note, orbit 1 = 2nd…
+  orbit 7 = the octave (in C major: C, D, E, F, G, A, B, C; in A minor: A, B, C…). Change the scale or the tonic:
+  the orbits give the notes of the new scale, and inversions, magnet and variations act on top. The Orbitorium
+  starts in **C major**, with the centre, the third, the fifth and the octave playing. A note changed by hand keeps
+  its rank.
+- **Style presets** (the instrument's sound does not change): 28 for synths, **one role each** (bass, arpeggio,
+  pluck, lead, chords or pad): trance (offbeat bass, rolling bass, 1-3-5-8 arpeggio, 3-3-2 pluck, call / response
+  lead, gated chords, pad, anthem), psytrance (K-b-b-b bass, rising pedal lead, goa arpeggio, dotted-eighth lead),
+  techno (3-against-4 sequence, 1-5-8 arpeggio, dub stab, rolled bass, acid 303), house (piano chords, bass), drum
+  & bass (reese, liquid pad and arpeggio), dubstep (sub, wobble), hardcore (offbeat lead, eighth-note melody),
+  free party (hardtek bass, acid tribe). Each follows a simple progression of its style; its notes were checked bar
+  by bar. 58 for drum machines (trance, psytrance, techno, breakbeat, big beat, electro, drum & bass, dubstep,
+  hardcore, free party, build-ups and breaks). **Guided random** in the style (New: on a synth, a preset of the
+  style with one touch-up; Vary; Cancel), **Copy / Paste** an orbit (also to another instrument), and **Print**:
+  1 to 32 bars of the Orbitorium copied into the track's pattern.
 - **Arpeggio**: when the track's arpeggio is on, the orbits play through the arpeggio.
 - **Init**: all orbits silent, the centre plays one hit per beat (the tonic, or the kick); no grid, motif,
-  variation or accent. A clean starting point (« Cancel » goes back).
+  variation or accent. On a synth, the orbits are laid out in scale order and chords are open; the song's scale,
+  tonic and octave stay. A clean starting point (« Cancel » goes back).
 - **My orbits**: **Save**, next to the preset menu, stores all the Orbitorium settings under a name (not the
   sound). They come back **at the top of the menu**, on **any synth** (or any drum machine: on another kit, each
   orbit takes the sound with the same name, otherwise the same role). **×** moves the chosen preset to the bin.
@@ -1226,7 +1236,7 @@ step sequencer and the keyboard.
 
 <figure><img src="img/v140/en/pc-orbi.jpg" alt="The Orbitorium on a synth: the orbit system, the circle of fifths, the selected orbit, the style presets"><figcaption>The Orbitorium on a synth: the orbits, the circle of fifths, the selected orbit</figcaption></figure>
 
-<figure><img src="img/v140/en/pc-orbi-compo.jpg" alt="The Orbitorium Composition: chord voicing with voice leading, sevenths, inversion bass, phrase form, borrowed chords, accent strength, the current chord on a small keyboard and the progression"><figcaption>Composition: chord voicing, the current chord and the progression (House piano preset)</figcaption></figure>
+<figure><img src="img/v140/en/pc-orbi-compo.jpg" alt="The Orbitorium Composition: chord voicing with voice leading, sevenths, inversion bass, phrase form, borrowed chords, accent strength, the current chord on a small keyboard and the progression"><figcaption>Composition: chord voicing, the current chord and the progression (Piano chords preset)</figcaption></figure>
 
 <figure><img src="img/v140/en/pc-orbi-batterie.jpg" alt="The Orbitorium on a drum machine: 16 orbits, the ensemble variation, the downbeat, the style presets"><figcaption>On a drum machine: each orbit plays a sound of the kit</figcaption></figure>
 

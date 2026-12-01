@@ -125,28 +125,35 @@ namespace grv::instruments::orbi
     constexpr int lenFree = 14;
 
     /** Ajoute l'Orbitorium mélodique à la FIN d'un synthé (projets plus anciens : à l'arrêt). Départ : la tonique au
-        centre (un coup par temps), la tierce, la quinte et l'octave sur des cycles différents. */
+        centre (un coup par temps), la tierce, la quinte et l'octave sur des cycles différents.
+        1er déc. 2026 (demande d'Henrico : « au moins avoir une fois toutes les notes de la gamme ») : les orbites
+        rangées dans l'ordre de la gamme — centre do, 1 ré, 2 mi, 3 fa, 4 sol, 5 la, 6 si, 7 do à l'octave (en do
+        majeur) ; jouent au départ le centre, la tierce (2), la quinte (4) et l'octave (7), les autres attendent muettes
+        (avant : do mi sol la do fa si mi, il manquait le ré). Les projets enregistrent leurs orbites : rien ne change
+        pour eux. */
     inline void addMelodicParams (grv::engine::ModuleDesc& m)
     {
         using grv::engine::P; using grv::engine::C; using grv::engine::I;
         const std::vector<std::string> onOff { "Non", "Oui" };
         m.params.push_back (C ("omon", "Orbitorium", { "Arr\xC3\xAAt", "Marche" }, 0));
         m.params.push_back (P ("omswing", "Orbitorium swing", "%", 50, 75, 50));
-        m.params.push_back (C ("omscale", "Orbitorium gamme", scaleNames(), 9));
-        m.params.push_back (C ("omroot", "Orbitorium tonique", { "Do", "Do\xE2\x99\xAF", "R\xC3\xA9", "Mi\xE2\x99\xAD", "Mi", "Fa", "Fa\xE2\x99\xAF", "Sol", "La\xE2\x99\xAD", "La", "Si\xE2\x99\xAD", "Si" }, 9));
+        // 1er déc. 2026 (Henrico : « en do majeur normal ») : départ en do majeur (avant : la pentatonique mineure,
+        // où les orbites de départ donnaient la, ré, sol — des quartes, pas un accord). Les projets gardent les leurs.
+        m.params.push_back (C ("omscale", "Orbitorium gamme", scaleNames(), 0));
+        m.params.push_back (C ("omroot", "Orbitorium tonique", { "Do", "Do\xE2\x99\xAF", "R\xC3\xA9", "Mi\xE2\x99\xAD", "Mi", "Fa", "Fa\xE2\x99\xAF", "Sol", "La\xE2\x99\xAD", "La", "Si\xE2\x99\xAD", "Si" }, 0));
         m.params.push_back (I ("omoct", "Orbitorium octave", "", 0, 7, 3));
         m.params.push_back (C ("omscaleonly", "Orbitorium notes de la gamme seulement", onOff, 1));
         m.params.push_back (I ("omrange", "Orbitorium \xC3\xA9tendue du hasard", "oct", 1, 3, 2));
         //                              note  cycle coups départ vél.
-        static const int defs[melOrbits][5] { { 0, 2, 1, 0, 100 }, { 2, 3, 3, 0, 80 }, { 4, 4, 2, 25, 85 }, { 5, 5, 3, 10, 70 },
-                                              { 7, 6, 2, 50, 75 }, { 3, 8, 5, 0, 60 }, { 6, 9, 3, 30, 65 }, { 9, 11, 2, 0, 60 } };
+        static const int defs[melOrbits][5] { { 0, 2, 1, 0, 100 }, { 1, 3, 3, 0, 80 }, { 2, 4, 2, 25, 85 }, { 3, 5, 3, 10, 70 },
+                                              { 4, 6, 2, 50, 75 }, { 5, 8, 5, 0, 60 }, { 6, 9, 3, 30, 65 }, { 7, 11, 2, 0, 60 } };
         for (int k = 0; k < melOrbits; ++k)
         {
             const auto id = "om" + std::to_string (k + 1);
             const auto nm = k == 0 ? std::string ("Centre ") : "Orbite " + std::to_string (k) + " ";
             m.params.push_back (I (id + "note", nm + "note", "", -24, 24, defs[k][0]));
             m.params.push_back (C (id + "len", nm + "cycle", lenNames(), defs[k][1]));
-            m.params.push_back (I (id + "hits", nm + "coups", "", 0, 16, k < 4 ? defs[k][2] : 0));
+            m.params.push_back (I (id + "hits", nm + "coups", "", 0, 16, k == 0 || k == 2 || k == 4 || k == 7 ? defs[k][2] : 0));
             m.params.push_back (P (id + "rot", nm + "d\xC3\xA9part", "%", 0, 100, (float) defs[k][3]));
             m.params.push_back (P (id + "free", nm + "cycle libre", "s", 0.1f, 30, 2.7f, 0.4f));
             m.params.push_back (P (id + "vel", nm + "v\xC3\xA9locit\xC3\xA9", "%", 0, 100, (float) defs[k][4]));
@@ -159,6 +166,24 @@ namespace grv::instruments::orbi
         }
     }
 
+
+    /** 1er déc. 2026 (format de projet 25) : valeurs de départ d'avant pour les réglages de l'Orbitorium des synthés
+        dont le départ a changé (gamme, tonique, notes et coups des orbites). Un projet ou une photo
+        n'enregistre pas un réglage resté à son départ : à la lecture d'un projet plus ancien, un réglage absent
+        reprend sa valeur d'avant (son inchangé). Rend false pour les autres réglages. (La voix des accords garde son
+        départ « Fondamental » : elle compte aussi pour les arpèges qui suivent l'accord ; seul l'Init met l'accord
+        ouvert.) */
+    inline bool melDefaultBefore25 (const std::string& id, float& v) noexcept
+    {
+        if (id == "omscale" || id == "omroot") { v = 9.0f; return true; }   // la pentatonique mineure
+        if (id.size() < 4 || id.compare (0, 2, "om") != 0 || id[2] < '1' || id[2] > '8') return false;
+        const int k = id[2] - '1';
+        const auto f = id.substr (3);
+        static constexpr int notes[8] { 0, 2, 4, 5, 7, 3, 6, 9 }, hits[8] { 1, 3, 2, 3, 0, 0, 0, 0 };
+        if (f == "note") { v = (float) notes[k]; return true; }
+        if (f == "hits") { v = (float) hits[k]; return true; }
+        return false;
+    }
 
     /** Ajoute les réglages de l'Orbitorium à la FIN d'une batterie (projets plus anciens : à l'arrêt). Les orbites
         sont rangées d'avance : la grosse caisse au centre (un coup par temps), caisse claire et clap sur les temps 2
@@ -702,7 +727,7 @@ namespace grv::instruments::orbi
     {
         using grv::engine::P; using grv::engine::C;
         const std::vector<std::string> onOff { "Non", "Oui" };
-        m.params.push_back (C ("omvoice", "Orbitorium voix des accords", voiceNames(), 0));
+        m.params.push_back (C ("omvoice", "Orbitorium voix des accords", voiceNames(), 0)); // l'Init met l'accord ouvert
         m.params.push_back (C ("om7th", "Orbitorium septi\xC3\xA8mes", onOff, 0));
         m.params.push_back (C ("ombass", "Orbitorium basse du renversement", onOff, 0));
         m.params.push_back (C ("omform", "Orbitorium forme de phrase", formNames(), 0));

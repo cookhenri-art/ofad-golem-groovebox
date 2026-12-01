@@ -466,8 +466,9 @@ def main():
         layout = lib.golem_mpc_layout().decode("utf-8")
         with open(os.path.join(proj, "ui.json"), "w", encoding="utf-8") as f:
             f.write(layout)
-        if m.get("mpc_only"):
-            # greffon propre à la MPC (pas encore dans GOLEM) : sa fiche rejoint mpc/catalog_mpc.json
+        if m.get("mpc_only") and args.lang != "en":
+            # greffon propre à la MPC (pas encore dans GOLEM) : sa fiche rejoint mpc/catalog_mpc.json (1er déc. 2026 :
+            # seulement la compilation française — l'anglaise y écrivait ses noms traduits)
             lib.golem_mpc_catalog.restype = ctypes.c_char_p
             entry = json.loads(lib.golem_mpc_catalog().decode("utf-8"))
             cpath = os.path.join(HERE, "catalog_mpc.json")

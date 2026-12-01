@@ -36,7 +36,7 @@ import { noteName as noteName12, toNorm, toPlain } from "../../engine/params";
 import { STEPS_PER_BAR, type ModuleDesc } from "../../engine/protocol";
 import { paramAddress } from "../../controls/bindings";
 import { Control, type Ctl } from "./SynthPanel";
-import { CHORD_Q, ENS_BARS, EVOL_Q, FREE, GRID_SPQ, KEY_PER_Q, LEN_Q, M, PHRASE, PROGS, SCALES, chooseVoicing, chordOff, degreeSemis, ensembleHits, fillPadsOf, hitLenSec, keyAt, motifScalable, pathKeyAt, noteValueName, orbitHitsQ, positionName, tourHits, type Ctx, type Orb } from "./orbiCore";
+import { CHORD_Q, ENS_BARS, EVOL_Q, FREE, GRID_SPQ, KEY_PER_Q, LEN_Q, M, MV, PHRASE, PROGS, SCALES, chooseVoicing, chordOff, degreeSemis, ensembleHits, fillPadsOf, hitLenSec, keyAt, motifScalable, pathKeyAt, noteValueName, orbitHitsQ, positionName, tourHits, type Ctx, type Orb } from "./orbiCore";
 import { OrbiFifths } from "./OrbiFifths";
 import { DRUM_PRESETS, MEL_PRESETS, STYLES, STYLE_DRUM, STYLE_MEL, resolveRoles, roleAccent, type OrbPreset } from "./orbiPresets";
 import { initValues, presetValues } from "./orbiApply";
@@ -364,6 +364,11 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     // respectés (le centre change seulement s'il n'est pas sous cadenas : un breakbeat n'a pas de kick 4/4)
     const pool = mel ? [] : DRUM_PRESETS.filter((x) => x.style === style);
     if (!mel && pool.length > 0) { guidedDrums(pick(pool)); return; }
+    // 1er déc. 2026 (Henrico : « je touche un bouton, ça fait des mélodies rapidement ») : synthés — un préréglage du
+    // style au hasard (des lignes vérifiées, qui sonnent), puis une retouche musicale ; les notes au hasard sur toutes
+    // les orbites donnaient des sauts sans mélodie. Les orbites sous cadenas ne bougent pas.
+    const mpool = mel ? MEL_PRESETS.filter((x) => x.style === style) : [];
+    if (mel && mpool.length > 0) { guidedMel(pick(mpool)); return; }
     snapshot();
     const st = STYLE_MEL[style] ?? STYLE_MEL.Libre;
     orbits.forEach((o, k) => {
@@ -400,6 +405,25 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
       }
     });
     showMessage(`Hasard guidé (${style}) : ${mel ? "notes, motifs et rythmes" : "rythmes"} dans le style. « Annuler » pour revenir.`, 3500);
+  };
+  const guidedMel = (p: OrbPreset) => {
+    snapshot();
+    const locked = new Set(orbits.map((o, k) => (o.lock ? k : -1)).filter((k) => k >= 0));
+    for (const [id, v] of presetValues(m, p)) {
+      const r = /^om(\d+)/.exec(id);
+      if (r && locked.has(Number(r[1]) - 1)) continue;
+      set(id, v);
+    }
+    // retouche : une variation de fin de phrase ou quelques notes qui sautent, sur une ligne (pas la basse du centre)
+    const lines = p.o.map((o, k) => (k > 0 && (o.hits ?? 0) > 0 && !locked.has(k) ? k : -1)).filter((k) => k >= 0);
+    let what = "";
+    if (lines.length > 0 && Math.random() < 0.7) {
+      const id = `${PX}${pick(lines) + 1}`;
+      if (Math.random() < 0.6) { set(`${id}var`, pick([MV.answer, MV.octave, MV.transpose, MV.soar, MV.breath])); set(`${id}phrase`, pick([1, 2])); what = ", variation de fin de phrase"; }
+      else { set(`${id}prob`, pick([85, 90, 95])); what = ", quelques notes qui sautent"; }
+    }
+    setPresetName(p.name);
+    showMessage(`Hasard guidé (${style}) : « ${p.name} »${what}. « Annuler » pour revenir.`, 3500);
   };
   const guidedDrums = (p: OrbPreset) => {
     snapshot();
@@ -462,7 +486,8 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     snapshot();
     for (const [id, v] of initValues(m)) set(id, v);
     setPresetName("");
-    showMessage(`Init : toutes les orbites muettes, le centre joue ${mel ? "la tonique" : "la grosse caisse"} sur chaque temps. « Annuler » pour revenir.`, 4000);
+    showMessage(mel ? "Init : les orbites rangées sur la gamme (centre = 1re note… orbite 7 = l'octave), toutes muettes sauf le centre, qui joue la tonique sur chaque temps. « Annuler » pour revenir."
+      : "Init : toutes les orbites muettes, le centre joue la grosse caisse sur chaque temps. « Annuler » pour revenir.", 4000);
   };
 
   // 30 nov. 2026 : « Mes orbites » (tout l'Orbitorium, sans le son) et types d'orbite (une orbite seule)

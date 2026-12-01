@@ -59,7 +59,7 @@ const SHOTS = {
   "pc-orbi": { run: async (p) => { await open(p, "Polys", "Good Doctor 2"); await page(p, "Orbitorium"); await orbiPreset(p, "Uplifting en tierces (canon)"); } },
   "pc-orbi-batterie": { run: async (p) => { await open(p, "Batteries", "Club 90"); await page(p, "Orbitorium"); await orbiPreset(p, "Tribe roulante (toms qui se répondent)"); } },
   // 1.4 (1er déc. 2026) : la « Composition » (voix des accords, accord en cours sur le petit clavier), orbite 1 qui joue les accords
-  "pc-orbi-compo": { run: async (p) => { await open(p, "Polys", "Good Doctor 2"); await page(p, "Orbitorium"); await orbiPreset(p, "House piano (accords renversés)");
+  "pc-orbi-compo": { run: async (p) => { await open(p, "Polys", "Good Doctor 2"); await page(p, "Orbitorium"); await orbiPreset(p, "Accords piano");
       await p.locator(".orbi-chip").nth(1).evaluate((e) => e.click()); await wait(p, 400); },
     post: async (p) => { await p.locator(".orbi-compo").first().evaluate((e) => e.scrollIntoView({ block: "start" })); await wait(p, 400); } },
 };

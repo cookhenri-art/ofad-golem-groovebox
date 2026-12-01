@@ -1206,21 +1206,33 @@ la lecture, avec le séquenceur à pas et le clavier.
     - **11 variations de plus** (20 en tout), rangées en Mélodie, Accords, Rythme et Ornements : accord renversé,
       renversements qui montent, anticipations, ralenti, triolets de fin, legato, décalage d'un pas, écho,
       appoggiatures, broderies.
-    - Les préréglages ont reçu la composition de leur style, et **5 nouveaux** la montrent : House piano (accords
-      renversés), Dub techno (stabs en écho), Trance question / réponse, Marche goa, Liquid (septièmes ouvertes).
     - **Mes orbites**, les **types d'orbite** et **Init** gardent ou remettent aussi la composition ; des orbites
       (ou un son avec ses orbites) enregistrées avant la 1.4 gardent leur jeu (force des accents à 0 %).
 - **Sur MPC / Force** : la touche **ORBI** donne les mêmes réglages ; **Init** en tête du menu des préréglages ; la
   voix des accords et la force des accents sont avec l'harmonie, jeu, ornement et anticipation avec l'orbite
   choisie, et un écran **Composition** s'ajoute quand il reste la place.
-- **Préréglages par style** (le son de l'instrument ne change pas) : 42 pour les synthés (trance, psytrance,
-  techno, drum & bass, dubstep, hardcore, free party, house), 58 pour les batteries (trance, psytrance, techno, breakbeat,
-  big beat, électro, drum & bass, dubstep, hardcore, free party, montées et breaks). **Hasard guidé** dans le style
-  (Nouveau, Varier, Annuler), **Copier / Coller** une orbite (aussi vers un autre instrument), et **Imprimer** :
-  1 à 32 mesures de l'Orbitorium recopiées dans le pattern de la piste.
+- **Notes des orbites** : la **Note** d'une orbite est un **rang dans la gamme** (0 = la tonique, 1 = la 2e note…
+  7 = l'octave, avec « Notes de la gamme seulement »). Les orbites sont rangées **dans l'ordre de la gamme** : centre
+  = 1re note, orbite 1 = 2e… orbite 7 = l'octave (en do majeur : do, ré, mi, fa, sol, la, si, do ; en la mineur : la,
+  si, do…). Changez de gamme ou de tonique : les orbites donnent les notes de la nouvelle gamme, renversements,
+  aimant et variations agissent par-dessus. L'Orbitorium part en **do majeur**, le centre, la tierce, la quinte et
+  l'octave en jeu. Une note changée à la main garde son rang.
+- **Préréglages par style** (le son de l'instrument ne change pas) : 28 pour les synthés, **un rôle chacun**
+  (basse, arpège, pluck, lead, accords ou nappe) : trance (basse offbeat, basse roulante, arpège 1-3-5-8, pluck
+  3-3-2, lead question / réponse, accords hachés, nappe, hymne), psytrance (basse K-b-b-b, lead pédale montante,
+  arpège goa, lead en croches pointées), techno (séquence 3 contre 4, arpège 1-5-8, stab dub, basse roulée, acid
+  303), house (accords piano, basse), drum & bass (reese, nappe et arpège liquid), dubstep (sub, wobble), hardcore
+  (lead offbeat, mélodie en croches), free party (basse hardtek, acid tribe). Chacun suit une progression simple
+  du style ; ses notes ont été vérifiées mesure par mesure. 58 pour les batteries (trance, psytrance, techno,
+  breakbeat, big beat, électro, drum & bass, dubstep, hardcore, free party, montées et breaks). **Hasard guidé**
+  dans le style (Nouveau : sur un synthé, un préréglage du style avec une retouche ; Varier ; Annuler),
+  **Copier / Coller** une orbite (aussi vers un autre instrument), et **Imprimer** : 1 à 32 mesures de
+  l'Orbitorium recopiées dans le pattern de la piste.
 - **Arpège** : quand l'arpège de la piste est en marche, les orbites jouent par l'arpège.
 - **Init** : toutes les orbites muettes, le centre joue un coup par temps (la tonique, ou la grosse caisse) ; pas
-  de grille, de motif, de variation ni d'accent. Un point de départ propre (« Annuler » revient en arrière).
+  de grille, de motif, de variation ni d'accent. Sur un synthé, les orbites sont rangées dans l'ordre de la gamme
+  et les accords en accord ouvert ; la gamme, la tonique et l'octave du morceau restent. Un point de départ propre
+  (« Annuler » revient en arrière).
 - **Mes orbites** : **Enregistrer**, à côté du menu des préréglages, range tous les réglages de l'Orbitorium sous
   un nom (pas le son). Ils reviennent **en tête du menu**, sur **n'importe quel synthé** (ou n'importe quelle
   batterie : sur un autre kit, chaque orbite reprend le son du même nom, sinon du même rôle). **×** met le
@@ -1235,7 +1247,7 @@ la lecture, avec le séquenceur à pas et le clavier.
 
 <figure><img src="img/v140/pc-orbi.jpg" alt="L'Orbitorium sur un synthé : le système d'orbites, la roue des quintes, l'orbite choisie, les préréglages par style"><figcaption>L'Orbitorium sur un synthé : les orbites, la roue des quintes, l'orbite choisie</figcaption></figure>
 
-<figure><img src="img/v140/pc-orbi-compo.jpg" alt="La Composition de l'Orbitorium : voix des accords en conduite des voix, septièmes, basse du renversement, forme de phrase, emprunts, force des accents, l'accord en cours sur un petit clavier et la progression"><figcaption>Composition : la voix des accords, l'accord en cours et la progression (préréglage House piano)</figcaption></figure>
+<figure><img src="img/v140/pc-orbi-compo.jpg" alt="La Composition de l'Orbitorium : voix des accords en conduite des voix, septièmes, basse du renversement, forme de phrase, emprunts, force des accents, l'accord en cours sur un petit clavier et la progression"><figcaption>Composition : la voix des accords, l'accord en cours et la progression (préréglage Accords piano)</figcaption></figure>
 
 <figure><img src="img/v140/pc-orbi-batterie.jpg" alt="L'Orbitorium sur une boîte à rythmes : 16 orbites, la variation d'ensemble, le premier temps, les préréglages par style"><figcaption>Sur une boîte à rythmes : chaque orbite joue un son du kit</figcaption></figure>
 

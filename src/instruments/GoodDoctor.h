@@ -296,6 +296,21 @@ public:
         ladder.reset(); svf.reset(); svf2.reset(); sk.reset(); diode.reset(); comb.fill (0.0f); w = 0; combLp = 0.0;
     }
 
+    /** 1er déc. 2026 : reprend les coefficients calculés par le filtre de l'autre canal de la voix (même
+        coupure, même résonance) ; chaque canal garde sa mémoire. Résultat identique, calcul fait une fois. */
+    void shareFrom (const GoodDocFilter& o) noexcept
+    {
+        ladder.copyCoefs (o.ladder); svf.copyCoefs (o.svf); svf2.copyCoefs (o.svf2); sk.copyCoefs (o.sk); diode.copyCoefs (o.diode);
+        cDrive = o.cDrive; sqDrive = o.sqDrive;
+    }
+
+    /** √drive gardée tant que le réglage ne change pas (même valeur). */
+    double sqrtDrive (double drive) noexcept
+    {
+        if (drive != cDrive) { cDrive = drive; sqDrive = std::sqrt (drive); }
+        return sqDrive;
+    }
+
     /** type 0..13, fc Hz, res 0..1, drive >= 1, shape 0..1. */
     double process (double x, int type, double fc, double res, double drive, double shape) noexcept
     {
@@ -303,15 +318,15 @@ public:
         fc = std::clamp (fc, 16.0, 0.45 * sr);
         switch (type)
         {
-            case 0: return softClip (svf.processMorph (x * drive, fc, res, sr, shape)) / std::sqrt (drive);
-            case 1: return ladder.process (x, fc, res, sr, Ladder::lp24, drive) / std::sqrt (drive);
-            case 2: return ladder.process (x, fc, res, sr, Ladder::lp12, drive) / std::sqrt (drive);
-            case 3: return ladder.process (x, fc, res, sr, Ladder::hp24, drive) / std::sqrt (drive);
-            case 4: return ladder.process (x, fc, res, sr, Ladder::hp12, drive) / std::sqrt (drive);
-            case 5: return ladder.process (x, fc, res, sr, Ladder::bp12, drive) / std::sqrt (drive);
-            case 6: { const auto o = svf.process (x, fc, res * 0.9, sr); return softClip ((o.low + o.high) * drive) / std::sqrt (drive); }
-            case 7: return sk.process (x * drive, false, fc, res * 1.95, 1.0 + 1.5 * res, sr) / std::sqrt (drive);
-            case 8: return sk.process (x * drive, true, fc, res * 1.95, 1.0 + 1.5 * res, sr) / std::sqrt (drive);
+            case 0: return softClip (svf.processMorph (x * drive, fc, res, sr, shape)) / sqrtDrive (drive);
+            case 1: return ladder.process (x, fc, res, sr, Ladder::lp24, drive) / sqrtDrive (drive);
+            case 2: return ladder.process (x, fc, res, sr, Ladder::lp12, drive) / sqrtDrive (drive);
+            case 3: return ladder.process (x, fc, res, sr, Ladder::hp24, drive) / sqrtDrive (drive);
+            case 4: return ladder.process (x, fc, res, sr, Ladder::hp12, drive) / sqrtDrive (drive);
+            case 5: return ladder.process (x, fc, res, sr, Ladder::bp12, drive) / sqrtDrive (drive);
+            case 6: { const auto o = svf.process (x, fc, res * 0.9, sr); return softClip ((o.low + o.high) * drive) / sqrtDrive (drive); }
+            case 7: return sk.process (x * drive, false, fc, res * 1.95, 1.0 + 1.5 * res, sr) / sqrtDrive (drive);
+            case 8: return sk.process (x * drive, true, fc, res * 1.95, 1.0 + 1.5 * res, sr) / sqrtDrive (drive);
             case 9: return svf.process (softClip (x * drive), fc, res * 0.55, sr).low;
             case 10: case 11:
             {
@@ -329,7 +344,7 @@ public:
                 const auto y = softClip (x * drive + g * d);
                 comb[(size_t) w] = (float) y;
                 w = (w + 1) & (combSize - 1);
-                return y / std::sqrt (drive);
+                return y / sqrtDrive (drive);
             }
             case 12:
             {
@@ -342,15 +357,15 @@ public:
                 const auto f1 = std::clamp ((F1[i0] + (F1[i0 + 1] - F1[i0]) * fr) * sc, 30.0, 0.45 * sr);
                 const auto f2 = std::clamp ((F2[i0] + (F2[i0 + 1] - F2[i0]) * fr) * sc, 30.0, 0.45 * sr);
                 const auto q = 0.55 + 0.4 * res;
-                const auto in = softClip (x * drive) / std::sqrt (drive);
+                const auto in = softClip (x * drive) / sqrtDrive (drive);
                 return 1.6 * (svf.process (in, f1, q, sr).band + 0.7 * svf2.process (in, f2, q, sr).band);
             }
-            default: return diode.process (x * drive, fc, res) / std::sqrt (drive);
+            default: return diode.process (x * drive, fc, res) / sqrtDrive (drive);
         }
     }
 
 private:
-    double sr = 48000.0, combLp = 0.0;
+    double sr = 48000.0, combLp = 0.0, cDrive = -1.0, sqDrive = 1.0;
     Ladder ladder;
     StateFilter svf, svf2;
     SallenKey12 sk;

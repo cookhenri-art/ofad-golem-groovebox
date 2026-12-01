@@ -22,6 +22,14 @@ public:
 
     void reset() noexcept { ic1 = ic2 = 0.0; }
 
+    /** 1er déc. 2026 : reprend les coefficients d'un autre filtre réglé pareil (canal gauche → droit) ;
+        l'état (la mémoire du filtre) reste le sien. Mêmes valeurs, résultat identique. */
+    void copyCoefs (const SvfEq& o) noexcept
+    {
+        a1 = o.a1; a2 = o.a2; a3 = o.a3; m0 = o.m0; m1 = o.m1; m2 = o.m2;
+        cType = o.cType; cFc = o.cFc; cQ = o.cQ; cGain = o.cGain; cSr = o.cSr;
+    }
+
     void set (Type type, double fc, double q, double gainDb, double sr) noexcept
     {
         if (type == cType && fc == cFc && q == cQ && gainDb == cGain && sr == cSr) return;
