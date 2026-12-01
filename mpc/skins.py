@@ -3777,7 +3777,9 @@ def orbi_screens(od, n):
         # 30 nov. 2026 (retour d'Henrico) : Solo à côté de Muette ; l'ambitus rejoint les réglages du motif sur l'écran 3
         orb = ["sel", "note", "hits", "len", "rot", "grid", "motif", "vel", "gate", "prob", "acc", "var", "phrase", "follow", "mute", "solo"]
         more = ["sel", "free", "dir", "amb", "mlen", "step", "shift"]
-        compact = ["omon", "pre", "omscale", "omroot", "omprog", "omchord", "omswing", "sel", "note", "hits", "len", "rot", "grid", "motif", "vel", "gate"]
+        # 1er déc. 2026 : un seul écran ORBI (Good Doctor 2) : la voix des accords et la force des accents à la place du
+        # swing et du départ
+        compact = ["omon", "pre", "omscale", "omroot", "omprog", "omchord", "omvoice", "omaccf", "sel", "note", "hits", "len", "grid", "motif", "vel", "gate"]
         # 30 nov. 2026 : « Composition » : la voix des accords et la force des accents avec l'harmonie (écran 1) ;
         # jeu, ornement et anticipation de l'orbite choisie sur l'écran 3 ; le reste (septièmes, basse du renversement,
         # forme, emprunts, accents sur) sur un 4e écran s'il reste la place
@@ -3789,7 +3791,7 @@ def orbi_screens(od, n):
         out = [[pan("Orbitorium · joue pendant la lecture de la machine", TONES[0], glob[:7]), pan("Harmonie et évolution", TONES[1], glob[7:] + ["omvoice", "omaccf"])],
                [pan("L'orbite choisie · ses réglages", TONES[2], orb, {"note": "big", "hits": "big"})]]
         if n >= 4:
-            out.append([pan("L'orbite choisie · suite", TONES[2], more), pan("Jeu et ornements", TONES[2], ["sel"] + jeu)])
+            out.append([pan("L'orbite choisie · suite", TONES[2], more), pan("Jeu et ornements", TONES[2], jeu)])
             out.append([pan("Composition", TONES[1], compo), pan("Ordre des tonalités", TONES[3], kp)])
         elif n >= 3:
             out.append([pan("L'orbite choisie · suite", TONES[2], more), pan("Jeu et ornements", TONES[2], jeu), pan("Ordre des tonalités", TONES[3], kp)])

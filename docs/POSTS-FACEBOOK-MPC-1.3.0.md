@@ -18,7 +18,8 @@ Q-Links**: grab Tension, Chaos, Liquid, Squelch or Glitch and play.
 ❄️ **Frost Fang** arrives — the psy wavetable synth with the ORB and the LFO sequencer.
 🪐 **The Orbitorium on every synth and drum machine** — a new ORBI key: orbits that play the scale or the kit while
 the Force plays. Pick a style preset (trance, psytrance, techno, drum & bass, dubstep, hardcore, free party…), then
-choose an orbit and set its hits, cycle, grid and motif. 33 scales, gamelan included. On drum machines, 39
+choose an orbit and set its hits, cycle, grid and motif. On synths, the orbits play chords in voice leading, add
+ornaments and anticipations, and phrase in call and response. 33 scales, gamelan included. On drum machines, 39
 end-of-phrase variations: breaks that roll, accelerating rolls, triplets, snare build-ups, toms, kick rolls, stutter…
 🥁 **Your samples on the drum machines**: a LOAD page on Electronic kit, Boom 80, Club 90, Dragon Fist and Cut of
 the Beat (one WAV per pad), and GLOBAL + ORBI right after the KIT key.
@@ -40,10 +41,10 @@ Tell me what you'd like next. GOLEM is built with the people who use it 🙏
 ## Post 2 — English / Français (post complet)
 
 🇬🇧 OFAD GOLEM for MPC & Force 1.3.0: free plugins for MPC and Force standalone (37 instruments, English and French versions).
-New: Mycelium (the invented instrument, its 16 gestures on the 16 Q-Links), Frost Fang (psy wavetables, ORB, LFO sequencer), the Orbitorium on every synth and drum machine (ORBI key: style presets, an orbit editor, 33 scales, 39 end-of-phrase variations on drum machines), your own samples on the drum machines (LOAD page), the sustain pedal, and arpeggios that keep going when the loop goes back.
+New: Mycelium (the invented instrument, its 16 gestures on the 16 Q-Links), Frost Fang (psy wavetables, ORB, LFO sequencer), the Orbitorium on every synth and drum machine (ORBI key: style presets, an orbit editor, chord voicing and ornaments, 33 scales, 39 end-of-phrase variations on drum machines), your own samples on the drum machines (LOAD page), the sustain pedal, and arpeggios that keep going when the loop goes back.
 
 🇫🇷 OFAD GOLEM pour MPC et Force 1.3.0 : des greffons gratuits pour MPC et Force en autonome (37 instruments, en français et en anglais).
-Nouveau : Mycélium (l'instrument inventé, ses 16 gestes sur les 16 Q-Links), Croc Glacé (tables d'ondes psy, ORB, séquenceur de LFO), l'Orbitorium sur tous les synthés et toutes les boîtes à rythmes (touche ORBI : préréglages par style, une page d'orbite, 33 gammes, 39 variations de fin de phrase sur les batteries), vos samples sur les boîtes à rythmes (page CHARGER), la pédale de maintien, et des arpèges qui continuent quand la boucle revient au début.
+Nouveau : Mycélium (l'instrument inventé, ses 16 gestes sur les 16 Q-Links), Croc Glacé (tables d'ondes psy, ORB, séquenceur de LFO), l'Orbitorium sur tous les synthés et toutes les boîtes à rythmes (touche ORBI : préréglages par style, une page d'orbite, voix des accords et ornements, 33 gammes, 39 variations de fin de phrase sur les batteries), vos samples sur les boîtes à rythmes (page CHARGER), la pédale de maintien, et des arpèges qui continuent quand la boucle revient au début.
 
 👉 https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.3.0
 
@@ -62,7 +63,8 @@ Q-Links** : on attrape Tension, Chaos, Liquide, Squelch ou Glitch et on joue.
 ❄️ **Croc Glacé** arrive — le synthé psy à tables d'ondes, avec l'ORB et le séquenceur de LFO.
 🪐 **L'Orbitorium sur tous les synthés et toutes les boîtes à rythmes** — une nouvelle touche ORBI : des orbites qui
 jouent la gamme ou le kit pendant que la Force joue. On choisit un préréglage par style (trance, psytrance, techno,
-drum & bass, dubstep, hardcore, free party…), puis une orbite, ses coups, son cycle, sa grille et son motif. 33 gammes,
+drum & bass, dubstep, hardcore, free party…), puis une orbite, ses coups, son cycle, sa grille et son motif. Sur les synthés, les orbites jouent des accords en
+conduite des voix, des ornements et des anticipations, et phrasent en question / réponse. 33 gammes,
 dont le gamelan. Sur les batteries, 39 variations de fin de phrase : breaks qui roulent, roulements accélérés,
 triolets, montées de caisse, toms, roulements de kick, stutter…
 🥁 **Vos samples sur les boîtes à rythmes** : une page CHARGER sur Machine électronique, Boum 80, Club 90, Dragon Fist
