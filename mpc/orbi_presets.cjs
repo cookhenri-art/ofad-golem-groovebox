@@ -12,6 +12,8 @@ if (m) {
   const v2 = m.params.some((p) => p.id === (mel ? "om1grid" : "ob1grid"));
   if ((mel || drum) && v2) {
     const index = new Map(m.params.map((p, i) => [p.id, i]));
+    // 1er déc. 2026 : « Init » en tête (comme dans GOLEM : orbites muettes sauf le centre, un coup par temps)
+    out.presets.push({ name: "Init", style: "", bpm: 0, vals: o.initValues(m).map(([id, v]) => [index.get(id), v]) });
     for (const p of mel ? o.MEL_PRESETS : o.DRUM_PRESETS)
       out.presets.push({ name: p.name, style: p.style, bpm: p.bpm, vals: o.presetValues(m, p).map(([id, v]) => [index.get(id), v]) });
   }

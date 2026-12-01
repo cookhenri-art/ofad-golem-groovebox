@@ -260,7 +260,13 @@ namespace buscomp
             m.presets = {
                 { "Bus batterie", { { "threshold", -16 }, { "ratio", 1 }, { "attack", 4 }, { "release", 4 }, { "makeup", 4 }, { "schpf", 60 } } },
                 { "Colle du mix", { { "threshold", -10 }, { "ratio", 0 }, { "attack", 4 }, { "release", 4 }, { "makeup", 1.5f }, { "schpf", 90 } } },
+#if defined (GRV_MPC)
+                // 1er déc. 2026 : sur la Force, la pompe se cale sur les noires du tempo (sans piste de grosse caisse) ;
+                // le seuil règle la profondeur (≈ 10 dB ici), pas de gain de compensation entre les temps
+                { "Pompe", { { "threshold", -12 }, { "ratio", 2 }, { "attack", 1 }, { "release", 1 }, { "makeup", 0 }, { "scsrc", 6 } } },
+#else
                 { "Pompe", { { "threshold", -24 }, { "ratio", 2 }, { "attack", 2 }, { "release", 1 }, { "makeup", 16 } } },
+#endif
                 { "Master doux", { { "threshold", -6 }, { "ratio", 0 }, { "attack", 5 }, { "release", 4 }, { "makeup", 1 }, { "schpf", 120 } } },
                 { "Parall\xC3\xA8le", { { "threshold", -30 }, { "ratio", 2 }, { "attack", 1 }, { "release", 1 }, { "makeup", 14 }, { "mix", 40 } } },
             };

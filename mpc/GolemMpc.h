@@ -25,6 +25,7 @@
 #include "engine/Speech.h"
 #include "engine/Arpeggiator.h"
 #include "synth/SamplePlayer.h"
+#include "ScBus.h"
 
 #include <array>
 #include <atomic>
@@ -2351,7 +2352,12 @@ class EffectPlugin : public GolemBase
 {
 public:
     explicit EffectPlugin (const mpc::PluginInfo& info, std::unique_ptr<Module> m = std::make_unique<Module>())
-        : GolemBase (info, localized (m->desc())), module (std::move (m)) {}
+        : GolemBase (info, localized (m->desc())), module (std::move (m))
+    {
+        // 1er déc. 2026 : side-chain des compresseurs sur la machine (bus du Relais, pompes au tempo)
+        scIndex = desc.indexOf ("scsrc");
+        if (scIndex >= 0) (void) scbus::shared();
+    }
 
     void prepare (double sampleRate, int maxBlockSize) override
     {
@@ -2359,6 +2365,13 @@ public:
         module->prepare (sampleRate, mb);
         bufL.assign ((size_t) mb, 0.0f);
         bufR.assign ((size_t) mb, 0.0f);
+        sr = sampleRate;
+        if (scIndex >= 0)
+        {
+            const int hb = std::clamp (maxBlockSize, 32, 4096);
+            scL.assign ((size_t) hb, 0.0f);
+            scR.assign ((size_t) hb, 0.0f);
+        }
         setLatency (module->latency());
     }
 
@@ -2376,6 +2389,7 @@ public:
         float* R = ctx.numOutputs > 1 ? ctx.outputs[1] : nullptr;
         const float* inL = ctx.numInputs > 0 && ctx.inputs ? ctx.inputs[0] : nullptr;
         const float* inR = ctx.numInputs > 1 && ctx.inputs ? ctx.inputs[1] : inL;
+        const int src = sidechainBlock (tr, bpm, n);
         // traitement sur place dans des tampons à soi (taille du bloc annoncée : jamais dépassée)
         for (int pos = 0; pos < n;)
         {
@@ -2384,6 +2398,12 @@ public:
             {
                 bufL[(size_t) k] = inL ? inL[pos + k] : 0.0f;
                 bufR[(size_t) k] = inR ? inR[pos + k] : bufL[(size_t) k];
+            }
+            if (src > 0)
+            {
+                scPL[(size_t) src - 1] = scL.data() + pos;
+                scPR[(size_t) src - 1] = scR.data() + pos;
+                module->setSidechainSources (scPL.data(), scPR.data());
             }
             module->process (bufL.data(), bufR.data(), m, plain.data(), bpm);
             for (int k = 0; k < m; ++k)
@@ -2399,6 +2419,48 @@ public:
 private:
     std::unique_ptr<Module> module;
     std::vector<float> bufL, bufR;
+
+    // 1er déc. 2026 : side-chain sur la machine. Choix du réglage « Side-chain » (engine/Params.h,
+    // sidechainChoices sous GRV_MPC) : 0 interne, 1 à 4 bus du Relais, 5 à 7 pompes (blanches, noires, croches).
+    // Le signal du bloc est préparé ici et donné à la détection comme la « piste » choisie.
+    int scIndex = -1;
+    double sr = 44100.0, pumpPpq = 0.0;
+    std::vector<float> scL, scR;
+    std::array<const float*, 16> scPL {}, scPR {};
+    scbus::Reader reader;
+
+    int sidechainBlock (const mpc::Transport& tr, double bpm, int n) noexcept
+    {
+        if (scIndex < 0 || scL.empty()) return 0;
+        scPL.fill (nullptr); scPR.fill (nullptr);
+        const int src = std::clamp ((int) std::lround (plain[(size_t) scIndex]), 0, 7);
+        const int cnt = std::min (n, (int) scL.size());
+        // position en noires : celle de la machine pendant la lecture, sinon la pompe continue au tempo
+        const double perSample = bpm / 60.0 / std::max (1.0, sr);
+        if (tr.valid && tr.playing && tr.ppqValid) pumpPpq = tr.ppqPos;
+        const double ppq0 = pumpPpq;
+        pumpPpq += perSample * (double) n;
+        if (src == 0) return 0;
+        if (src <= scbus::numBuses)
+            reader.read (src - 1, scL.data(), scR.data(), cnt, sr);
+        else
+        {
+            // pompe : une impulsion grave (100 Hz, déclin de 60 ms) sur chaque blanche, noire ou croche,
+            // comme une grosse caisse : le seuil du compresseur règle la profondeur
+            static constexpr double divs[3] { 2.0, 1.0, 0.5 };
+            const double div = divs[src - 5];
+            const double secPerQ = 60.0 / std::max (20.0, bpm);
+            for (int i = 0; i < cnt; ++i)
+            {
+                const double q = ppq0 + perSample * (double) i;
+                const double t = (q - std::floor (q / div) * div) * secPerQ;   // temps depuis le dernier coup
+                const float v = (float) (std::sin (2.0 * 3.14159265358979 * 100.0 * t) * std::exp (-t / 0.06));
+                scL[(size_t) i] = v; scR[(size_t) i] = v;
+            }
+        }
+        for (int i = cnt; i < n && i < (int) scL.size(); ++i) { scL[(size_t) i] = 0.0f; scR[(size_t) i] = 0.0f; }
+        return src;
+    }
 };
 
 //==============================================================================

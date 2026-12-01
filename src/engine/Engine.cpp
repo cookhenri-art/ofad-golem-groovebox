@@ -591,13 +591,17 @@ bool Engine::applyValues (int channel, int slot, const std::vector<std::pair<std
     if (d == nullptr) return false;
     // 30 nov. 2026 : un son enregistré sans ses orbites laisse l'Orbitorium de la piste tel qu'il est
     const bool keepOrbits = slot < 0 && prefix.empty() && ! hasOrbiValues (values);
+    // 1er déc. 2026 : un son enregistré avec ses orbites avant la « Composition » garde son jeu (force des
+    // accents à 0 %, comme les anciens projets)
+    const bool oldOrbits = ! keepOrbits && hasOrbiValues (values)
+                           && std::none_of (values.begin(), values.end(), [] (const auto& v) { return v.first == "omaccf"; });
     for (size_t i = 0; i < d->params.size(); ++i)
     {
         const auto& p = d->params[i];
         if (! prefix.empty() && p.id.compare (0, prefix.size(), prefix) != 0) continue;
         if (p.keepOnPreset) continue; // réglage de branchement : celui de la piste reste (v0.25)
         if (keepOrbits && isOrbiParamId (p.id)) continue;
-        auto v = p.def;
+        auto v = oldOrbits && p.id == "omaccf" ? 0.0f : p.def;
         const auto key = p.id.substr (prefix.size());
         for (const auto& [id, value] : values)
             if (id == key && std::isfinite (value)) { v = std::clamp (value, std::min (p.min, p.max), std::max (p.min, p.max)); break; }

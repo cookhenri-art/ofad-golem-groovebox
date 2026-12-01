@@ -7834,7 +7834,6 @@
 "LFO # phase": "LFO # phase",
 "Transp. #": "Transp. #",
 "Non : pédale (la note ne bouge pas avec les accords). Transpose : le motif part de la fondamentale de l'accord en cours (rangé selon la Voix). Aimant : la note est ramenée à la note de l'accord la plus proche — sur les temps forts (les autres notes restent libres : notes de passage), ou sur toutes les notes": "No: pedal (the note does not move with the chords). Transpose: the motif starts from the root of the current chord (arranged by Voicing). Magnet: the note is pulled to the nearest chord note — on strong beats (the other notes stay free: passing notes), or on every note",
-"Note : une note par coup. Accord : les notes de l'accord en cours, rangées selon la Voix (sur un synthé monophonique, seule la note du haut sonne). Accord court : en stab": "Note: one note per hit. Chord: the notes of the current chord, arranged by Voicing (on a monophonic synth only the top note sounds). Short chord: as a stab",
 "Ornement": "Ornament",
 "Note de passage (entre deux notes éloignées), appoggiature (la voisine au-dessus juste avant), broderie (note, voisine, note), note tenue (couvre la suivante), écho (rejouée 3/16 plus tard, plus douce), au hasard ; à la probabilité choisie, toujours la même pour une même graine": "Passing note (between two distant notes), appoggiatura (the neighbour above just before), neighbour note (note, neighbour, note), held note (covers the next one), echo (replayed 3/16 later, softer), random; at the chosen probability, always the same for a given seed",
 "Proba. orn.": "Orn. prob.",
@@ -7863,5 +7862,7 @@
 "Nappe d'accords de septième ouverts (i–VI–VII–i), arpège doux en appoggiatures et anticipations, question / réponse ; sous-basse longue": "Pad of open seventh chords (i–VI–VII–i), soft arpeggio with appoggiaturas and anticipations, call / response; long sub-bass",
 "Anticip.": "Anticip.",
 "Voix des accords": "Chord voicing",
-"Forme de phrase": "Phrase form"
+"Forme de phrase": "Phrase form",
+"Note : une note par coup. Accord plaqué : les notes de l'accord en cours ensemble, rangées selon la voix des accords (sur un synthé monophonique, seule la note du haut sonne). Accord court : plaqué et bref (stab)": "Note: one note per hit. Block chord: the notes of the current chord together, arranged by chord voicing (on a monophonic synth only the top note sounds). Short chord: block chord, brief (stab)",
+"Accord plaqué": "Block chord"
 }

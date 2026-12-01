@@ -1040,6 +1040,17 @@
    "header": "instruments/Mycelium.h",
    "make": "std::make_unique<grv::instruments::Mycelium>()",
    "base_name": "Mycelium"
+  },
+  {
+   "key": "scsend",
+   "kind": "effect",
+   "name": "Side-chain - Relais",
+   "uid": "OErl",
+   "category": "Dynamics",
+   "header": "effects/ScSend.h",
+   "make": "std::make_unique<grv::effects::SidechainSend>()",
+   "base_name": "Relais",
+   "mpc_only": true
   }
  ]
 }

@@ -509,8 +509,10 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     if (!r) { showMessage("Préréglage illisible"); return; }
     snapshot();
     const vals = mel ? r.values : remapPads(r.values, r.tag);
-    // tout l'Orbitorium : ce que le fichier n'a pas revient aux réglages d'origine
-    for (const id of ownIds) set(id, typeof vals[id] === "number" ? vals[id] : def(id));
+    // tout l'Orbitorium : ce que le fichier n'a pas revient aux réglages d'origine ; 1er déc. 2026 : un fichier
+    // d'avant la « Composition » garde son jeu (force des accents à 0 %, comme les anciens projets)
+    const oldMel = mel && typeof vals.omaccf !== "number";
+    for (const id of ownIds) set(id, typeof vals[id] === "number" ? vals[id] : oldMel && id === "omaccf" ? 0 : def(id));
     set(ON, 1);
     setPresetName(`mine:${name}`);
     const other = !mel && r.tag && r.tag !== m.type;
@@ -833,7 +835,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
           : [{ id: `${PX}${s}follow`, k: "toggle", label: "Suit l'accord", on: 1, dimUnless: { id: "omprog", in: progIn, msg: "Choisissez une progression" }, tip: "Les notes de l'orbite partent de la fondamentale de l'accord en cours (sinon : pédale)" } as Ctl]),
         // 30 nov. 2026 : « Composition » — jeu en accords, ornements, anticipation
         ...(has(`${PX}1play`) ? [
-          { id: `${PX}${s}play`, k: "menu", label: "Jeu", tip: "Note : une note par coup. Accord : les notes de l'accord en cours, rangées selon la Voix (sur un synthé monophonique, seule la note du haut sonne). Accord court : en stab" } as Ctl,
+          { id: `${PX}${s}play`, k: "menu", label: "Jeu", tip: "Note : une note par coup. Accord plaqué : les notes de l'accord en cours ensemble, rangées selon la voix des accords (sur un synthé monophonique, seule la note du haut sonne). Accord court : plaqué et bref (stab)" } as Ctl,
           { id: `${PX}${s}orn`, k: "menu", label: "Ornement", tip: "Note de passage (entre deux notes éloignées), appoggiature (la voisine au-dessus juste avant), broderie (note, voisine, note), note tenue (couvre la suivante), écho (rejouée 3/16 plus tard, plus douce), au hasard ; à la probabilité choisie, toujours la même pour une même graine" } as Ctl,
           { id: `${PX}${s}ornp`, k: "small", label: "Proba. orn.", dimUnless: { id: `${PX}${s}orn`, in: [1, 2, 3, 4, 5, 6], msg: "Choisissez un ornement" }, tip: "Chance qu'un coup reçoive l'ornement" } as Ctl,
           { id: `${PX}${s}antic`, k: "small", label: "Anticip.", dimUnless: tempoOrbit, tip: "Chance qu'un coup qui tombe sur un temps arrive une double croche avant (syncope trance, house), s'il y a la place" } as Ctl,

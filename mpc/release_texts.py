@@ -109,7 +109,7 @@ INSTRUMENTS = {
 }
 
 EFFECT_FAMILIES = [
-    ("Dynamics", ["opto", "fet", "bus", "comp", "limiter", "gate", "mband", "varimu", "distcomp", "transient", "master"]),
+    ("Dynamics", ["opto", "fet", "bus", "comp", "limiter", "gate", "mband", "varimu", "distcomp", "transient", "master", "scsend"]),
     ("EQ", ["eq", "tubeeq", "consoleeq"]),
     ("Saturation & distortion", ["dist", "grinder", "tapesat", "tubesat"]),
     ("Delay & reverb", ["delay", "tapeecho", "mdelay", "reverb", "vintverb", "plate", "spring", "prestige", "atmos"]),
@@ -125,6 +125,7 @@ EFFECTS = {
     "opto": "Optical compressor: soft attack, programme-dependent two-stage release.",
     "fet": "FET compressor: very fast attack, colour, all-buttons mode.",
     "bus": "Stepped bus compressor: 2/4/10 ratios, auto release, side-chain filter. Glue.",
+    "scsend": "Side-chain relay (MPC / Force only): sends its track (the kick) to one of 4 buses that the OFAD compressors hear with Side-chain: Bus 1 to 4; normal or ghost (muted) output.",
     "comp": "All-round compressor with 10 styles and character modes, auto threshold, zero latency.",
     "limiter": "Zero-latency limiter with guaranteed ceiling, soft clip and true-peak mode.",
     "master": "All-in-one mastering chain: EQ, 3-band dynamics, stereo image per band, exciter, maximiser.",

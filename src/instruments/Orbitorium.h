@@ -692,7 +692,7 @@ namespace grv::instruments::orbi
     }
     inline const std::vector<std::string>& borrowNames() { static const std::vector<std::string> n { "Aucun", "Rares", "Souvent" }; return n; }
     inline const std::vector<std::string>& accTargetNames() { static const std::vector<std::string> n { "V\xC3\xA9locit\xC3\xA9", "Dur\xC3\xA9" "e", "V\xC3\xA9locit\xC3\xA9 et dur\xC3\xA9" "e" }; return n; }
-    inline const std::vector<std::string>& playNames() { static const std::vector<std::string> n { "Note", "Accord", "Accord court" }; return n; }
+    inline const std::vector<std::string>& playNames() { static const std::vector<std::string> n { "Note", "Accord plaqu\xC3\xA9", "Accord court" }; return n; }   // 1er déc. : « plaqué » (anglais : Block chord ; « Accord » seul donnait « Tune »)
     inline const std::vector<std::string>& ornNames()
     {
         static const std::vector<std::string> n { "Aucun", "Note de passage", "Appoggiature", "Broderie", "Note tenue", "\xC3\x89" "cho", "Au hasard" };

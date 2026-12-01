@@ -118,14 +118,21 @@ struct ParamDesc
     }
 };
 
-/** Side-chain (v0.23) : « Interne » puis les 16 pistes (réglage « scsrc » des compresseurs). */
+/** Side-chain (v0.23) : « Interne » puis les 16 pistes (réglage « scsrc » des compresseurs).
+    1er déc. 2026 : dans les greffons MPC / Force, un effet n'entend pas les autres pistes : « Interne », les 4 bus
+    remplis par le greffon « Relais » (mpc/ScBus.h) et trois pompes calées sur le tempo de la machine
+    (mpc/GolemMpc.h, EffectPlugin) ; le choix n est lu par la détection comme la « piste » n. */
 inline const std::vector<std::string>& sidechainChoices()
 {
     static const std::vector<std::string> v = []
     {
+#if defined (GRV_MPC)
+        return std::vector<std::string> { "Interne", "Bus 1", "Bus 2", "Bus 3", "Bus 4", "Pompe 1/2", "Pompe 1/4", "Pompe 1/8" };
+#else
         std::vector<std::string> c { "Interne" };
         for (int t = 1; t <= numTracks; ++t) c.push_back ("Piste " + std::to_string (t));
         return c;
+#endif
     }();
     return v;
 }

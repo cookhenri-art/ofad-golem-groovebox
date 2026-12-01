@@ -3066,5 +3066,13 @@
  "Proba ornement": "Ornament prob.",
  "Force accents": "Accent strength",
  "Jeu et ornements": "Playing and ornaments",
- "Composition": "Composition"
+ "Composition": "Composition",
+ "Pompe 1/2": "Pump 1/2",
+ "Relais": "Relay",
+ "Envoi de side-chain": "Side-chain send",
+ "Grosse caisse (bus 1)": "Kick (bus 1)",
+ "Caisse claire (bus 2)": "Snare (bus 2)",
+ "Fantôme (bus 1, coupée)": "Ghost (bus 1, muted)",
+ "Envoie le son de la piste dans un bus de side-chain, lu par les compresseurs des autres pistes": "Sends the track's sound to a side-chain bus, heard by the compressors on other tracks",
+ "Accord plaqué": "Block chord"
 }

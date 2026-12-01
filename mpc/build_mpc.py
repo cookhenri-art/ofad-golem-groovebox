@@ -336,6 +336,13 @@ def english_module(m):
     import i18n_en as I
     cat = json.load(open(os.path.join(ROOT_DIR, "ui", "src", "engine", "catalog.json"), encoding="utf-8"))
     entry = next((e for grp in ("instruments", "effects") for e in cat[grp] if e["type"] == m["key"]), None)
+    if entry is None and m.get("mpc_only"):
+        # 1er déc. 2026 : greffon propre à la MPC (Relais) : sa fiche est dans mpc/catalog_mpc.json (écrite par la
+        # construction française)
+        cpath = os.path.join(HERE, "catalog_mpc.json")
+        if os.path.isfile(cpath):
+            extra = json.load(open(cpath, encoding="utf-8"))
+            entry = next((e for grp in ("instruments", "effects") for e in extra.get(grp, []) if e["type"] == m["key"]), None)
     texts = set(WRAPPER_TEXTS)
     if entry:
         _strings(entry, texts)
@@ -343,7 +350,9 @@ def english_module(m):
         if m["kind"] == "instrument" and any(p["id"] in ("omon", "orbion") for p in entry["params"]):
             texts |= {"ORBI préréglage", "Orbite", "Centre", "Note", "Cycle", "Coups", "Départ", "Cycle libre", "Vélocité", "Probabilité",
                       "Sens", "Muette", "Solo", "Cadenas", "Durée", "Grille", "Accents", "Variation", "Phrase", "Motif", "Ambitus",
-                      "Longueur du motif", "Suit l'accord", "Pas du motif", "Décalage du motif", "Son", "Motif rythmique"}
+                      "Longueur du motif", "Suit l'accord", "Pas du motif", "Décalage du motif", "Son", "Motif rythmique",
+                      # 1er déc. 2026 : miroirs de la « Composition » (GolemMpc.h orbiMelLabels)
+                      "Jeu", "Ornement", "Proba ornement", "Anticip."}
             texts |= {pr["name"] for pr in orbi_presets(m["key"], os.path.join(HERE, "out_en"))}
     table = {}
     for t in texts:

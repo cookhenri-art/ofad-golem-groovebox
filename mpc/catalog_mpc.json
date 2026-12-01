@@ -1,4 +1,72 @@
 {
  "instruments": [],
- "effects": []
+ "effects": [
+  {
+   "type": "scsend",
+   "name": "Relais",
+   "family": "Compresseurs et dynamique",
+   "principle": "Envoie le son de la piste dans un bus de side-chain, lu par les compresseurs des autres pistes",
+   "drumKit": false,
+   "params": [
+    {
+     "id": "bus",
+     "name": "Bus",
+     "unit": "",
+     "min": 0,
+     "max": 3,
+     "def": 0,
+     "skew": 1,
+     "choices": [
+      "Bus 1",
+      "Bus 2",
+      "Bus 3",
+      "Bus 4"
+     ]
+    },
+    {
+     "id": "level",
+     "name": "Niveau",
+     "unit": "dB",
+     "min": -24,
+     "max": 12,
+     "def": 0,
+     "skew": 1
+    },
+    {
+     "id": "out",
+     "name": "Sortie",
+     "unit": "",
+     "min": 0,
+     "max": 1,
+     "def": 0,
+     "skew": 1,
+     "choices": [
+      "Normale",
+      "Coupée"
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "id": "send",
+     "name": "Envoi de side-chain",
+     "visual": "comp",
+     "tab": "main",
+     "params": [
+      0,
+      1,
+      2
+     ]
+    }
+   ],
+   "presets": [
+    "Init",
+    "Grosse caisse (bus 1)",
+    "Caisse claire (bus 2)",
+    "Fantôme (bus 1, coupée)"
+   ],
+   "padNames": [],
+   "padKinds": []
+  }
+ ]
 }
