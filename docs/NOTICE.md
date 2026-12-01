@@ -1120,6 +1120,13 @@ chambre 1 est dans la boucle de la 2, elle-même dans la boucle de la 3. Une cha
   son monte, les fins de notes tiennent).
 - **Mouvement**, **Matrice et arpège** : couloirs de LFO, 16 routages (l'ORB, l'énergie des chambres et la
   génération en cours sont des sources), arpège à 16 pas — tout le fonctionnement commun des synthés de GOLEM.
+- **Enveloppe Filtre sur les trois chambres** (1.4) : les boutons **Chambre 1, 2, 3** de l'enveloppe Filtre
+  ouvrent et ferment la coupure de chaque chambre au rythme de la note — un son qui mord à l'attaque puis s'adoucit
+  dans les échos. Les trois quantités sont aussi des **cibles** des gestes, de l'ORB et des routages.
+- **Sur la Force** (1.4) : les chambres **2 et 3 sont partagées** par toutes les notes (une seule chambre 2 et une
+  seule chambre 3 pour tout l'accord, la chambre 1 reste propre à chaque note) : avec les trois chambres, le
+  greffon coûte à peu près le prix d'une seule. Une chambre éteinte n'est plus calculée. Quand la chambre 2 ou 3
+  chante la note (temps très court), elle redevient propre à chaque note.
 - **Accordage** : 16 accordages — 12 tons égaux, juste, pythagoricien, mésotonique, Werckmeister III, quarts de
   ton, 19, 22, 31, 7 et 5 égaux, **slendro** et **pelog** (gamelan), maqam Rast, série harmonique, 13 degrés de la
   douzième — avec la tonique et le diapason (415 à 466 Hz).
@@ -1148,19 +1155,20 @@ la lecture, avec le séquenceur à pas et le clavier.
   pas (seconde à quinte), décalage (canon entre orbites), **suit l'accord**. Batteries : **motif rythmique**
   (roulements, flam, galop, drag, triolet, bégaiement…) et, pour **tout le kit**, la **variation d'ensemble** sur
   la dernière mesure de chaque phrase et le **premier temps** (accent, crash). **39 variations d'ensemble** :
-  - **breaks** : le groove se coupe sur la fin et un roulement remplit le trou (caisse en triples croches, roulement
-    accéléré, triolets, caisse et toms, roulement de kick) ;
-  - **roulements** par-dessus le groove : deux temps, accéléré sur la mesure (croches → triolets → doubles →
-    triples), triolets, une mesure entière, **montée de caisse** sur la phrase ou sur les 2 dernières mesures
-    (noires → croches → doubles → triples, en crescendo), fill 3 contre 4 ;
-  - **toms** : descente, montée, triolets, caisse puis toms ; **kick** : roulement du dernier temps ou de la mesure ;
-  - **groove transformé** : stutter (le 1er temps répété, ou de plus en plus court), demi-temps, à l'envers,
-    contretemps seuls, sans le kick, kick seul, charleys seuls, haché, crescendo, ratchets, shuffle, respiration ;
-  - et les plus simples : fill de la deuxième moitié, plus dense, silence, **trou** du dernier temps ou des deux
-    derniers, roulement final.
-  Les fills jouent les sons du kit : la caisse choisie (« Son du roulement »), les toms et le kick trouvés tout
-  seuls. Chaque préréglage de style a sa variation (roulement accéléré en trance, kick qui saute en psy, stutter en
-  hard techno, toms en breakbeat et en tribe, roulements de kick en hardcore…).
+    - **breaks** : le groove se coupe sur la fin et un roulement remplit le trou (caisse en triples croches, roulement
+      accéléré, triolets, caisse et toms, roulement de kick) ;
+    - **roulements** par-dessus le groove : deux temps, accéléré sur la mesure (croches → triolets → doubles →
+      triples), triolets, une mesure entière, **montée de caisse** sur la phrase ou sur les 2 dernières mesures
+      (noires → croches → doubles → triples, en crescendo), fill 3 contre 4 ;
+    - **toms** : descente, montée, triolets, caisse puis toms ; **kick** : roulement du dernier temps ou de la mesure ;
+    - **groove transformé** : stutter (le 1er temps répété, ou de plus en plus court), demi-temps, à l'envers,
+      contretemps seuls, sans le kick, kick seul, charleys seuls, haché, crescendo, ratchets, shuffle, respiration ;
+    - et les plus simples : fill de la deuxième moitié, plus dense, silence, **trou** du dernier temps ou des deux
+      derniers, roulement final.
+
+    Les fills jouent les sons du kit : la caisse choisie (« Son du roulement »), les toms et le kick trouvés tout
+    seuls. Chaque préréglage de style a sa variation (roulement accéléré en trance, kick qui saute en psy, stutter en
+    hard techno, toms en breakbeat et en tribe, roulements de kick en hardcore…).
 - **Harmonie** : **33 gammes** — majeure, mineures, modes, pentatoniques, blues, par tons, chromatique, et **18
   gammes du monde** (1.4) : **slendro** et **pelog** (gamelan), kumoi, iwato, yo, ryūkyū, double harmonique (raga
   Bhairav), raga Todi, hongroise mineure, persane, napolitaine mineure, mineure mélodique, locrien, énigmatique,
@@ -1177,8 +1185,34 @@ la lecture, avec le séquenceur à pas et le clavier.
 - **Sur Mycélium accordé** en slendro, pelog, 19 égaux… (1.4) : chaque note d'orbite est un **degré de
   l'accordage** (un vrai gamelan) ; l'octave de l'Orbitorium vaut une période, la gamme choisie ne compte plus
   (les orbites affichent « d3 o4 » : degré 3, octave 4).
-- **Préréglages par style** (le son de l'instrument ne change pas) : 37 pour les synthés (trance, psytrance,
-  techno, drum & bass, dubstep, hardcore, free party), 58 pour les batteries (trance, psytrance, techno, breakbeat,
+- **Composition** (synthés, 1.4) : écrire comme un musicien, pour toutes les orbites.
+    - **Voix des accords** : fondamental, 1er ou 2e renversement, **conduite des voix** (chaque accord prend le
+      renversement le plus proche du précédent : la mélodie bouge peu), renversement qui tourne, **accord ouvert**
+      (nappes, pianos) ; **Septièmes** (m7, maj7) ; **Basse du renversement** : le centre joue la note du bas de
+      l'accord (La m / Do : Do). L'accord en cours s'affiche avec son nom, son renversement et un petit clavier, et
+      la progression défile pendant la lecture.
+    - **Jeu** de chaque orbite : une note, l'**accord** ou un **accord court** (stab) ; **Suit l'accord** : non
+      (pédale), transpose, ou **aimant** (la note est ramenée à la note de l'accord la plus proche, sur les temps
+      forts ou sur toutes les notes).
+    - **Ornements**, à la probabilité choisie : note de passage, appoggiature, broderie, note tenue, écho, au hasard
+      (marqués en blanc sur l'orbite) ; **Anticipation** : un coup qui tombe sur un temps arrive une double croche
+      avant, comme en trance ou en house (marqué en jaune).
+    - **Forme de phrase** sur 4 mesures : question / réponse (la 2e mesure finit sur la quinte, la 4e sur la
+      tonique), marche descendante, montante ou par tierces, A A A′ A ; **Emprunts** : de temps en temps, un accord
+      change de couleur (tierce picarde, IV et V majeurs en mineur ; ♭VI et ♭VII en majeur).
+    - **Accents qui s'entendent** : la **force des accents** creuse l'écart entre notes faibles et accents, sur la
+      vélocité, la durée ou les deux — la durée s'entend même sur un synthé qui ignore la vélocité. Les projets
+      d'avant gardent leur son (force à 0 %).
+    - **11 variations de plus** (20 en tout), rangées en Mélodie, Accords, Rythme et Ornements : accord renversé,
+      renversements qui montent, anticipations, ralenti, triolets de fin, legato, décalage d'un pas, écho,
+      appoggiatures, broderies.
+    - Les préréglages ont reçu la composition de leur style, et **5 nouveaux** la montrent : House piano (accords
+      renversés), Dub techno (stabs en écho), Trance question / réponse, Marche goa, Liquid (septièmes ouvertes).
+- **Sur MPC / Force** : la touche **ORBI** donne les mêmes réglages ; la voix des accords et la force des accents
+  sont avec l'harmonie, jeu, ornement et anticipation avec l'orbite choisie, et un écran **Composition** s'ajoute
+  quand il reste la place.
+- **Préréglages par style** (le son de l'instrument ne change pas) : 42 pour les synthés (trance, psytrance,
+  techno, drum & bass, dubstep, hardcore, free party, house), 58 pour les batteries (trance, psytrance, techno, breakbeat,
   big beat, électro, drum & bass, dubstep, hardcore, free party, montées et breaks). **Hasard guidé** dans le style
   (Nouveau, Varier, Annuler), **Copier / Coller** une orbite (aussi vers un autre instrument), et **Imprimer** :
   1 à 32 mesures de l'Orbitorium recopiées dans le pattern de la piste.
@@ -1198,6 +1232,8 @@ la lecture, avec le séquenceur à pas et le clavier.
   sans perdre son écriture.
 
 <figure><img src="img/v140/pc-orbi.jpg" alt="L'Orbitorium sur un synthé : le système d'orbites, la roue des quintes, l'orbite choisie, les préréglages par style"><figcaption>L'Orbitorium sur un synthé : les orbites, la roue des quintes, l'orbite choisie</figcaption></figure>
+
+<figure><img src="img/v140/pc-orbi-compo.jpg" alt="La Composition de l'Orbitorium : voix des accords en conduite des voix, septièmes, basse du renversement, forme de phrase, emprunts, force des accents, l'accord en cours sur un petit clavier et la progression"><figcaption>Composition : la voix des accords, l'accord en cours et la progression (préréglage House piano)</figcaption></figure>
 
 <figure><img src="img/v140/pc-orbi-batterie.jpg" alt="L'Orbitorium sur une boîte à rythmes : 16 orbites, la variation d'ensemble, le premier temps, les préréglages par style"><figcaption>Sur une boîte à rythmes : chaque orbite joue un son du kit</figcaption></figure>
 

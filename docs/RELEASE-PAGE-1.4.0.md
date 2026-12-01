@@ -22,6 +22,7 @@ Ni soustractif, ni FM, ni tables d'ondes : le son naît d'une **étincelle** qui
 - **Générations** : à chaque passage, le son est transposé, filtré, raccourci, retourné, saturé ou modulé selon une **loi de croissance** — **Fougère**, **Lichen**, **Racines**, **Orage** ou **Sentier**.
 - **16 gestes** (Matière, Tension, Chaos, Liquide, Électrique, Squelch, Zap, Tourbillon, Cristal, Grondement, Glitch, Cloche…) : chacun bouge **plusieurs réglages à la fois**, et l'**ORB** les mélange avec un point en orbite.
 - **FM entre les chambres**, **mémoire** (chaque note laisse une trace), **voix intriquées** (les notes d'un accord s'échangent de l'énergie).
+- **Enveloppe Filtre sur les trois chambres** : la coupure de chaque chambre suit la note (un son qui mord puis s'adoucit dans les échos), et les trois quantités se pilotent par les gestes, l'ORB et les routages.
 - **Le réseau vivant** : un écho que **toutes les notes nourrissent**, qui revient dans leurs cordes et **respire** ; son **autorythme** au tempo coupe, gèle, **bégaie** ou fait **glitcher** le son.
 - **Sortie** : distorsion, **double filtre**, phaser, **vraie réverbération** (gel, effacement sous le son), **Mordant** et **Densité**.
 - **16 accordages** : juste, pythagoricien, mésotonique, quarts de ton, 19 et 31 égaux, maqam, série harmonique, **slendro et pelog**…
@@ -42,7 +43,8 @@ Sur **tous les synthés** et **toutes les boîtes à rythmes** (page **Orbitoriu
 - **Batteries** : 16 orbites, et **39 variations d'ensemble** sur la dernière mesure de chaque phrase : de vrais breaks qui roulent, roulements accélérés, triolets, montées de caisse, toms, roulements de kick, stutter, demi-temps, à l'envers… avec le **premier temps** (accent, crash). Chaque préréglage de style a la sienne.
 - **33 gammes**, dont **18 gammes du monde** : **slendro et pelog** (gamelan), kumoi, iwato, yo, ryūkyū, raga Bhairav, raga Todi, hongroise mineure, persane, napolitaine, énigmatique, Prométhée…
 - **25 progressions** d'accords (trance, psytrance, goa, andalouse…) et le **cycle des quintes** : changement automatique de tonalité, ou **ordre des tonalités** posé à la main (5 cases), les progressions continuant à l'intérieur.
-- **95 préréglages par style** (trance, psytrance, techno, breakbeat, big beat, électro, drum & bass, dubstep, hardcore, free party, montées et breaks), **hasard guidé**, copier / coller une orbite, et **Imprimer** l'Orbitorium dans le pattern.
+- **Composition** (synthés) : **voix des accords** (renversements, **conduite des voix**, accord ouvert, septièmes, basse du renversement) avec l'accord en cours affiché sur un petit clavier ; chaque orbite joue une note, l'**accord** ou un **stab** ; **aimant** vers les notes de l'accord ; **ornements** (note de passage, appoggiature, broderie, écho…) et **anticipations** ; **formes de phrase** (question / réponse, marches, A A A′ A) ; **emprunts** ; **accents qui s'entendent** (vélocité et durée) ; 20 variations rangées par famille.
+- **100 préréglages par style** (trance, psytrance, techno, house, breakbeat, big beat, électro, drum & bass, dubstep, hardcore, free party, montées et breaks), **hasard guidé**, copier / coller une orbite, et **Imprimer** l'Orbitorium dans le pattern.
 - **Vos orbites** : **Mes orbites** (tout l'Orbitorium enregistré sous un nom, rappelé sur n'importe quel synthé ou n'importe quelle batterie), **types d'orbite** (une orbite rangée seule, « Basse roulante », « Charley goa »…), **Init**, et un **son enregistré avec ses orbites** ; les autres sons laissent vos orbites en place.
 - Sur **Mycélium accordé en slendro ou en pelog**, chaque orbite joue un **vrai degré du gamelan**.
 
@@ -55,7 +57,7 @@ Sur **tous les synthés** et **toutes les boîtes à rythmes** (page **Orbitoriu
 
 ### 🎛️ Aussi sur Akai Force et MPC
 
-Nouvelle version des **greffons pour Akai Force et MPC autonomes** : **Mycélium** et **Croc Glacé** arrivent, l'**Orbitorium** est sur tous les synthés et toutes les boîtes à rythmes (touche **ORBI** : préréglages par style, l'orbite choisie, sans le schéma animé), la **pédale de maintien** marche partout et l'arpège ne s'arrête plus au retour de boucle : **[page des greffons MPC / Force 1.3.0](https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.3.0)**.
+Nouvelle version des **greffons pour Akai Force et MPC autonomes** : **Mycélium** et **Croc Glacé** arrivent, l'**Orbitorium** est sur tous les synthés et toutes les boîtes à rythmes (touche **ORBI** : préréglages par style, l'orbite choisie et la composition, sans le schéma animé), les chambres 2 et 3 de Mycélium **partagées** pour ménager le processeur, la **pédale de maintien** marche partout et l'arpège ne s'arrête plus au retour de boucle : **[page des greffons MPC / Force 1.3.0](https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.3.0)**.
 
 ### 🔧 Aussi dans la 1.4
 - **Croc Glacé** : l'ORB bouge de nouveau en **élastique** et en **gravité** pendant la lecture au tempo.
@@ -147,6 +149,7 @@ Not subtractive, not FM, not wavetable: the sound is born from a **spark** that 
 - **Generations**: on every pass the sound is transposed, filtered, shortened, reversed, saturated or modulated following a **growth law** — **Fern**, **Lichen**, **Roots**, **Storm** or **Path**.
 - **16 gestures** (Matter, Tension, Chaos, Liquid, Electric, Squelch, Zap, Swirl, Crystal, Rumble, Glitch, Cowbell…): each one moves **several settings at once**, and the **ORB** mixes them with an orbiting point.
 - **FM between the chambers**, **memory** (every note leaves a trace), **entangled voices** (the notes of a chord exchange energy).
+- **Filter envelope on all three chambers**: each chamber's cutoff follows the note (a sound that bites, then softens in the echoes), and the three amounts can be driven by the gestures, the ORB and the routings.
 - **The living network**: an echo **fed by every note**, flowing back into their strings and **breathing**; its tempo-synced **auto-rhythm** cuts, freezes, **stutters** or **glitches** the sound.
 - **Output**: distortion, **dual filter**, phaser, a **real reverb** (freeze, ducking), **Bite** and **Density**.
 - **16 tunings**: just, Pythagorean, meantone, quarter tones, 19 and 31 equal, maqam, harmonic series, **slendro and pelog**…
@@ -167,7 +170,8 @@ On **every synth** and **every drum machine** (the **Orbitorium** page of the pa
 - **Drum machines**: 16 orbits, and **39 ensemble variations** on the last bar of each phrase: real breaks that roll, accelerating rolls, triplets, snare build-ups, toms, kick rolls, stutter, half-time, reversed… with the **downbeat** (accent, crash). Each style preset has its own.
 - **33 scales**, including **18 world scales**: **slendro and pelog** (gamelan), kumoi, iwato, yo, ryūkyū, raga Bhairav, raga Todi, Hungarian minor, Persian, Neapolitan, enigmatic, Prometheus…
 - **25 chord progressions** (trance, psytrance, goa, Andalusian…) and the **circle of fifths**: automatic key changes, or a hand-made **key order** (5 boxes), the progressions carrying on inside each key.
-- **95 style presets** (trance, psytrance, techno, breakbeat, big beat, electro, drum & bass, dubstep, hardcore, free party, build-ups and breaks), **guided random**, copy / paste an orbit, and **Print** the Orbitorium into the pattern.
+- **Composition** (synths): **chord voicing** (inversions, **voice leading**, open chord, sevenths, inversion bass) with the current chord shown on a small keyboard; each orbit plays a note, the **chord** or a **stab**; **magnet** to the chord notes; **ornaments** (passing note, appoggiatura, neighbour note, echo…) and **anticipations**; **phrase forms** (call / response, sequences, A A A′ A); **borrowed chords**; **accents you can hear** (velocity and length); 20 variations grouped by family.
+- **100 style presets** (trance, psytrance, techno, house, breakbeat, big beat, electro, drum & bass, dubstep, hardcore, free party, build-ups and breaks), **guided random**, copy / paste an orbit, and **Print** the Orbitorium into the pattern.
 - **Your orbits**: **My orbits** (the whole Orbitorium saved under a name, recalled on any synth or any drum machine), **orbit types** (a single orbit stored on its own, "Rolling bass", "Goa hi-hat"…), **Init**, and a **sound saved with its orbits**; other sounds leave your orbits in place.
 - On a **Mycelium tuned to slendro or pelog**, each orbit plays a **real gamelan degree**.
 
@@ -180,7 +184,7 @@ On **every synth** and **every drum machine** (the **Orbitorium** page of the pa
 
 ### 🎛️ Also on Akai Force and MPC
 
-A new release of the **plugins for the standalone Akai Force and MPC**: **Mycelium** and **Frost Fang** arrive, the **Orbitorium** is on every synth and drum machine (**ORBI** key: style presets, the selected orbit, without the animated diagram), the **sustain pedal** works everywhere and the arpeggio no longer stops when the loop goes back: **[MPC / Force plugins 1.3.0 page](https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.3.0)**.
+A new release of the **plugins for the standalone Akai Force and MPC**: **Mycelium** and **Frost Fang** arrive, the **Orbitorium** is on every synth and drum machine (**ORBI** key: style presets, the selected orbit and the composition, without the animated diagram), Mycelium's chambers 2 and 3 **shared** to spare the processor, the **sustain pedal** works everywhere and the arpeggio no longer stops when the loop goes back: **[MPC / Force plugins 1.3.0 page](https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.3.0)**.
 
 ### 🔧 Also in 1.4
 - **Frost Fang**: the ORB moves again in **elastic** and **gravity** during tempo-synced playback.

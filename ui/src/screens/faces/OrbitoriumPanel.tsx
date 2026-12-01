@@ -59,6 +59,8 @@ const MEL_VAR_GROUPS: [string, number[]][] = [
 ];
 const NOTE_FR = ["Do", "Do♯", "Ré", "Mi♭", "Mi", "Fa", "Fa♯", "Sol", "La♭", "La", "Si♭", "Si"];
 const NOTE_EN = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
+/** 1er déc. 2026 : textes dessinés sur le schéma (la traduction de la page ne voit pas le canevas). */
+const tc = (x: string) => (document.documentElement.lang === "en" ? translate(x) : x);
 
 /** 29 nov. 2026 : réglages d'une orbite copiés (en unités réelles, par nom de champ) ; le son ou la note, la coupure,
     le solo et le cadenas de l'orbite qui reçoit restent les siens. Se colle sur une orbite du même genre (synthé ou
@@ -283,19 +285,19 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
       const r = rMin + (rMax - rMin) * ((k - 1) / (N - 2));
       const playing = mel && running && (status[so + 33 + k] ?? -1) >= 0 ? noteName(status[so + 33 + k]) : "";
       const text = `${mel ? playing || noteName(melNote(o.pad)) : pads[o.pad] ?? ""} · ${o.len === FREE ? `${o.free.toFixed(1)} s` : LEN_SHORT[o.len] ?? ""}`;
-      const x = cx - 20, y = cy - r, w = g.measureText(text).width;
+      const x = cx - 20, y = cy - r, w = g.measureText(tc(text)).width;
       g.fillStyle = sel === k ? "rgba(11,11,18,0.9)" : "rgba(11,11,18,0.72)";
       g.beginPath(); if (g.roundRect) g.roundRect(x - w - 5, y - 7, w + 10, 14, 4); else g.rect(x - w - 5, y - 7, w + 10, 14); g.fill();
       g.fillStyle = colorOf(o, k); g.globalAlpha = o.mute || (anySolo && !o.solo) ? 0.5 : 1;
-      g.fillText(text, x, y + 0.5); g.globalAlpha = 1;
+      g.fillText(tc(text), x, y + 0.5); g.globalAlpha = 1;
     });
     g.textBaseline = "alphabetic";
     g.textAlign = "center"; g.fillStyle = "rgba(255,255,255,0.75)";
     if (mel) {
       const cn = running && (status[so + 33] ?? -1) >= 0 ? status[so + 33] : melNote(orbits[0].pad);
-      g.fillStyle = colorOf(orbits[0], 0); g.font = "600 12px system-ui"; g.fillText(noteName(cn), cx, cy + 4); g.font = "11px ui-monospace, monospace"; g.fillStyle = "rgba(255,255,255,0.75)";
+      g.fillStyle = colorOf(orbits[0], 0); g.font = "600 12px system-ui"; g.fillText(tc(noteName(cn)), cx, cy + 4); g.font = "11px ui-monospace, monospace"; g.fillStyle = "rgba(255,255,255,0.75)";
     }
-    g.fillText(on ? (running ? (lit.length >= 2 ? (mel ? "Accord !" : "Alignement !") : "Tout tourne autour du centre.") : "Lancez la lecture : les orbites tournent avec le morceau.") : "Orbitorium à l'arrêt", cx, H - 10);
+    g.fillText(tc(on ? (running ? (lit.length >= 2 ? (mel ? "Accord !" : "Alignement !") : "Tout tourne autour du centre.") : "Lancez la lecture : les orbites tournent avec le morceau.") : "Orbitorium à l'arrêt"), cx, H - 10);
   });
 
   // toucher : l'orbite la plus proche du point touché

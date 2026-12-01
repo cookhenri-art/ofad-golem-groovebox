@@ -1114,6 +1114,13 @@ microseconds), **resonate**, or make an **echo** of several seconds, in time wit
   sound rises, note tails hold).
 - **Motion**, **Matrix and arpeggio**: LFO lanes, 16 routings (the ORB, each chamber's energy and the current
   generation are sources), 16-step arpeggio — everything GOLEM's synths share.
+- **Filter envelope on all three chambers** (1.4): the **Chamber 1, 2, 3** knobs of the Filter envelope open and
+  close each chamber's cutoff with the note — a sound that bites on the attack and softens in the echoes. The three
+  amounts are also **targets** for the gestures, the ORB and the routings.
+- **On the Force** (1.4): chambers **2 and 3 are shared** by all notes (a single chamber 2 and a single chamber 3
+  for the whole chord, chamber 1 stays per note): with all three chambers, the plugin costs about as much as with
+  one. A chamber that is off is no longer computed. When chamber 2 or 3 sings the note (very short time), it goes
+  back to one per note.
 - **Tuning**: 16 tunings — 12-tone equal, just, Pythagorean, meantone, Werckmeister III, quarter tones, 19, 22, 31,
   7 and 5 equal, **slendro** and **pelog** (gamelan), maqam Rast, harmonic series, 13 steps of the twelfth — with
   the tonic and the reference pitch (415 to 466 Hz).
@@ -1142,19 +1149,20 @@ step sequencer and the keyboard.
   spirals…), range, step (second to fifth), shift (canon between orbits), **follows chord**. Drum machines:
   **rhythm motif** (rolls, flam, gallop, drag, triplet, stutter…) and, for **the whole kit**, the **ensemble
   variation** on the last bar of each phrase and the **downbeat** (accent, crash). **39 ensemble variations**:
-  - **breaks**: the groove stops near the end and a roll fills the gap (snare in thirty-seconds, accelerating roll,
-    triplets, snare and toms, kick roll);
-  - **rolls** over the groove: two beats, accelerating over the bar (eighths → triplets → sixteenths →
-    thirty-seconds), triplets, a whole bar, **snare build-up** over the phrase or over the last 2 bars (quarters →
-    eighths → sixteenths → thirty-seconds, in crescendo), 3-against-4 fill;
-  - **toms**: going down, going up, triplets, snare then toms; **kick**: roll on the last beat or over the bar;
-  - **transformed groove**: stutter (beat 1 repeated, or shorter and shorter), half-time, reversed, offbeats only,
-    no kick, kick only, hats only, chopped, crescendo, ratchets, shuffle, breath;
-  - and the simplest ones: fill of the second half, denser, silence, **gap** on the last beat or the last two,
-    final roll.
-  The fills play the kit's sounds: the chosen snare ("Roll sound"), the toms and the kick found automatically. Each
-  style preset has its own variation (accelerating roll in trance, kick dropping out in psy, stutter in hard techno,
-  toms in breakbeat and tribe, kick rolls in hardcore…).
+    - **breaks**: the groove stops near the end and a roll fills the gap (snare in thirty-seconds, accelerating roll,
+      triplets, snare and toms, kick roll);
+    - **rolls** over the groove: two beats, accelerating over the bar (eighths → triplets → sixteenths →
+      thirty-seconds), triplets, a whole bar, **snare build-up** over the phrase or over the last 2 bars (quarters →
+      eighths → sixteenths → thirty-seconds, in crescendo), 3-against-4 fill;
+    - **toms**: going down, going up, triplets, snare then toms; **kick**: roll on the last beat or over the bar;
+    - **transformed groove**: stutter (beat 1 repeated, or shorter and shorter), half-time, reversed, offbeats only,
+      no kick, kick only, hats only, chopped, crescendo, ratchets, shuffle, breath;
+    - and the simplest ones: fill of the second half, denser, silence, **gap** on the last beat or the last two,
+      final roll.
+
+    The fills play the kit's sounds: the chosen snare ("Roll sound"), the toms and the kick found automatically. Each
+    style preset has its own variation (accelerating roll in trance, kick dropping out in psy, stutter in hard techno,
+    toms in breakbeat and tribe, kick rolls in hardcore…).
 - **Harmony**: **33 scales** — major, minors, modes, pentatonics, blues, whole-tone, chromatic, and **18 world
   scales** (1.4): **slendro** and **pelog** (gamelan), kumoi, iwato, yo, ryūkyū, double harmonic (raga Bhairav),
   raga Todi, Hungarian minor, Persian, Neapolitan minor, melodic minor, Locrian, enigmatic, diminished, bebop
@@ -1170,8 +1178,33 @@ step sequencer and the keyboard.
 - **On a tuned Mycelium** in slendro, pelog, 19-equal… (1.4): each orbit note is a **degree of the tuning** (a
   real gamelan); the Orbitorium octave is one period and the chosen scale no longer counts (the orbits show
   "d3 o4": degree 3, octave 4).
-- **Style presets** (the instrument's sound does not change): 37 for synths (trance, psytrance, techno, drum &
-  bass, dubstep, hardcore, free party), 58 for drum machines (trance, psytrance, techno, breakbeat, big beat,
+- **Composition** (synths, 1.4): write like a musician, for all orbits.
+    - **Chord voicing**: root position, 1st or 2nd inversion, **voice leading** (each chord takes the inversion
+      closest to the previous one: the melody moves little), rotating inversion, **open chord** (pads, pianos);
+      **Sevenths** (m7, maj7); **Inversion bass**: the centre plays the bottom note of the chord (Am/C: C). The
+      current chord is shown with its name, its inversion and a small keyboard, and the progression scrolls during
+      playback.
+    - **Play** mode of each orbit: a note, the **chord** or a **short chord** (stab); **Follows chord**: no (pedal),
+      transpose, or **magnet** (the note is pulled to the nearest chord note, on strong beats or on every note).
+    - **Ornaments**, at the chosen probability: passing note, appoggiatura, neighbour note, held note, echo, random
+      (marked in white on the orbit); **Anticipation**: a hit that falls on a beat arrives a sixteenth early, as in
+      trance or house (marked in yellow).
+    - **Phrase form** over 4 bars: call / response (the 2nd bar ends on the fifth, the 4th on the root), descending,
+      ascending or thirds sequence, A A A′ A; **Borrowed chords**: now and then a chord changes colour (Picardy
+      third, major IV and V in minor; ♭VI and ♭VII in major).
+    - **Accents you can hear**: **accent strength** widens the gap between weak notes and accents, on velocity,
+      length or both — length can be heard even on a synth that ignores velocity. Older projects keep their sound
+      (strength at 0 %).
+    - **11 more variations** (20 in all), grouped into Melody, Chords, Rhythm and Ornaments: inverted chord, rising
+      inversions, anticipations, slow-down, ending triplets, legato, one-step shift, echo, appoggiaturas, neighbour
+      notes.
+    - The presets got the composition of their style, and **5 new ones** show it off: House piano (inverted chords),
+      Dub techno (echoed stabs), Trance call / response, Goa sequence, Liquid (open sevenths).
+- **On MPC / Force**: the **ORBI** key gives the same settings; chord voicing and accent strength sit with the
+  harmony, play mode, ornament and anticipation with the chosen orbit, and a **Composition** screen is added when
+  there is room.
+- **Style presets** (the instrument's sound does not change): 42 for synths (trance, psytrance, techno, drum &
+  bass, dubstep, hardcore, free party, house), 58 for drum machines (trance, psytrance, techno, breakbeat, big beat,
   electro, drum & bass, dubstep, hardcore, free party, build-ups and breaks). **Guided random** in the style (New,
   Vary, Cancel), **Copy / Paste** an orbit (also to another instrument), and **Print**: 1 to 32 bars of the
   Orbitorium copied into the track's pattern.
@@ -1190,6 +1223,8 @@ step sequencer and the keyboard.
   what you wrote.
 
 <figure><img src="img/v140/en/pc-orbi.jpg" alt="The Orbitorium on a synth: the orbit system, the circle of fifths, the selected orbit, the style presets"><figcaption>The Orbitorium on a synth: the orbits, the circle of fifths, the selected orbit</figcaption></figure>
+
+<figure><img src="img/v140/en/pc-orbi-compo.jpg" alt="The Orbitorium Composition: chord voicing with voice leading, sevenths, inversion bass, phrase form, borrowed chords, accent strength, the current chord on a small keyboard and the progression"><figcaption>Composition: chord voicing, the current chord and the progression (House piano preset)</figcaption></figure>
 
 <figure><img src="img/v140/en/pc-orbi-batterie.jpg" alt="The Orbitorium on a drum machine: 16 orbits, the ensemble variation, the downbeat, the style presets"><figcaption>On a drum machine: each orbit plays a sound of the kit</figcaption></figure>
 

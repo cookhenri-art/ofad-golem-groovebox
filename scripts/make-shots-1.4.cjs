@@ -58,6 +58,10 @@ const SHOTS = {
   "pc-myc-gamelan": { run: async (p) => { await open(p, "Nappes", "Mycélium"); await preset(p, "Gamelan", "Gamelan balinais"); await page(p, "Orbitorium"); await orbiPreset(p, "Pluck 3-3-2"); } },
   "pc-orbi": { run: async (p) => { await open(p, "Polys", "Good Doctor 2"); await page(p, "Orbitorium"); await orbiPreset(p, "Uplifting en tierces (canon)"); } },
   "pc-orbi-batterie": { run: async (p) => { await open(p, "Batteries", "Club 90"); await page(p, "Orbitorium"); await orbiPreset(p, "Tribe roulante (toms qui se répondent)"); } },
+  // 1.4 (1er déc. 2026) : la « Composition » (voix des accords, accord en cours sur le petit clavier), orbite 1 qui joue les accords
+  "pc-orbi-compo": { run: async (p) => { await open(p, "Polys", "Good Doctor 2"); await page(p, "Orbitorium"); await orbiPreset(p, "House piano (accords renversés)");
+      await p.locator(".orbi-chip").nth(1).evaluate((e) => e.click()); await wait(p, 400); },
+    post: async (p) => { await p.locator(".orbi-compo").first().evaluate((e) => e.scrollIntoView({ block: "start" })); await wait(p, 400); } },
 };
 
 (async () => {
@@ -72,6 +76,7 @@ const SHOTS = {
       await s.run(p); await wait(p, 2600); // les messages (« Préréglage … ») s'effacent
       await p.evaluate(() => document.querySelectorAll(".face-body, .face, .fp-page").forEach((e) => { e.scrollTop = 0; }));
       await wait(p, 300);
+      if (s.post) await s.post(p);
       await p.screenshot({ path: path.join(out, name + ".png") });
       console.log("ok", name, errs.length ? "ERREURS " + errs.slice(0, 2).join(" | ") : "");
     } catch (e) { console.log("ÉCHEC", name, String(e).split("\n")[0]); if (process.env.SHOT_DEBUG) await p.screenshot({ path: path.join(out, name + "-echec.png") }); }
