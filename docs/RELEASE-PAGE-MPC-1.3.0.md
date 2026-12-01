@@ -1,6 +1,6 @@
 ![OFAD GOLEM for MPC & Force 1.3.0](https://github.com/cookhenri-art/ofad-golem-groovebox/releases/download/mpc-1.3.0/OFAD-GOLEM-MPC-1.3.0-preview-EN.jpg)
 
-**37 instruments** from the OFAD GOLEM groovebox as plugins for **MPC and Force standalone** (32-bit Force / MPC Live / X / One and 64-bit MPC Live II / One+ / Key / X SE), in **French and English** versions. Free and open source (AGPL-3.0-or-later). The **58 effects** do not change: they are in the [1.2.0 release](https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.2.0). Engine: OFAD GOLEM 1.4.0.
+**37 instruments** from the OFAD GOLEM groovebox as plugins for **MPC and Force standalone** (32-bit Force / MPC Live / X / One and 64-bit MPC Live II / One+ / Key / X SE), and **59 effects** (with the new **Relay**, for the side-chain), in **French and English** versions. Free and open source (AGPL-3.0-or-later). Engine: OFAD GOLEM 1.4.0.
 
 ## What's new in 1.3.0
 
@@ -13,7 +13,7 @@
 ### The Orbitorium on every synth and drum machine
 
 Every synth and every drum machine gets an **ORBI** key, right after the first key (on drum machines, after GLOBAL): the Orbitorium of GOLEM — orbits turning around a centre, each at its own speed, playing notes of the scale or the sounds of the kit. It plays **while the machine plays**, in time with its tempo and loop. There is no animated diagram on the machine; the screens are:
-- **ORBI 1**: on / off, **ORBI preset** — the style presets of GOLEM (42 for synths: trance, psytrance, techno, house, drum & bass, dubstep, hardcore, free party; 58 for drum machines: also breakbeat, big beat, electro, build-ups and breaks), scale (33, including 18 world scales: slendro, pelog, kumoi, ragas…), tonic, octave, swing, progression, evolution, circle of fifths; on synths, **chord voicing** and **accent strength** too. Drum machines: **39 ensemble variations** at the end of each phrase (breaks that roll, accelerating rolls, triplets, snare build-ups, toms, kick rolls, stutter, half-time, reversed…) and the downbeat; each style preset brings its own.
+- **ORBI 1**: on / off, **ORBI preset** — **Init** (a clean start: every orbit muted except the centre, one hit per beat) and the style presets of GOLEM (42 for synths: trance, psytrance, techno, house, drum & bass, dubstep, hardcore, free party; 58 for drum machines: also breakbeat, big beat, electro, build-ups and breaks), scale (33, including 18 world scales: slendro, pelog, kumoi, ragas…), tonic, octave, swing, progression, evolution, circle of fifths; on synths, **chord voicing** and **accent strength** too. Drum machines: **39 ensemble variations** at the end of each phrase (breaks that roll, accelerating rolls, triplets, snare build-ups, toms, kick rolls, stutter, half-time, reversed…) and the downbeat; each style preset brings its own.
 - **ORBI 2**: **Orbit** chooses the orbit (Centre, Orbit 1…), and the other controls set that orbit: note or sound, hits, cycle, start, grid, motif, velocity, length, probability, accents, variation, phrase, follows chord, mute and solo side by side.
 - **ORBI 3** (when there is room): the rest of the orbit (free cycle, direction, range, motif length, step, shift), its **play mode** (note, chord, stab), **ornament** and its probability, and **anticipation**; with no room for a 4th screen, the **key order** too (up to 5 keys played in turn).
 - **ORBI 4** (when there is room): **Composition** (sevenths, inversion bass, phrase form, borrowed chords, accents on) and the **key order**.
@@ -21,6 +21,13 @@ Every synth and every drum machine gets an **ORBI** key, right after the first k
 **Composition** (synths, as in GOLEM 1.4.0): chord voicing (inversions, voice leading, open chord, sevenths), each orbit can play a note, the **chord** or a **stab**, a **magnet** pulls notes to the chord, **ornaments** (passing note, appoggiatura, neighbour note, echo…) and **anticipations**, **phrase forms** (call / response, sequences, A A A′ A), **borrowed chords** and **accents you can hear** (velocity and length); 20 variations. Five new presets show it off: House piano, Dub techno stabs, Trance call / response, Goa sequence, Liquid open sevenths.
 
 The **seed** now also picks which hits drop out when an orbit is below 100 %. There is no "Print" on the machine: a plugin cannot write notes into the machine's sequences (record the track's audio to freeze what it plays). When the track arpeggio is on, the orbits play through it, as in GOLEM. A project saved with 1.2.0 opens with the Orbitorium off. As in GOLEM, the three samplers (Cutsample, Vinyl Dust, Octopus 8) have no Orbitorium.
+
+### Side-chain on the machine
+
+On the machine an effect only hears its own track: in 1.2.0, the *Track 1…16* choices of the compressors' **Side-chain** menu did nothing. The five OFAD compressors (Lumen, Thunder, Cement, Scalpel, Velvet) now offer:
+- **Internal**: the compressor listens to its own input;
+- **Bus 1 to 4**: filled by the new **Relay** effect (*Side-chain - Relay*), inserted on the track that drives (the kick), as Akai's Mother Ducker; its output stays normal or is muted (ghost track that drives without being heard);
+- **Pump 1/2, 1/4, 1/8**: a pump in time with the machine's tempo, without a kick track; the threshold sets its depth. Cement's **Pump** preset uses Pump 1/4.
 
 ### Also new
 
@@ -34,7 +41,7 @@ The **seed** now also picks which hits drop out when an orbit is below 100 %. Th
 ## Upgrading from 1.2.0
 
 1. Copy the new `OFAD - VST - …` instrument folders over the old ones (same names), then **restart the MPC / Force** (it keeps the old screens and Q-Links until it restarts).
-2. Keep the 1.2.0 effects: they have not changed.
+2. Replace the effects too with the 1.3.0 ones (side-chain), and add **Relay**.
 3. Projects open with the new versions; the Orbitorium is off in them.
 
 ## Download
@@ -43,11 +50,11 @@ The **seed** now also picks which hits drop out when an orbit is below 100 %. Th
 |---|---|
 | `OFAD-GOLEM-MPC-Instruments-1.3.0-EN.zip` | 37 instruments, English version |
 | `OFAD-GOLEM-MPC-Instruments-1.3.0.zip` | 37 instruments, French version |
+| `OFAD-GOLEM-MPC-Effects-1.3.0-EN.zip` · `OFAD-GOLEM-MPC-Effects-1.3.0.zip` | 59 effects (English / French) |
 | `OFAD-GOLEM-MPC-Screenshots-1.3.0-EN.zip` · `OFAD-GOLEM-MPC-Screenshots-1.3.0.zip` | One screenshot per instrument (English / French) |
 | `OFAD-GOLEM-MPC-sources-1.3.0.tar.gz` | Source code |
 | `CATALOGUE-EN.md` · `INSTALL-EN.txt` · `LISEZ-MOI-FR.txt` | Catalogue and instructions |
 | `SHA256SUMS.txt` | Checksums |
-| Effects (unchanged) | [`OFAD-GOLEM-MPC-Effects-1.2.0(-EN).zip`](https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.2.0) |
 
 ## Install
 
@@ -69,18 +76,19 @@ The **seed** now also picks which hits drop out when an orbit is below 100 %. Th
 
 ![OFAD GOLEM pour MPC et Force 1.3.0](https://github.com/cookhenri-art/ofad-golem-groovebox/releases/download/mpc-1.3.0/OFAD-GOLEM-MPC-1.3.0-apercu.jpg)
 
-**37 instruments** de la groovebox OFAD GOLEM en greffons pour MPC et Force, en version française et en version anglaise, gratuits et libres. Les **58 effets** ne changent pas : ils sont dans la [version 1.2.0](https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.2.0). Moteur : OFAD GOLEM 1.4.0.
+**37 instruments** de la groovebox OFAD GOLEM en greffons pour MPC et Force, et **59 effets** (avec le nouveau **Relais**, pour le side-chain), en version française et en version anglaise, gratuits et libres. Moteur : OFAD GOLEM 1.4.0.
 
 **Nouveautés de la 1.3.0**
 - **Mycélium** arrive : l'instrument inventé pour GOLEM (une étincelle traverse trois chambres de délais imbriquées, le son mute à chaque tour). Écrans rangés à la main : la première touche, **GESTES**, met les **16 gestes sur les 16 Q-Links** ; puis SON, CHAMBRES, RÉSEAU (le réseau vivant, son autorythme et ses 16 pas), SORTIE, ORB, MOUV, MATRICE, ARP et ORBI. L'**enveloppe Filtre** ouvre chacune des trois chambres (boutons Chambre 1, 2, 3, aussi cibles des gestes, de l'ORB et des routages), et sur la machine **les chambres 2 et 3 sont partagées** par toutes les notes : avec les trois chambres, Mycélium coûte à peu près le prix d'une seule. 88 sons d'usine en programmes, dont la nouvelle banque gamelan. Les liens des gestes, les couloirs 3-4, les LFO 5 à 8 et les emplacements 9 à 16 de la matrice restent réglables dans GOLEM.
 - **Croc Glacé** arrive : le synthé psy à tables d'ondes, à l'ORB et au séquenceur de LFO ; 44 sons d'usine.
 - Ces deux instruments sont **lourds** : un seul à la fois sur une Force 32 bits.
-- **L'Orbitorium sur tous les synthés et toutes les boîtes à rythmes** : une touche **ORBI**. Comme dans GOLEM, les trois samplers (Cutsample, Poussière de vinyle, Pieuvre 8) n'en ont pas. La touche ORBI vient juste après la première (batteries : après GLOBAL). Les orbites jouent pendant la lecture de la machine, à son tempo et dans sa boucle (sans le schéma animé de GOLEM, et sans « Imprimer » : un greffon ne peut pas écrire de notes dans les séquences de la machine). ORBI 1 : marche, **ORBI préréglage** (les préréglages par style de GOLEM), gamme (33, dont 18 gammes du monde), tonique, progression, évolution, cycle des quintes, et sur les synthés la **voix des accords** et la **force des accents** ; batteries : **39 variations d'ensemble** de fin de phrase (breaks qui roulent, roulements accélérés, triolets, montées de caisse, toms, roulements de kick, stutter, demi-temps, à l'envers…) et premier temps ; chaque préréglage de style a la sienne. La **graine** choisit aussi les coups qui sautent (probabilité sous 100 %). ORBI 2 : **Orbite** choisit l'orbite, les autres réglages sont ceux de cette orbite (note ou son, coups, cycle, départ, grille, motif… et, côte à côte, muette et solo). ORBI 3 (quand il y a la place) : la suite de l'orbite, son **jeu** (note, accord, stab), son **ornement** et sa probabilité, l'**anticipation** ; et l'**ordre des tonalités** s'il n'y a pas de 4e écran. ORBI 4 (quand il y a la place) : **Composition** (septièmes, basse du renversement, forme de phrase, emprunts, accents sur) et l'ordre des tonalités.
+- **L'Orbitorium sur tous les synthés et toutes les boîtes à rythmes** : une touche **ORBI**. Comme dans GOLEM, les trois samplers (Cutsample, Poussière de vinyle, Pieuvre 8) n'en ont pas. La touche ORBI vient juste après la première (batteries : après GLOBAL). Les orbites jouent pendant la lecture de la machine, à son tempo et dans sa boucle (sans le schéma animé de GOLEM, et sans « Imprimer » : un greffon ne peut pas écrire de notes dans les séquences de la machine). ORBI 1 : marche, **ORBI préréglage** (**Init** pour repartir de zéro, puis les préréglages par style de GOLEM), gamme (33, dont 18 gammes du monde), tonique, progression, évolution, cycle des quintes, et sur les synthés la **voix des accords** et la **force des accents** ; batteries : **39 variations d'ensemble** de fin de phrase (breaks qui roulent, roulements accélérés, triolets, montées de caisse, toms, roulements de kick, stutter, demi-temps, à l'envers…) et premier temps ; chaque préréglage de style a la sienne. La **graine** choisit aussi les coups qui sautent (probabilité sous 100 %). ORBI 2 : **Orbite** choisit l'orbite, les autres réglages sont ceux de cette orbite (note ou son, coups, cycle, départ, grille, motif… et, côte à côte, muette et solo). ORBI 3 (quand il y a la place) : la suite de l'orbite, son **jeu** (note, accord, stab), son **ornement** et sa probabilité, l'**anticipation** ; et l'**ordre des tonalités** s'il n'y a pas de 4e écran. ORBI 4 (quand il y a la place) : **Composition** (septièmes, basse du renversement, forme de phrase, emprunts, accents sur) et l'ordre des tonalités.
 - **Composition** (synthés, comme dans GOLEM 1.4.0) : voix des accords (renversements, conduite des voix, accord ouvert, septièmes), chaque orbite joue une note, l'**accord** ou un **stab**, **aimant** vers les notes de l'accord, **ornements** (note de passage, appoggiature, broderie, écho…) et **anticipations**, **formes de phrase** (question / réponse, marches, A A A′ A), **emprunts** et **accents qui s'entendent** (vélocité et durée) ; 20 variations. Cinq nouveaux préréglages la montrent : House piano, Dub techno en écho, Trance question / réponse, Marche goa, Liquid en septièmes ouvertes.
+- **Side-chain sur la machine** : un effet n'entend que sa propre piste (en 1.2.0, les choix *Piste 1…16* du menu **Side-chain** ne faisaient rien). Les cinq compresseurs OFAD (Lumen, Thunder, Cement, Scalpel, Velvet) proposent maintenant **Interne**, **Bus 1 à 4** — remplis par le nouvel effet **Relais** (*Side-chain - Relais*) posé sur la piste qui pilote (la grosse caisse), comme le Mother Ducker d'Akai, avec sortie normale ou coupée (piste fantôme) — et **Pompe 1/2, 1/4, 1/8**, une pompe au tempo de la machine sans piste de grosse caisse (le seuil règle la profondeur ; le préréglage **Pompe** de Cement prend la Pompe 1/4).
 - **Vos samples sur les boîtes à rythmes** : Machine électronique, Boum 80, Club 90, Dragon Fist et Cut of the Beat ont la page **CHARGER** (comme les samplers) : un WAV par pad, pris dans n'importe quel dossier.
 - **Boîtes à rythmes** : **GLOBAL** et **ORBI** juste après la touche KIT (plus besoin de défiler après les 16 sons) ; **GLOBAL** réunit la **disposition des pads** et le volume. Les boutons dessinés qui ne menaient nulle part (« Mixage », « Bus », « Groupes », « Retard ») sont partis ; la ligne d'aide dit « rappuyer sur KIT : autres sons ».
 - **Pédale de maintien** (CC 64) sur tous les instruments.
 - **Arpèges** : l'arpège ne s'arrête plus quand la boucle de la machine revient au début ; il continue son motif.
 - **Good Doctor 2** : plus de claquement sur les notes rejouées ; les transpositions 9 à 16 de l'arpège quittent l'écran pour laisser la place à la touche ORBI (elles restent réglables dans GOLEM).
 
-**Mise à jour depuis la 1.2.0** : copier les nouveaux dossiers d'instruments `OFAD - VST - …` à la place des anciens (mêmes noms), puis **redémarrer la MPC / Force**. Garder les effets de la 1.2.0 (ils ne changent pas). Les projets s'ouvrent avec les nouvelles versions, l'Orbitorium y est à l'arrêt.
+**Mise à jour depuis la 1.2.0** : copier les nouveaux dossiers d'instruments `OFAD - VST - …` à la place des anciens (mêmes noms), puis **redémarrer la MPC / Force**. Remplacer aussi les effets par ceux de la 1.3.0 (side-chain) et ajouter **Relais**. Les projets s'ouvrent avec les nouvelles versions, l'Orbitorium y est à l'arrêt.

@@ -68,7 +68,7 @@ PLAYING
 - Last control "Volume" (plugin output).
 - ORBI key (every synth and drum machine, right after the first key; on drum machines after GLOBAL): the
   Orbitorium of GOLEM, without the animated diagram. It plays while the machine plays. First screen: on / off,
-  "ORBI preset" (the style presets of GOLEM: trance, psytrance, techno, drum & bass, dubstep, hardcore, free
+  "ORBI preset" ("Init" for a clean start, then the style presets of GOLEM: trance, psytrance, techno, drum & bass, dubstep, hardcore, free
   party...), scale, tonic, progression, circle of fifths; drum machines: 39 end-of-phrase ensemble variations
   (breaks that roll, accelerating rolls, triplets, snare build-ups, toms, kick rolls, stutter, half-time...).
   Next screen: "Orbit" chooses the orbit (Center, Orbit 1...), the other controls set that orbit (note or
@@ -107,6 +107,10 @@ YOUR SAMPLES, VOCODERS
 - Vocoders (Vocoder - Robot 78, Robot Choral, Spectral Vocal, Speak Synth) are EFFECTS: insert one on
   an audio track (microphone, voice, loop) or on the track to vocode; its sound is the voice. The carrier
   plays the note and chord set on its carrier page (effects get no MIDI notes on the machine).
+- Side-chain (compressors Lumen, Thunder, Cement, Scalpel, Velvet): on the machine an effect only hears its own
+  track. Insert "Side-chain - Relay" on the track that drives (the kick), choose its bus (1-4), and set the
+  compressor's "Side-chain" to the same bus; the Relay's output can be muted (ghost track). "Pump 1/2, 1/4,
+  1/8": a pump in time with the machine's tempo, without a kick track (the threshold sets the depth).
 - Not available on MPC / Force: the audio input track and the MIDI track of GOLEM.
 
 Source code: {REPO}

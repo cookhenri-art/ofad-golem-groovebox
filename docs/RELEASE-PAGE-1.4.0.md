@@ -57,7 +57,7 @@ Sur **tous les synthés** et **toutes les boîtes à rythmes** (page **Orbitoriu
 
 ### 🎛️ Aussi sur Akai Force et MPC
 
-Nouvelle version des **greffons pour Akai Force et MPC autonomes** : **Mycélium** et **Croc Glacé** arrivent, l'**Orbitorium** est sur tous les synthés et toutes les boîtes à rythmes (touche **ORBI** : préréglages par style, l'orbite choisie et la composition, sans le schéma animé), les chambres 2 et 3 de Mycélium **partagées** pour ménager le processeur, la **pédale de maintien** marche partout et l'arpège ne s'arrête plus au retour de boucle : **[page des greffons MPC / Force 1.3.0](https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.3.0)**.
+Nouvelle version des **greffons pour Akai Force et MPC autonomes** : **Mycélium** et **Croc Glacé** arrivent, l'**Orbitorium** est sur tous les synthés et toutes les boîtes à rythmes (touche **ORBI** : préréglages par style, l'orbite choisie et la composition, sans le schéma animé), les chambres 2 et 3 de Mycélium **partagées** pour ménager le processeur, le **side-chain** des compresseurs (nouvel effet **Relais**, pompes au tempo), la **pédale de maintien** marche partout et l'arpège ne s'arrête plus au retour de boucle : **[page des greffons MPC / Force 1.3.0](https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.3.0)**.
 
 ### 🔧 Aussi dans la 1.4
 - **Croc Glacé** : l'ORB bouge de nouveau en **élastique** et en **gravité** pendant la lecture au tempo.
@@ -184,7 +184,7 @@ On **every synth** and **every drum machine** (the **Orbitorium** page of the pa
 
 ### 🎛️ Also on Akai Force and MPC
 
-A new release of the **plugins for the standalone Akai Force and MPC**: **Mycelium** and **Frost Fang** arrive, the **Orbitorium** is on every synth and drum machine (**ORBI** key: style presets, the selected orbit and the composition, without the animated diagram), Mycelium's chambers 2 and 3 **shared** to spare the processor, the **sustain pedal** works everywhere and the arpeggio no longer stops when the loop goes back: **[MPC / Force plugins 1.3.0 page](https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.3.0)**.
+A new release of the **plugins for the standalone Akai Force and MPC**: **Mycelium** and **Frost Fang** arrive, the **Orbitorium** is on every synth and drum machine (**ORBI** key: style presets, the selected orbit and the composition, without the animated diagram), Mycelium's chambers 2 and 3 **shared** to spare the processor, **side-chain** for the compressors (new **Relay** effect, tempo pumps), the **sustain pedal** works everywhere and the arpeggio no longer stops when the loop goes back: **[MPC / Force plugins 1.3.0 page](https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.3.0)**.
 
 ### 🔧 Also in 1.4
 - **Frost Fang**: the ORB moves again in **elastic** and **gravity** during tempo-synced playback.

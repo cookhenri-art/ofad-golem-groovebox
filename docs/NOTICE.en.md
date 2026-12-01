@@ -1184,7 +1184,7 @@ step sequencer and the keyboard.
       **Sevenths** (m7, maj7); **Inversion bass**: the centre plays the bottom note of the chord (Am/C: C). The
       current chord is shown with its name, its inversion and a small keyboard, and the progression scrolls during
       playback.
-    - **Play** mode of each orbit: a note, the **chord** or a **short chord** (stab); **Follows chord**: no (pedal),
+    - **Play** mode of each orbit: a note, the **block chord** or a **short chord** (stab); **Follows chord**: no (pedal),
       transpose, or **magnet** (the note is pulled to the nearest chord note, on strong beats or on every note).
     - **Ornaments**, at the chosen probability: passing note, appoggiatura, neighbour note, held note, echo, random
       (marked in white on the orbit); **Anticipation**: a hit that falls on a beat arrives a sixteenth early, as in
@@ -1200,9 +1200,11 @@ step sequencer and the keyboard.
       notes.
     - The presets got the composition of their style, and **5 new ones** show it off: House piano (inverted chords),
       Dub techno (echoed stabs), Trance call / response, Goa sequence, Liquid (open sevenths).
-- **On MPC / Force**: the **ORBI** key gives the same settings; chord voicing and accent strength sit with the
-  harmony, play mode, ornament and anticipation with the chosen orbit, and a **Composition** screen is added when
-  there is room.
+    - **My orbits**, **orbit types** and **Init** keep or reset the composition too; orbits (or a sound with its
+      orbits) saved before 1.4 keep their playing (accent strength at 0 %).
+- **On MPC / Force**: the **ORBI** key gives the same settings; **Init** at the top of the preset menu; chord
+  voicing and accent strength sit with the harmony, play mode, ornament and anticipation with the chosen orbit,
+  and a **Composition** screen is added when there is room.
 - **Style presets** (the instrument's sound does not change): 42 for synths (trance, psytrance, techno, drum &
   bass, dubstep, hardcore, free party, house), 58 for drum machines (trance, psytrance, techno, breakbeat, big beat,
   electro, drum & bass, dubstep, hardcore, free party, build-ups and breaks). **Guided random** in the style (New,

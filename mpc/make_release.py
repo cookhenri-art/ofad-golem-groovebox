@@ -164,7 +164,7 @@ PLAYING
 - Last control "Volume" (plugin output).
 - ORBI key (every synth and drum machine, right after the first key; on drum machines after GLOBAL): the
   Orbitorium of GOLEM, without the animated diagram. It plays while the machine plays. First screen: on / off,
-  "ORBI preset" (the style presets of GOLEM: trance, psytrance, techno, drum & bass, dubstep, hardcore, free
+  "ORBI preset" ("Init" for a clean start, then the style presets of GOLEM: trance, psytrance, techno, drum & bass, dubstep, hardcore, free
   party...), scale, tonic, progression, circle of fifths; drum machines: 39 end-of-phrase ensemble variations
   (breaks that roll, accelerating rolls, triplets, snare build-ups, toms, kick rolls, stutter, half-time...).
   Next screen: "Orbit" chooses the orbit (Centre, Orbit 1...), the other controls set that orbit (note or
@@ -204,6 +204,11 @@ YOUR SAMPLES, VOCODERS
 - Vocoders (Vocodeur - Robot 78, Robot Choral, Spectral Vocal, Speak Synth) are EFFECTS: insert one on
   an audio track (microphone, voice, loop) or on the track to vocode; its sound is the voice. The carrier
   plays the note and chord set on the PORTEUSE page (effects get no MIDI notes on the machine).
+- Side-chain (compressors Lumen, Thunder, Cement, Scalpel, Velvet): on the machine an effect only hears its own
+  track. Insert "Side-chain - Relay" (French version: "Side-chain - Relais") on the track that drives (the kick),
+  choose its bus (1-4), and set the compressor's "Side-chain" to the same bus; the Relay's output can be muted
+  (ghost track). "Pump 1/2, 1/4, 1/8": a pump in time with the machine's tempo, without a kick track (the
+  threshold sets the depth).
 - Not available on MPC / Force: the audio input track and the MIDI track of GOLEM.
 
 Source code: {REPO}
@@ -229,7 +234,7 @@ JEU
 - Programmes = sons d'usine de GOLEM (programme 0 « Init » = réglages par défaut).
 - Touche ORBI (tous les synthés et toutes les batteries, juste après la première touche ; batteries : après
   GLOBAL) : l'Orbitorium de GOLEM, sans le schéma animé ; il joue pendant la lecture de la machine. Premier
-  écran : marche, « ORBI préréglage » (les préréglages par style de GOLEM), gamme, tonique, progression, cycle
+  écran : marche, « ORBI préréglage » (« Init » pour repartir de zéro, puis les préréglages par style de GOLEM), gamme, tonique, progression, cycle
   des quintes ; batteries : 39 variations d'ensemble de fin de phrase (breaks qui roulent, roulements
   accélérés, triolets, montées de caisse, toms, roulements de kick, stutter, demi-temps...). Écran suivant :
   « Orbite » choisit l'orbite (Centre, Orbite 1...), les autres réglages sont ceux de cette orbite (note ou
@@ -283,6 +288,11 @@ VOS SAMPLES, VOCODEURS
 - Vocodeurs (Vocodeur - Robot 78, Robot Choral, Spectral Vocal, Speak Synth) : ce sont des EFFETS. En insert
   sur une piste audio (micro, voix, boucle) ou sur la piste à vocoder : son son est la voix. La porteuse joue
   la note et l'accord réglés sur la page PORTEUSE (un effet ne reçoit pas de notes sur la machine).
+- Side-chain (compresseurs Lumen, Thunder, Cement, Scalpel, Velvet) : sur la machine, un effet n'entend que sa
+  propre piste. Poser « Side-chain - Relais » sur la piste qui pilote (la grosse caisse), choisir son bus
+  (1 à 4) et régler le « Side-chain » du compresseur sur le même bus ; la sortie du Relais peut être coupée
+  (piste fantôme). « Pompe 1/2, 1/4, 1/8 » : une pompe au tempo de la machine, sans piste de grosse caisse
+  (le seuil règle la profondeur).
 - Impossibles sur MPC / Force : la piste Entrée audio et la piste MIDI de GOLEM.
 
 BON À SAVOIR

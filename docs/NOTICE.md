@@ -1191,7 +1191,7 @@ la lecture, avec le séquenceur à pas et le clavier.
       (nappes, pianos) ; **Septièmes** (m7, maj7) ; **Basse du renversement** : le centre joue la note du bas de
       l'accord (La m / Do : Do). L'accord en cours s'affiche avec son nom, son renversement et un petit clavier, et
       la progression défile pendant la lecture.
-    - **Jeu** de chaque orbite : une note, l'**accord** ou un **accord court** (stab) ; **Suit l'accord** : non
+    - **Jeu** de chaque orbite : une note, l'**accord plaqué** ou un **accord court** (stab) ; **Suit l'accord** : non
       (pédale), transpose, ou **aimant** (la note est ramenée à la note de l'accord la plus proche, sur les temps
       forts ou sur toutes les notes).
     - **Ornements**, à la probabilité choisie : note de passage, appoggiature, broderie, note tenue, écho, au hasard
@@ -1208,9 +1208,11 @@ la lecture, avec le séquenceur à pas et le clavier.
       appoggiatures, broderies.
     - Les préréglages ont reçu la composition de leur style, et **5 nouveaux** la montrent : House piano (accords
       renversés), Dub techno (stabs en écho), Trance question / réponse, Marche goa, Liquid (septièmes ouvertes).
-- **Sur MPC / Force** : la touche **ORBI** donne les mêmes réglages ; la voix des accords et la force des accents
-  sont avec l'harmonie, jeu, ornement et anticipation avec l'orbite choisie, et un écran **Composition** s'ajoute
-  quand il reste la place.
+    - **Mes orbites**, les **types d'orbite** et **Init** gardent ou remettent aussi la composition ; des orbites
+      (ou un son avec ses orbites) enregistrées avant la 1.4 gardent leur jeu (force des accents à 0 %).
+- **Sur MPC / Force** : la touche **ORBI** donne les mêmes réglages ; **Init** en tête du menu des préréglages ; la
+  voix des accords et la force des accents sont avec l'harmonie, jeu, ornement et anticipation avec l'orbite
+  choisie, et un écran **Composition** s'ajoute quand il reste la place.
 - **Préréglages par style** (le son de l'instrument ne change pas) : 42 pour les synthés (trance, psytrance,
   techno, drum & bass, dubstep, hardcore, free party, house), 58 pour les batteries (trance, psytrance, techno, breakbeat,
   big beat, électro, drum & bass, dubstep, hardcore, free party, montées et breaks). **Hasard guidé** dans le style
