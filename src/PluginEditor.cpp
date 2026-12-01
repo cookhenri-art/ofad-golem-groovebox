@@ -697,7 +697,10 @@ juce::WebBrowserComponent::Options GrooveboxEditor::createOptions()
         const auto name = UserPresets::cleanName (strArg (a, 1, 120));
         if (folder.isEmpty() || name.isEmpty()) { done (json ("\"invalid\"")); return; }
         UserPresets::Values values;
-        if (auto* obj = juce::JSON::parse (strArg (a, 2, 200000)).getDynamicObject())
+        // 1er déc. 2026 (retour d'Henrico : « Nom invalide » à chaque enregistrement) : le texte lu est gardé dans une
+        // variable — l'objet d'un résultat temporaire était détruit avant d'être lu (aucune valeur, d'où le refus)
+        const auto parsed = juce::JSON::parse (strArg (a, 2, 200000));
+        if (auto* obj = parsed.getDynamicObject())
             for (const auto& p : obj->getProperties())
             {
                 if (values.size() >= 600) break;
