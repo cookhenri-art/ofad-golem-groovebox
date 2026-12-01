@@ -634,6 +634,63 @@ static void testMyceliumRetours()
         CHECK (gap (render ({ { "vie", 100.0f } }, { 48 }, 500), base) > 0.05, "myc : vie (défauts de la note)");
         CHECK (gap (render ({ { "peamt", 24.0f }, { "ped", 100.0f } }, { 48 }, 500), base) > 0.05, "myc : enveloppe Hauteur");
         CHECK (gap (render ({ { "feamt", -100.0f } }, { 48 }, 500), base) > 0.05, "myc : enveloppe Filtre (chambre 1)");
+        // 1er déc. 2026 (retour d'Henrico) : l'enveloppe Filtre sur les chambres 2 et 3, et cibles des gestes
+        {
+            const std::vector<std::pair<const char*, float>> two { { "c2mode", 0.0f }, { "c2time", 60.0f }, { "c2level", 80.0f }, { "c2fb", 40.0f }, { "c2cut", 3000.0f } };
+            auto with = [&] (std::vector<std::pair<const char*, float>> extra) { auto v = two; v.insert (v.end(), extra.begin(), extra.end()); return v; };
+            const auto b2 = render (two, { 48 }, 600);
+            CHECK (gap (render (with ({ { "fe2amt", -100.0f } }), { 48 }, 600), b2) > 0.05, "myc : enveloppe Filtre (chambre 2)");
+            CHECK (gap (render (with ({ { "c3mode", 0.0f }, { "c3time", 90.0f }, { "c3level", 80.0f }, { "c3cut", 3000.0f }, { "fe3amt", -100.0f } }), { 48 }, 600),
+                        render (with ({ { "c3mode", 0.0f }, { "c3time", 90.0f }, { "c3level", 80.0f }, { "c3cut", 3000.0f } }), { 48 }, 600)) > 0.05, "myc : enveloppe Filtre (chambre 3)");
+            CHECK (gap (render (with ({ { "g1", 100.0f }, { "g1l1dst", (float) my::dFeAmt2 }, { "g1l1amt", -100.0f } }), { 48 }, 600),
+                        render (with ({ { "g1", 100.0f }, { "g1l1dst", 0.0f } }), { 48 }, 600)) > 0.05, "myc : enveloppe Filtre des chambres en cible d'un geste");
+            CHECK (my::destNames().size() == (size_t) my::numDests && my::destNames()[(size_t) my::dFeAmt3] == "Env. filtre \xE2\x86\x92 chambre 3"
+                   && d.params[(size_t) d.indexOf ("co1dst")].choices[(size_t) my::numDests] == "Geste Mati\xC3\xA8re", "myc : 3 cibles ajout\xC3\xA9" "es \xC3\xA0 la fin (les gestes des couloirs suivent)");
+        }
+        // 1er déc. 2026 (greffon Force) : chambres 2 et 3 partagées par toutes les voix quand elles font écho
+        {
+            auto run = [&] (int shared, std::vector<std::pair<const char*, float>> set, std::vector<int> notes, int blocks, int offAt, bool* sharedNow) {
+                auto inst = createInstrument ("myc");
+                auto* my_ = dynamic_cast<grv::instruments::Mycelium*> (inst.get());
+                if (shared >= 0) my_->setSharedChambers (shared > 0); // -1 : comme GOLEM le règle
+                inst->prepare (48000.0, 32);
+                inst->setTempo (130.0);
+                auto p = defaults (d);
+                for (const auto& [id, v] : set) { const auto i = d.indexOf (id); if (i >= 0) p[(size_t) i] = v; }
+                std::vector<float> L (32), R (32), out;
+                for (int n : notes) inst->noteOn (n, 0.9f);
+                for (int k = 0; k < blocks; ++k)
+                {
+                    if (k == offAt) for (int n : notes) inst->noteOff (n);
+                    std::fill (L.begin(), L.end(), 0.0f); std::fill (R.begin(), R.end(), 0.0f);
+                    inst->setPosition (k * 32 / 48000.0 * 130.0 / 60.0, true);
+                    inst->render (L.data(), R.data(), 32, p.data());
+                    for (int i = 0; i < 32; ++i) out.push_back (L[(size_t) i]);
+                    if (sharedNow != nullptr && k == 200) *sharedNow = my_->sharedChambersNow();
+                }
+                return out;
+            };
+            auto rms = [] (const std::vector<float>& x, size_t a, size_t b) { double e = 0.0; for (size_t i = a; i < b && i < x.size(); ++i) e += (double) x[i] * x[i]; return std::sqrt (e / (double) std::max<size_t> (1, b - a)); };
+            const std::vector<std::pair<const char*, float>> echo { { "c2level", 60.0f }, { "c2fb", 50.0f }, { "c3level", 60.0f }, { "c3fb", 40.0f } };
+            bool on1 = false, on2 = true;
+            const auto solo = run (0, echo, { 48 }, 1500, -1, nullptr), soloSh = run (1, echo, { 48 }, 1500, -1, &on1);
+            std::printf ("  myc chambres partag\xC3\xA9" "es : une note, \xC3\xA9" "cart %.4f\n", gap (soloSh, solo));
+            CHECK (on1 && ok (soloSh) && gap (soloSh, solo) < 0.1, "myc : chambres partag\xC3\xA9" "es, une note : le m\xC3\xAA" "me son");
+            const auto chord = run (0, echo, { 48, 52, 55, 60 }, 1500, -1, nullptr), chordSh = run (1, echo, { 48, 52, 55, 60 }, 1500, -1, nullptr);
+            const auto r0 = rms (chord, 24000, 48000), r1 = rms (chordSh, 24000, 48000);
+            std::printf ("  myc chambres partag\xC3\xA9" "es : accord, %.2f dB d'\xC3\xA9" "cart\n", 20.0 * std::log10 (r1 / std::max (1.0e-9, r0)));
+            CHECK (ok (chordSh) && std::abs (20.0 * std::log10 (r1 / std::max (1.0e-9, r0))) < 4.0, "myc : chambres partag\xC3\xA9" "es, accord : niveau proche");
+            const auto tail = run (1, echo, { 48, 55 }, 9000, 300, nullptr);
+            CHECK (rms (tail, 300 * 32 + 9600, 300 * 32 + 19200) > 1.0e-4 && rms (tail, 8000 * 32, 9000 * 32) < 1.0e-5, "myc : chambres partag\xC3\xA9" "es, l'\xC3\xA9" "cho continue apr\xC3\xA8s le rel\xC3\xA2" "chement puis s'\xC3\xA9teint");
+            (void) run (1, { { "c2mode", 0.0f }, { "c2time", 1.0f }, { "c2level", 60.0f }, { "c2fb", 50.0f } }, { 48 }, 300, -1, &on2);
+            CHECK (! on2, "myc : chambre 2 tr\xC3\xA8s courte (1 ms) : pas partag\xC3\xA9" "e");
+            on2 = true; (void) run (1, { { "c2level", 60.0f }, { "c2fb", 50.0f }, { "fmmode", 1.0f }, { "fm12", 50.0f } }, { 48 }, 300, -1, &on2);
+            CHECK (! on2, "myc : FM sauvage : chambres pas partag\xC3\xA9" "es");
+            on2 = true; (void) run (1, { { "c2mode", 1.0f }, { "c2level", 60.0f }, { "c2fb", 50.0f } }, { 48 }, 300, -1, &on2);
+            CHECK (! on2, "myc : chambre 2 qui suit la note : pas partag\xC3\xA9" "e");
+            on2 = true; (void) run (-1, echo, { 48 }, 300, -1, &on2);
+            CHECK (! on2, "myc : GOLEM : chaque voix garde ses chambres (partage seulement dans le greffon Force)");
+        }
         CHECK (ok (render ({ { "ofroute", 1.0f }, { "faenv", 100.0f }, { "fes", 50.0f }, { "fer", 2000.0f } }, { 48 }, 500)), "myc : enveloppe Filtre (sortie)");
         for (int dst = 1; dst < my::numDests + my::numGestes; dst += 3)
             CHECK (ok (render ({ { "co1on", 1.0f }, { "co1dst", (float) dst }, { "co1amt", 100.0f }, { "co1motif", (float) (dst % 20) }, { "co2on", 1.0f }, { "co2dst", (float) ((dst * 7) % (my::numDests + my::numGestes)) },
@@ -1194,6 +1251,157 @@ static void testOrbitoriumV2Melodique (const ModuleDesc& d)
     CHECK (finite && e > 1.0e-3 && k == 64 + 43 && st[64 + 34] >= 0.0f && st[64 + 34] < 128.0f, "good doctor 2 joue l'orbitorium v2 (notes affich\xC3\xA9" "es)");
 }
 
+/** 30 nov. 2026 (demande d'Henrico : « je veux absolument tout ») : « Composition » de l'Orbitorium des synthés —
+    accords et renversements, jeu en accords, aimant, ornements, anticipations, variations ajoutées, formes de phrase,
+    emprunts, force des accents. */
+static void testOrbitoriumComposition (const ModuleDesc& d)
+{
+    const std::string name = "orbitorium v6 : composition (accords, renversements, ornements, formes, emprunts, accents)";
+    namespace ob = grv::instruments::orbi;
+    using V = std::vector<int>;
+    // réglages à la fin, positions figées ; à leurs valeurs de départ le jeu d'avant ne change pas
+    CHECK (d.indexOf ("omvoice") == d.indexOf ("omkp5") + 1 && d.indexOf ("om1play") == d.indexOf ("omvoice") + ob::v6Globals
+           && d.indexOf ("om2play") == d.indexOf ("om1play") + ob::v6Fields && d.indexOf ("om1antic") == d.indexOf ("om1play") + ob::zAntic
+           && d.indexOf ("omacct") == d.indexOf ("omvoice") + ob::zgAccT && d.indexOf ("om8antic") == (int) d.params.size() - 1, "v6 : positions (\xC3\xA0 la fin)");
+    CHECK (d.params[(size_t) d.indexOf ("omaccf")].def == 60.0f && d.params[(size_t) d.indexOf ("omvoice")].def == 0.0f && d.params[(size_t) d.indexOf ("om1orn")].def == 0.0f
+           && d.params[(size_t) d.indexOf ("om1follow")].choices.size() == 4 && d.params[(size_t) d.indexOf ("om1follow")].def == 1.0f
+           && d.params[(size_t) d.indexOf ("om1var")].choices.size() == (size_t) ob::numMelVars && ob::numMelVars == 20, "v6 : valeurs de d\xC3\xA9part (suit l'accord : Transpose ; 11 variations ajout\xC3\xA9" "es)");
+    ob::Ctx x; x.qps = 2.0; x.scale = 1; x.scaleSize = 7; x.scaleOnly = true; x.chordQ = 4.0;
+    ob::Orb o; o.mel = true; o.k = 1; o.hits = 3; o.lq = 1.0; o.motif = ob::mArp135; o.phrase = 16;
+    auto hits = [&] (double bars) { return orbiHits (o, x, bars); };
+    auto at = [&] (double t0, double t1) { V n; for (const auto& h : hits (4)) if (h.t >= t0 - 1.0e-9 && h.t < t1 - 1.0e-9) n.push_back (h.value); return n; };
+    // voix des accords (accord de la tonique, la mineur naturel : degrés 0 2 4)
+    CHECK (at (0, 1) == V ({ 0, 2, 4 }), "fondamental : inchang\xC3\xA9");
+    x.voice = ob::voInv1; CHECK (at (0, 1) == V ({ 2, 4, 7 }), "1er renversement (la tierce au grave)");
+    x.voice = ob::voInv2; CHECK (at (0, 1) == V ({ -3, 0, 2 }), "2e renversement (la quinte au grave, m\xC3\xAAme registre)");
+    x.voice = ob::voOpen; CHECK (at (0, 1) == V ({ 0, 4, 9 }), "accord ouvert (la tierce une octave plus haut)");
+    x.sev = true; CHECK (at (0, 1) == V ({ 0, 4, 6 }) && ob::chooseVoicing (ob::voOpen, 0, 0, 4, 7).w[2] == 6, "accord ouvert avec la septi\xC3\xA8me");
+    x.sev = false;
+    // conduite des voix : i – VI – III – VII, un accord par mesure : chaque note va à la note la plus proche
+    x.prog = 1; x.voice = ob::voLead;
+    CHECK (at (0, 1) == V ({ 0, 2, 4 }) && at (4, 5) == V ({ 0, 2, 5 }) && at (8, 9) == V ({ -1, 2, 4 }) && at (12, 13) == V ({ -1, 1, 3 }),
+           "conduite des voix (la do mi, la do fa, sol do mi, sol si r\xC3\xA9)");
+    x.voice = ob::voTurn; CHECK (at (0, 1) == V ({ 0, 2, 4 }) && at (4, 5) == V ({ 0, 2, 5 }) && at (8, 9) == V ({ -1, 2, 4 }), "renversement qui tourne");
+    x.voice = ob::voRoot;
+    CHECK (at (4, 5) == V ({ -2, 0, 2 }), "fondamental : la progression transpose comme avant");
+    // le centre garde la fondamentale, sauf avec « basse du renversement »
+    o.k = 0; x.voice = ob::voInv1;
+    CHECK (at (0, 1) == V ({ 0, 2, 4 }), "le centre garde la fondamentale");
+    x.bassInv = true; CHECK (at (0, 1) == V ({ 2, 4, 7 }), "basse du renversement : le centre joue la note du bas");
+    x.bassInv = false; o.k = 1; x.voice = ob::voRoot;
+    // jeu en accords
+    o.motif = ob::mFixed; o.hits = 1; o.lq = 4.0; o.play = ob::plChord;
+    {
+        const auto v = hits (2);
+        CHECK (v.size() == 6 && v[0].value == 0 && v[1].value == 2 && v[2].value == 4 && v[0].t == v[2].t && v[2].ci == 2
+               && v[3].value == -2 && v[5].value == 2, "jeu en accords : les 3 notes de l'accord en cours");
+        x.voice = ob::voLead; const auto w = hits (2); CHECK (w[3].value == 0 && w[4].value == 2 && w[5].value == 5, "accords en conduite des voix");
+        x.sev = true; CHECK (hits (1).size() == 4 && hits (1)[3].value == 6, "septi\xC3\xA8mes : 4 notes");
+        x.sev = false; x.voice = ob::voRoot;
+        o.play = ob::plStab; CHECK (hits (1)[0].len < 0.4f && hits (1)[0].len > 0.3f, "accord court (stab)");
+        o.play = ob::plNote;
+    }
+    // aimant : sur les temps forts, ou partout (la mineur : la do mi = 0 2 4)
+    x.prog = 0;
+    o.motif = ob::mUp; o.amb = 6; o.hits = 8; o.lq = 4.0; o.follow = ob::flMagnetAll;
+    { bool ok = true; for (const auto& h : hits (1)) ok = ok && (((h.value % 7) + 7) % 7 == 0 || ((h.value % 7) + 7) % 7 == 2 || ((h.value % 7) + 7) % 7 == 4); CHECK (ok, "aimant (toutes les notes) : les notes de l'accord seulement"); }
+    o.follow = ob::flMagnetStrong;
+    { const auto v = hits (1); CHECK (v.size() == 8 && v[1].value == 1 && v[3].value == 3 && v[5].value == 5 && v[6].value == 7, "aimant (temps forts) : les notes hors temps restent libres"); }
+    o.follow = ob::flTranspose;
+    // ornements (probabilité 100 %)
+    o.motif = ob::mArp135; o.hits = 4; o.lq = 4.0; o.ornp = 1.0;
+    const auto plainN = hits (1).size();
+    o.orn = ob::onEcho; { const auto v = hits (1); CHECK (v.size() == 2 * plainN && v[1].kind == 1 && std::abs (v[1].t - 0.1875) < 1.0e-9 && v[1].vel < v[0].vel, "\xC3\xA9" "cho : la note rejou\xC3\xA9" "e 3/16 plus tard, plus douce"); }
+    o.orn = ob::onAppog; { const auto v = hits (2); CHECK (v.size() == 8 + 8 && v[1].value == v[2].value + 1 && v[2].t - v[1].t > 0.24, "appoggiature : la voisine au-dessus une double avant"); }
+    o.orn = ob::onBrod; { const auto v = hits (1); CHECK (v.size() == 3 * plainN && v[1].value == v[0].value + 1 && v[2].value == v[0].value, "broderie : note, voisine, note"); }
+    o.orn = ob::onPass; { const auto v = hits (1); CHECK (v.size() > plainN && v[1].kind == 1 && v[1].value == 1, "note de passage entre deux notes \xC3\xA0 une tierce"); }
+    o.orn = ob::onHold; { const auto v = hits (1); CHECK (v.size() == 2 && v[0].len < -1.5f, "note tenue : elle couvre la suivante, qui ne joue pas"); }
+    o.orn = ob::onRandom; o.ornp = 0.5;
+    {
+        auto sig = [&] { std::vector<long long> sg; for (const auto& h : hits (8)) sg.push_back (std::llround (h.t * 96.0) * 1000 + h.value); return sg; };
+        const auto a1 = sig(), a2 = sig(); x.seed = 7; const auto a3 = sig(); x.seed = 1;
+        CHECK (a1 == a2 && a1 != a3, "ornements au hasard : m\xC3\xAAme graine, m\xC3\xAAmes ornements ; autre graine, autres ornements");
+    }
+    o.orn = ob::onNone; o.ornp = 0.25;
+    // anticipation : un coup sur un temps arrive une double croche avant (s'il y a la place)
+    o.hits = 1; o.lq = 1.0; o.antic = 1.0;
+    { const auto v = hits (1); bool ok = v.size() == 4; for (const auto& h : v) ok = ok && std::abs (h.t - std::floor (h.t) - 0.75) < 1.0e-9 && h.kind == 2; CHECK (ok, "anticipation : les coups sur les temps une double avant"); }
+    o.hits = 4; o.grid = 2; { const auto v = hits (1); bool ok = v.size() == 16; for (const auto& h : v) ok = ok && h.kind == 0; CHECK (ok, "anticipation : pas de place, pas d'anticipation"); }
+    o.grid = 0; o.antic = 0.0;
+    // variations ajoutées (dernier tour de la phrase : 4 tours d'une mesure)
+    o.hits = 4; o.lq = 4.0; o.phrase = 4; o.motif = ob::mUp; o.amb = 4;
+    auto lastBar = [&] (int var) { o.var = var; std::vector<ob::Hit> v; for (const auto& h : hits (4)) if (h.t >= 12.0 - 0.3) v.push_back (h); return v; };
+    { const auto v = lastBar (ob::vRit); CHECK (v.size() == 2 && v[0].len < -1.5f, "ralenti : un coup sur deux, notes li\xC3\xA9" "es"); }
+    { const auto v = lastBar (ob::vTrip); CHECK (v.size() == 6 && std::abs (v[4].t - (15.0 + 1.0 / 3.0)) < 1.0e-9, "triolets de fin"); }
+    { const auto v = lastBar (ob::vLegato); CHECK (v.size() == 4 && v[0].len < -1.0f, "legato"); }
+    o.grid = 2; { const auto v = lastBar (ob::vShiftStep); o.grid = 0; CHECK (v.size() == 4 && std::abs (v[0].t - 12.25) < 1.0e-9, "d\xC3\xA9" "calage d'un pas"); }
+    { const auto v = lastBar (ob::vEcho); CHECK (v.size() == 8, "\xC3\xA9" "cho sur toutes les notes"); }
+    { const auto v = lastBar (ob::vBrod); CHECK (v.size() == 12, "broderies sur toutes les notes"); }
+    { const auto v = lastBar (ob::vAntic); CHECK (v.size() >= 3 && std::abs (v[0].t - 11.75) < 1.0e-9 && v[0].kind == 2, "anticipations"); }
+    { const auto v = lastBar (ob::vInv1); const auto w = lastBar (ob::vNone); CHECK (v.size() == w.size() && v[0].value == 4 && w[0].value == 2 && v[3].value == 2 && w[3].value == 0, "accord renvers\xC3\xA9 (1er) sur le dernier tour"); }
+    { const auto v = lastBar (ob::vInvUp); CHECK (v.size() == 4 && v[1].value > lastBar (ob::vNone)[1].value, "renversements qui montent"); }
+    o.var = ob::vNone;
+    // formes de phrase (orbites autour du centre, au tempo)
+    o.hits = 4; o.lq = 4.0; o.phrase = 16; o.motif = ob::mUp; o.amb = 6; o.mlen = 4; // 0 2 4 6 à chaque mesure
+    {
+        x.form = ob::fmQA;
+        const auto v = hits (4);
+        CHECK (v.size() == 16 && v[7].value == 4 && v[15].value == 7 && v[3].value == 6 && v[11].value == 6, "question / r\xC3\xA9ponse : la 2e mesure finit sur la quinte, la 4e sur la tonique");
+        x.form = ob::fmMarchDown; const auto w = hits (2); CHECK (w[4].value == w[0].value - 1 && w[5].value == w[1].value - 1, "marche descendante : un degr\xC3\xA9 plus bas \xC3\xA0 chaque mesure");
+        x.form = ob::fmMarchThirds; const auto y = hits (2); CHECK (y[4].value == y[0].value - 2, "marche par tierces");
+        x.form = ob::fmAABA; o.var = ob::vOctave; o.phrase = 4;
+        const auto z = hits (4); CHECK (z[8].value == z[0].value + 7 && z[12].value == z[0].value, "A A A\xE2\x80\xB2 A : la variation sur la 3e mesure");
+        o.k = 0; x.form = ob::fmMarchDown; o.var = ob::vNone; const auto c0 = hits (2); CHECK (c0[4].value == c0[0].value, "les formes laissent le centre (la basse) tranquille");
+        o.k = 1; x.form = ob::fmFree; o.mlen = 0;
+    }
+    // emprunts : quelques accords changent de couleur (gammes à 7 notes seulement)
+    {
+        o.motif = ob::mArp135; o.hits = 3; o.lq = 1.0; x.prog = 1;
+        auto alts = [&] { int nz = 0; bool ok = true; for (const auto& h : orbiHits (o, x, 64)) { nz += h.alt != 0; ok = ok && h.alt >= -1 && h.alt <= 1; } return ok ? nz : -1; };
+        CHECK (alts() == 0, "sans emprunt : aucune alt\xC3\xA9ration");
+        x.borrow = 2; const auto nz = alts();
+        CHECK (nz > 0, "emprunts (souvent) : des notes alt\xC3\xA9r\xC3\xA9" "es d'un demi-ton");
+        CHECK (ob::borrowAlt (1, 0, 2) == 1 && ob::borrowAlt (1, 4, 6) == 1 && ob::borrowAlt (0, 3, 5) == -1 && ob::borrowAlt (0, 6, 6) == -1, "emprunts : tierce picarde, V majeur en mineur ; iv et \xE2\x99\xAD" "VII en majeur");
+        x.scale = 9; x.scaleSize = 5; CHECK (alts() == 0, "emprunts ignor\xC3\xA9s sur une pentatonique");
+        x.scale = 1; x.scaleSize = 7; x.borrow = 0; x.prog = 0;
+    }
+    // accords dans la gamme (demi-tons, toutes les voix)
+    {
+        ob::Ctx y = x; y.scaleOnly = false; y.prog = 1; y.sev = true;
+        ob::Orb q = o; q.play = ob::plChord; q.motif = ob::mFixed; q.hits = 1; q.lq = 4.0;
+        bool ok = true;
+        for (int vo = 0; vo < ob::numVoices; ++vo)
+        {
+            y.voice = vo;
+            for (const auto& h : orbiHits (q, y, 8)) { const int s = ((h.value % 12) + 12) % 12; bool in = false; for (int i = 0; i < 7; ++i) in = in || ob::scales()[1].st[i] == s; ok = ok && in; }
+        }
+        CHECK (ok, "les accords restent dans la gamme (toutes les voix, septi\xC3\xA8mes)");
+    }
+    // force des accents : l'écart s'élargit, les accents montent ; sur la durée : longues et courtes
+    {
+        ob::Orb q; q.mel = true; q.k = 1; q.hits = 16; q.lq = 4.0; q.grid = 2; q.acc = ob::aTrance; q.vel = 0.8;
+        auto run = [&] (double f, int target, float& lo, float& hi, float& lmin, float& lmax) {
+            ob::Ctx y = x; y.accF = f; y.accT = target; lo = 2.0f; hi = 0.0f; lmin = 9.0f; lmax = -9.0f;
+            for (const auto& h : orbiHits (q, y, 1)) { lo = std::min (lo, h.vel); hi = std::max (hi, h.vel); lmin = std::min (lmin, h.len); lmax = std::max (lmax, h.len); }
+        };
+        float lo0, hi0, a, b, lo1, hi1, l1, l2, lo2, hi2, l3, l4;
+        run (0.0, ob::atBoth, lo0, hi0, a, b);
+        run (0.6, ob::atBoth, lo1, hi1, l1, l2);
+        CHECK (a == 1.0f && b == 1.0f && lo1 < lo0 - 0.05f && hi1 > hi0 + 0.1f && hi1 > 0.95f, "force des accents : notes faibles plus douces, accents \xC3\xA0 pleine v\xC3\xA9locit\xC3\xA9");
+        CHECK (l1 < 0.8f && l2 > 1.15f, "accents sur la dur\xC3\xA9" "e : accent long, note faible courte");
+        run (0.6, ob::atDur, lo2, hi2, l3, l4);
+        CHECK (lo2 == lo0 && hi2 == hi0 && l3 < 0.8f, "accents sur la dur\xC3\xA9" "e seulement : la v\xC3\xA9locit\xC3\xA9 ne change pas");
+        q.acc = ob::aNone; run (1.0, ob::atBoth, lo2, hi2, l3, l4); CHECK (lo2 == hi2 && l3 == 1.0f && l4 == 1.0f, "sans accents : la force ne change rien");
+    }
+    // même graine, même jeu (tout réglé)
+    {
+        x.voice = ob::voLead; x.sev = true; x.prog = 12; x.form = ob::fmQA; x.borrow = 2; x.accF = 0.6;
+        o.orn = ob::onRandom; o.ornp = 0.4; o.antic = 0.3; o.var = ob::vTrip; o.phrase = 4; o.motif = ob::mWalk; o.hits = 5; o.lq = 2.0; o.grid = 2;
+        auto sig = [&] { std::vector<long long> sg; for (const auto& h : hits (16)) sg.push_back (std::llround (h.t * 960.0) * 100000 + h.value * 100 + h.alt * 10 + h.kind); return sg; };
+        CHECK (sig() == sig() && ! sig().empty(), "m\xC3\xAAme graine, m\xC3\xAAme jeu (tous les r\xC3\xA9glages)");
+    }
+}
+
 static void testOrbitoriumMelodique()
 {
     const std::string name = "orbitorium m\xC3\xA9lodique (good doctor 2)";
@@ -1213,7 +1421,7 @@ static void testOrbitoriumMelodique()
     // v4 (29 nov. 2026) : cycle des quintes, après la v3
     CHECK (d.indexOf ("omkeyper") == d.indexOf ("omkeymove") + 1, "v4 : cycle des quintes (\xC3\xA0 la fin)");
     // v5 (29 nov. 2026) : progression manuelle (5 cases), après la v4
-    CHECK (d.indexOf ("omkp1") == d.indexOf ("omkeyper") + 1 && d.indexOf ("omkp5") == d.indexOf ("omkp1") + 4 && d.indexOf ("omkp5") == (int) d.params.size() - 1
+    CHECK (d.indexOf ("omkp1") == d.indexOf ("omkeyper") + 1 && d.indexOf ("omkp5") == d.indexOf ("omkp1") + 4 && d.indexOf ("omvoice") == d.indexOf ("omkp5") + 1
            && d.params[(size_t) d.indexOf ("omkp1")].choices.size() == 25 && d.params[(size_t) d.indexOf ("omkp1")].def == 0.0f, "v5 : ordre manuel des tonalit\xC3\xA9s (\xC3\xA0 la fin, vide)");
     {
         // la m (13), do (1), mi m (14), sol (2) : depuis une tonique la et la pentatonique mineure (9)
@@ -1333,6 +1541,7 @@ static void testOrbitoriumMelodique()
         CHECK (plain >= 6 && arped >= 3 * plain && lateE < 1.0e-6, "arp\xC3\xA8ge des orbites : plus de d\xC3\xA9parts de notes, rien de tenu \xC3\xA0 l'arr\xC3\xAAt");
     }
     testOrbitoriumV2Melodique (d);
+    testOrbitoriumComposition (d);
 }
 
 /** 29 nov. 2026 : l'Orbitorium mélodique sur tous les synthés — réglages à la fin (projets d'avant à l'arrêt), les
@@ -1349,7 +1558,7 @@ static void testOrbitoriumTousSynthes()
         if (base < 0) continue;
         ++n;
         const auto t = d.type;
-        CHECK (d.indexOf ("omkp5") == (int) d.params.size() - 1 && d.indexOf ("om1note") == base + ob::melGlobals
+        CHECK (d.indexOf ("om8antic") == (int) d.params.size() - 1 && d.indexOf ("om1note") == base + ob::melGlobals
                && d.params[(size_t) base].def == 0.0f, (t + " : r\xC3\xA9glages \xC3\xA0 la fin, \xC3\xA0 l'arr\xC3\xAAt").c_str());
         auto energy = [&] (bool on, int* stCount) {
             auto inst = createInstrument (t);

@@ -58,7 +58,7 @@ let orbitClip: { mel: boolean; from: string; values: Record<string, number> } | 
 
 type Orbit = {
   pad: number; gate: number; len: number; hits: number; rot: number; free: number; vel: number; prob: number; back: boolean; mute: boolean; solo: boolean; lock: boolean;
-  grid: number; acc: number; vari: number; phrase: number; motif: number; amb: number; mlen: number; follow: boolean;
+  grid: number; acc: number; vari: number; phrase: number; motif: number; amb: number; mlen: number; follow: number;
   step: number; shift: number;
 };
 
@@ -136,7 +136,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
       free: get(`${id}free`), vel: get(`${id}vel`) / 100, prob: get(`${id}prob`) / 100, back: get(`${id}dir`) > 0.5,
       mute: get(`${id}mute`) > 0.5, solo: get(`${id}solo`) > 0.5, lock: get(`${id}lock`) > 0.5,
       grid: Math.round(get(`${id}grid`)), acc: Math.round(get(`${id}acc`)), vari: Math.round(get(`${id}var`)), phrase: Math.round(get(`${id}phrase`) || 0),
-      motif: Math.round(get(mel ? `${id}motif` : `${id}rmotif`)), amb: Math.round(get(`${id}amb`)) || 4, mlen: Math.round(get(`${id}mlen`)), follow: !v2 || get(`${id}follow`) > 0.5,
+      motif: Math.round(get(mel ? `${id}motif` : `${id}rmotif`)), amb: Math.round(get(`${id}amb`)) || 4, mlen: Math.round(get(`${id}mlen`)), follow: !v2 ? 1 : Math.round(get(`${id}follow`)), // 30 nov. 2026 : 4 choix (Non, Transpose, Aimant temps forts / toutes)
       step: Math.round(get(`${id}step`)), shift: Math.round(get(`${id}shift`)),
     };
   };

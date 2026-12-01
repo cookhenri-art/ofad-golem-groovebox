@@ -10,6 +10,7 @@
 
 #include <set>
 #include <map>
+#include <cstring>
 #include "engine/Catalog.h"
 #include "engine/PresetOrder.h"
 #include "UserPresets.h"
@@ -3183,7 +3184,7 @@ juce::ValueTree GrooveboxProcessor::projectToTree (bool withSamples) const
     // version 4 : 20 modes d'arpège (8 avant) ; version 5 : réserve de 6 dB (poly à chorus, wave morph) ;
     // version 6 : division par pattern ; version 7 : divisions au tempo jusqu'à 16 mesures ;
     // version 8 : 64 ondes pour l'oscillateur 3 du wave morph
-    project.setProperty ("version", 23, nullptr); // 23 : 31 variations d'ensemble ajoutées à l'Orbitorium des batteries (8 avant) ; 22 : 18 gammes du monde ajoutées à l'Orbitorium (15 avant) ; 21 : 11 accents de volume ajoutés à l'Orbitorium (8 avant) ; 20 : déclin des pads de synthèse appliqué à leur échantillon ; 19 : 3 modes de LFO ajoutés (une fois, tenu, demi-cycle) ; 18 : Pieuvre 8 à 8 pistes internes (anciennes pistes Pieuvre regroupées) ; 17 : réserve commune de Pieuvre 8 (153 choix d'emplacement) ; 16 : Hopscotch à 64 pas (51 choix par pas) ; 15 : 12 algorithmes dans l'Atmosphère (5 avant) ; 12 : position W (onde choisie) dans les générateurs de l'orbiteur ; 13 : bus de groupe (canaux 21 à 24) ; 14 : « Prise de son » ajoutée aux sources des vocodeurs
+    project.setProperty ("version", 24, nullptr); // 24 : Orbitorium des synthés (« Composition » : 11 variations ajoutées, « suit l'accord » à 4 choix, force des accents à 0 % pour les projets d'avant) et Mycélium (3 cibles ajoutées) ; 23 : 31 variations d'ensemble ajoutées à l'Orbitorium des batteries (8 avant) ; 22 : 18 gammes du monde ajoutées à l'Orbitorium (15 avant) ; 21 : 11 accents de volume ajoutés à l'Orbitorium (8 avant) ; 20 : déclin des pads de synthèse appliqué à leur échantillon ; 19 : 3 modes de LFO ajoutés (une fois, tenu, demi-cycle) ; 18 : Pieuvre 8 à 8 pistes internes (anciennes pistes Pieuvre regroupées) ; 17 : réserve commune de Pieuvre 8 (153 choix d'emplacement) ; 16 : Hopscotch à 64 pas (51 choix par pas) ; 15 : 12 algorithmes dans l'Atmosphère (5 avant) ; 12 : position W (onde choisie) dans les générateurs de l'orbiteur ; 13 : bus de groupe (canaux 21 à 24) ; 14 : « Prise de son » ajoutée aux sources des vocodeurs
 
     for (int t = 0; t < numTracks; ++t)
     {
@@ -3601,9 +3602,36 @@ void GrooveboxProcessor::projectFromTree (const juce::ValueTree& projectIn)
 float GrooveboxProcessor::migrateValue (int version, int g, float v) const
 {
     // Réglages rangés par une version plus ancienne du format de projet (projet, photo ou scène).
-    if (version >= 23 || g < 0) return v;
+    if (version >= 24 || g < 0) return v;
     const auto* d = engine.describe (g);
     if (d == nullptr) return v;
+    if (const auto local = localOf (g); local >= instrumentBase && local < insertBase && d->id.size() >= 5)
+    {
+        const auto& id = d->id;
+        const auto digitsBetween = [&id] (size_t a, size_t b) { if (b <= a) return false; for (size_t k = a; k < b; ++k) if (! std::isdigit ((unsigned char) id[k])) return false; return true; };
+        const auto endsWith = [&id] (const char* t) { const auto n = std::strlen (t); return id.size() > n && id.compare (id.size() - n, n, t) == 0; };
+        const auto remap = [&] (int nOld) { return juce::jlimit (0, nOld - 1, (int) std::floor (v * (float) nOld)); };
+        // version 24 (30 nov. 2026, « Composition » de l'Orbitorium des synthés) : 11 variations ajoutées à la fin
+        // (9 choix avant), « suit l'accord » passe de Non / Oui à 4 choix (Transpose = l'ancien Oui)
+        if (id[0] == 'o' && id[1] == 'm' && endsWith ("var") && digitsBetween (2, id.size() - 3) && d->choices.size() == 20)
+            return d->toNorm ((float) remap (9));
+        if (id[0] == 'o' && id[1] == 'm' && endsWith ("follow") && digitsBetween (2, id.size() - 6) && d->choices.size() == 4)
+            return d->toNorm ((float) remap (2));
+        // version 24 (1er déc. 2026) : Mycélium, 3 cibles ajoutées à la fin des cibles des gestes, des routes de l'ORB
+        // (61 choix avant) et des couloirs (77 avant : les 16 gestes, à la fin, reculent de 3)
+        const bool linkDst = id[0] == 'g' && endsWith ("dst") && id.find ('l') != std::string::npos && digitsBetween (1, id.find ('l'))
+                             && digitsBetween (id.find ('l') + 1, id.size() - 3);
+        const bool routeDst = id[0] == 'r' && endsWith ("dst") && digitsBetween (1, id.size() - 3);
+        if ((linkDst || routeDst) && d->choices.size() == 64 && d->choices.back() == "Env. filtre \xE2\x86\x92 chambre 3")
+            return d->toNorm ((float) remap (61));
+        if (id[0] == 'c' && id[1] == 'o' && endsWith ("dst") && digitsBetween (2, id.size() - 3) && d->choices.size() == 80
+            && d->choices[63] == "Env. filtre \xE2\x86\x92 chambre 3")
+        {
+            const auto i = remap (77);
+            return d->toNorm ((float) (i >= 61 ? i + 3 : i));
+        }
+    }
+    if (version >= 23) return v;
     // version 23 (30 nov. 2026) : 31 variations d'ensemble ajoutées à la fin (8 choix avant), réglage « orbiensvar »
     // des batteries
     if (const auto local = localOf (g); local >= instrumentBase && local < insertBase && d->id == "orbiensvar" && d->choices.size() == 39)
@@ -3958,6 +3986,11 @@ void GrooveboxProcessor::applyProjectContent (const juce::ValueTree& project, bo
                 setMidiMapping (clampInt (c.getProperty ("kind"), 0, 1, 0), clampInt (c.getProperty ("ch"), 0, 15, 0), clampInt (c.getProperty ("num"), 0, 127, 0), target);
         }
     }
+    // version 24 : la force des accents de l'Orbitorium des synthés vaut 60 % au départ ; un projet plus ancien la
+    // garde à 0 % (ses accents jouent comme avant)
+    if (version < 24)
+        for (int g = 0; g < numSlots; ++g)
+            if (const auto* d = engine.describe (g); d != nullptr && d->id == "omaccf") engine.setParam (g, d->toNorm (0.0f));
     // version 20 : le déclin d'un pad de synthèse agit aussi sur l'échantillon qu'on y dépose ; un projet
     // plus ancien lisait ces échantillons en entier : leur déclin est mis au maximum (son inchangé)
     for (const auto& [st, si] : wholeSamplePads) openSampleDecay (st, si);
@@ -4113,7 +4146,8 @@ void GrooveboxProcessor::restoreSnapshot (const juce::ValueTree& snap)
     {
         const auto* d = engine.describe (g);
         if (d == nullptr || (localOf (g) >= modAmountBase && localOf (g) < modAmountBase + numModAssigns)) continue; // profondeurs : avec les modulations
-        const auto v = target[(size_t) g] >= 0.0f ? target[(size_t) g] : d->toNorm (d->def);
+        // version 24 : force des accents de l'Orbitorium à 0 % dans une photo plus ancienne (comme au chargement)
+        const auto v = target[(size_t) g] >= 0.0f ? target[(size_t) g] : d->toNorm (snapVersion < 24 && d->id == "omaccf" ? 0.0f : d->def);
         if (std::abs (engine.getParam (g) - v) >= 1.0e-6f) engine.setParam (g, v);
     }
 

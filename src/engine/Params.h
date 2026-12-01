@@ -227,7 +227,9 @@ inline bool isOrbiParamId (const std::string& id) noexcept
     if (id.rfind ("orbi", 0) == 0) return true;
     if (id.size() >= 3 && id[0] == 'o' && (id[1] == 'm' || id[1] == 'b') && id[2] >= '0' && id[2] <= '9') return true;
     static const char* const melGlobals[] { "omon", "omswing", "omscale", "omroot", "omoct", "omscaleonly", "omrange", "omprog", "omchord",
-                                            "omevol", "omevolper", "omseed", "omkeymove", "omkeyper", "omkp1", "omkp2", "omkp3", "omkp4", "omkp5" };
+                                            "omevol", "omevolper", "omseed", "omkeymove", "omkeyper", "omkp1", "omkp2", "omkp3", "omkp4", "omkp5",
+                                            // 30 nov. 2026 : « Composition »
+                                            "omvoice", "om7th", "ombass", "omform", "omborrow", "omaccf", "omacct" };
     if (id.rfind ("om", 0) == 0)
         for (const auto* g : melGlobals)
             if (id == g) return true;

@@ -7760,5 +7760,7 @@
 "avec orbites": "with orbits",
 "Enregistré pendant que l'Orbitorium était en marche : le son ramène ses orbites": "Saved while the Orbitorium was running: the sound brings back its orbits",
 "Orbitorium en marche : ses orbites partent avec le son": "Orbitorium running: its orbits are saved with the sound",
-"Un son enregistré avec ses orbites les ramène quand on le choisit ; un son sans orbites laisse celles de la piste": "A sound saved with its orbits brings them back when chosen; a sound without orbits leaves the track's orbits in place"
+"Un son enregistré avec ses orbites les ramène quand on le choisit ; un son sans orbites laisse celles de la piste": "A sound saved with its orbits brings them back when chosen; a sound without orbits leaves the track's orbits in place",
+"La coupure de chaque chambre (ses boutons Chambre 1, 2, 3) et du double filtre de sortie (leurs boutons Enveloppe) suit cette enveloppe ; les trois quantités sont aussi des cibles des gestes, de l'ORB et des couloirs": "The cutoff of each chamber (its Chamber 1, 2, 3 knobs) and of the output double filter (their Envelope knobs) follows this envelope; the three amounts are also targets for the gestures, the ORB and the lanes",
+"Ch. #": "Ch. #"
 }

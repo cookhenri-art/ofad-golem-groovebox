@@ -234,13 +234,14 @@ MYCELIUM = [
                                           ("sprafmode", "Motif"), ("spnoise", "Bruit"), ("spsrc", "Source"), ("spbow", "Archet"),
                                           ("smpgain", "Gain éch.")], 2)],
         [("Étincelle", 2, [("sa", "Attaque", "fader"), ("sd", "Déclin", "fader"), ("ss", "Maintien", "fader"), ("sr", "Relâchement", "fader")], 1),
-         ("Env. filtre", 4, [("ofenva", "Attaque"), ("ofenvd", "Déclin"), ("fes", "Maintien"), ("fer", "Relâchement"), ("feamt", "→ chambre 1")], 1),
-         ("Env. hauteur", 5, [("pea", "Attaque"), ("ped", "Déclin"), ("pes", "Maintien"), ("per", "Relâchement"), ("peamt", "Quantité")], 1),
-         ("Vie", 6, [("vie", "Vie de la note")], 1)],
+         # 1er déc. 2026 (retour d'Henrico) : l'enveloppe Filtre sur les trois chambres
+         ("Env. filtre", 4, [("ofenva", "Attaque"), ("ofenvd", "Déclin"), ("fes", "Maintien"), ("fer", "Relâchement"), ("feamt", "→ chambre 1"),
+                             ("fe2amt", "→ chambre 2"), ("fe3amt", "→ chambre 3")], 2),
+         ("Env. hauteur", 5, [("pea", "Attaque"), ("ped", "Déclin"), ("pes", "Maintien"), ("per", "Relâchement"), ("peamt", "Quantité")], 1)],
         [("Voix et sortie", 0, [("vmode", "Jeu"), ("voices", "Voix"), ("univoices", "Unisson"), ("unidetune", "Désaccord"),
                                 ("glide", "Glissé"), ("tune", "Accord"), ("spread", "Largeur"), ("level", "Volume"), ("__volume__",)], 2),
          ("Jeu", 1, [("velamp", "Vél. ampli"), ("tail", "Queue", "big"), ("intric", "Intrication")], 1),
-         ("Accordage", 7, [("tunsys", "Accordage", "menu"), ("tunroot", "Tonique"), ("tunref", "Diapason")], 1)],
+         ("Accordage et vie", 7, [("tunsys", "Accordage", "menu"), ("tunroot", "Tonique"), ("tunref", "Diapason"), ("vie", "Vie de la note")], 1)],
     ]),
     ("CHAMBRES", [
         _chamber(1, 1), _chamber(2, 2), _chamber(3, 7),

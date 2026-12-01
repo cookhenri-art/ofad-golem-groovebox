@@ -315,9 +315,10 @@ export function MycNet({ channel, module: m }: { channel: number; module: Module
 
 /* ---------- enveloppes en onglets ---------- */
 
-const ENV_TABS: { label: string; ids: string[]; amt?: string; tip: string }[] = [
+const ENV_TABS: { label: string; ids: string[]; amt?: string; amts?: [string, string][]; tip: string }[] = [
   { label: "Étincelle", ids: ["sa", "sd", "ss", "sr"], tip: "Combien de temps l'étincelle nourrit les chambres" },
-  { label: "Filtre", ids: ["ofenva", "ofenvd", "fes", "fer"], amt: "feamt", tip: "La coupure de la chambre 1 (Quantité) et du double filtre de sortie (leurs boutons Enveloppe) suit cette enveloppe" },
+  // 1er déc. 2026 (retour d'Henrico) : une quantité par chambre, chacune aussi cible des gestes et de l'ORB
+  { label: "Filtre", ids: ["ofenva", "ofenvd", "fes", "fer"], amts: [["feamt", "Chambre 1"], ["fe2amt", "Chambre 2"], ["fe3amt", "Chambre 3"]], tip: "La coupure de chaque chambre (ses boutons Chambre 1, 2, 3) et du double filtre de sortie (leurs boutons Enveloppe) suit cette enveloppe ; les trois quantités sont aussi des cibles des gestes, de l'ORB et des couloirs" },
   { label: "Hauteur", ids: ["pea", "ped", "pes", "per"], amt: "peamt", tip: "La note monte ou descend au fil de l'enveloppe (demi-tons) : zaps, chutes de kick, montées" },
 ];
 
@@ -333,6 +334,7 @@ export function MycEnv({ channel, module: m }: { channel: number; module: Module
       <div className="mh-env-ctl">
         {T.ids.map((id, k) => <Control key={id} channel={channel} module={m} ctl={{ id, k: "fader", label: "ADSR"[k] } as Ctl} />)}
         {T.amt && <Control channel={channel} module={m} ctl={{ id: T.amt, k: "big", label: "Quantité", tip: T.tip } as Ctl} />}
+        {T.amts?.filter(([id]) => m.params.some((q) => q.id === id)).map(([id, lb]) => <Control key={id} channel={channel} module={m} ctl={{ id, k: "knob", label: lb, tip: T.tip } as Ctl} />)}
       </div>
     </div>
   );
@@ -350,6 +352,7 @@ function MycEnvRings({ channel, m }: { channel: number; m: ModuleDesc }) {
       <div className="mh-row mh-row--knobs">
         {T.ids.map((id, k) => <Ring key={id} channel={channel} m={m} id={id} color={MYC.orange} size={32} label={"ADSR"[k]} />)}
         {T.amt && <Ring channel={channel} m={m} id={T.amt} color={MYC.magenta} size={32} label="Quantité" />}
+        {T.amts?.filter(([id]) => m.params.some((q) => q.id === id)).map(([id, lb]) => <Ring key={id} channel={channel} m={m} id={id} color={MYC.magenta} size={32} label={lb.replace("Chambre ", "Ch. ")} />)}
       </div>
     </div>
   );

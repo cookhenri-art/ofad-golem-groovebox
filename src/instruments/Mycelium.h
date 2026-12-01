@@ -109,6 +109,9 @@ namespace myc
         dChBase,                                               // 3 × numChDest
         dFm12 = dChBase + numChambers * numChDest, dFm23, dFm31, dGenAmt, dIntric, dMem,
         dFaCut, dFaRes, dFaDrive, dFbCut, dFbRes, dFbDrive, dOfBal, dOdDrive, dOdMix, dPhMix, dVol, dTail,
+        // 1er déc. 2026 (retour d'Henrico : « l'enveloppe Filtre dans la chambre 1 donne des sons méchants, à bouger
+        // avec les gestes et l'ORB, et à mettre sur les autres chambres ») : à la FIN (projets convertis, format 24)
+        dFeAmt1, dFeAmt2, dFeAmt3,
         numDests
     };
     constexpr int dch (int c, int f) noexcept { return dChBase + c * numChDest + f; }
@@ -144,7 +147,8 @@ namespace myc
                 for (int k = 0; k < numChDest; ++k) n.push_back ("Chambre " + std::to_string (c + 1) + " " + f[k]);
             for (const char* s : { "FM 1 \xE2\x86\x92 2", "FM 2 \xE2\x86\x92 3", "FM 3 \xE2\x86\x92 1", "G\xC3\xA9n\xC3\xA9rations quantit\xC3\xA9", "Intrication", "M\xC3\xA9moire",
                                    "Filtre A coupure", "Filtre A r\xC3\xA9sonance", "Filtre A drive", "Filtre B coupure", "Filtre B r\xC3\xA9sonance", "Filtre B drive",
-                                   "Balance A \xE2\x86\x94 B", "Distorsion drive", "Distorsion m\xC3\xA9lange", "Phaser m\xC3\xA9lange", "Volume", "Queue" })
+                                   "Balance A \xE2\x86\x94 B", "Distorsion drive", "Distorsion m\xC3\xA9lange", "Phaser m\xC3\xA9lange", "Volume", "Queue",
+                                   "Env. filtre \xE2\x86\x92 chambre 1", "Env. filtre \xE2\x86\x92 chambre 2", "Env. filtre \xE2\x86\x92 chambre 3" })
                 n.push_back (s);
             return n;
         }();
@@ -514,7 +518,7 @@ namespace myc
                 { "spraf1", "Rafale dessin\xC3\xA9" "e : pas 1 \xC3\xA0 8", "osc", { "spr1", "spr2", "spr3", "spr4", "spr5", "spr6", "spr7", "spr8" }, "osc" },
                 { "spraf2", "Rafale dessin\xC3\xA9" "e : pas 9 \xC3\xA0 16", "osc", { "spr9", "spr10", "spr11", "spr12", "spr13", "spr14", "spr15", "spr16" }, "osc" },
                 { "senv", "\xC3\x89tincelle : enveloppe", "env", { "sa", "sd", "ss", "sr" }, "env" },
-                { "fenv", "Enveloppe Filtre", "env", { "ofenva", "ofenvd", "fes", "fer", "feamt" }, "env" },
+                { "fenv", "Enveloppe Filtre", "env", { "ofenva", "ofenvd", "fes", "fer", "feamt", "fe2amt", "fe3amt" }, "env" },
                 { "penv", "Enveloppe Hauteur", "env", { "pea", "ped", "pes", "per", "peamt" }, "env" },
                 { "smp", "\xC3\x89" "chantillon de l'\xC3\xA9tincelle", "osc", { "smpgain", "smpauto" }, "osc" },
                 { "vie", "Vie de la note", "global", { "vie" }, "global" },
@@ -1162,6 +1166,9 @@ namespace myc
                 m.params.push_back (P ("punch", "Mordant", "%", 0, 100, 0));
                 m.params.push_back (P ("dense", "Densit\xC3\xA9", "%", 0, 100, 0));
                 m.params.push_back (P ("selfosc", "Vie des boucles", "%", 0, 100, 0));
+                // 1er déc. 2026 (retour d'Henrico) : l'enveloppe Filtre aussi sur les chambres 2 et 3
+                m.params.push_back (P ("fe2amt", "Env. filtre \xE2\x86\x92 chambre 2", "%", -100, 100, 0));
+                m.params.push_back (P ("fe3amt", "Env. filtre \xE2\x86\x92 chambre 3", "%", -100, 100, 0));
                 m.sections.push_back ({ "net", "R\xC3\xA9seau vivant", "fx", { "neton", "netsend", "netfb", "netcross", "netcolor", "netdrive", "netlevel", "netback" }, "fx" });
                 m.sections.push_back ({ "nettime", "R\xC3\xA9seau : temps et vie", "fx", { "netsync", "nettime", "netdiv", "netratio", "netshift", "netwob", "netbreath", "netglitch" }, "fx" });
                 m.sections.push_back ({ "netgate", "Autorythme", "fx", { "ngmode", "ngdiv", "nghits", "ngsteps", "ngrot", "ngprob", "ngdepth", "ngtarget" }, "fx" });
@@ -1187,7 +1194,8 @@ namespace myc
     {
         int on, send, sync, time, div, ratio, fb, cross, color, drive, shift, wob, glitch, back, breath, level, seed,
             gmode, gdiv, ghits, gsteps, grot, gprob, gcycle, gdepth, gtarget, gglide, gs1, gfreeze, gstut, gstdiv,
-            rvmix, rvsize, rvdecay, rvpre, rvbright, rvlow, rvhigh, rvduck, rvwidth, rvfreeze, punch, dense, selfosc;
+            rvmix, rvsize, rvdecay, rvpre, rvbright, rvlow, rvhigh, rvduck, rvwidth, rvfreeze, punch, dense, selfosc,
+            fe2, fe3; // 1er déc. 2026 : enveloppe Filtre des chambres 2 et 3
     };
     inline const NetIx& netIx()
     {
@@ -1200,7 +1208,7 @@ namespace myc
                            i ("netseed"), i ("ngmode"), i ("ngdiv"), i ("nghits"), i ("ngsteps"), i ("ngrot"), i ("ngprob"), i ("ngcycle"), i ("ngdepth"),
                            i ("ngtarget"), i ("ngglide"), i ("ngs1"), i ("ngfreeze"), i ("ngstut"), i ("ngstdiv"), i ("rvmix"), i ("rvsize"), i ("rvdecay"),
                            i ("rvpre"), i ("rvbright"), i ("rvlow"), i ("rvhigh"), i ("rvduck"), i ("rvwidth"), i ("rvfreeze"), i ("punch"), i ("dense"),
-                           i ("selfosc") };
+                           i ("selfosc"), i ("fe2amt"), i ("fe3amt") };
         }();
         return x;
     }
@@ -1224,6 +1232,14 @@ namespace myc
         // 29 nov. 2026 (Mycélium 2) : sortie du réseau partagé (mono, bloc précédent), renvoyée dans les chambres 1
         std::array<float, kBus> netPrev {};
         int netLen = 0;
+        // 1er déc. 2026 (greffon Force, charge) : CHAMBRES 2 ET 3 PARTAGÉES. Quand elles font écho (temps libre ou au
+        // tempo, sans FM sauvage), une seule chambre 2 et une seule chambre 3 servent toutes les notes : chaque voix ne
+        // calcule que sa chambre 1, reçoit les retours des chambres partagées (divisés par le nombre de voix) et
+        // nourrit la chambre 2 avec la sortie de sa chambre 1 (le bus de l'intrication).
+        static constexpr int kShare = 64;             // les voix sont rendues par blocs de 64 au plus
+        bool shareOn = false;
+        double shInvN = 1.0;
+        std::array<float, kShare> shY1 {}, shY2 {};   // sorties des chambres 2 et 3 partagées sur le bloc
     };
 
     /** L'ORB (principe de Croc Glacé), pour tout l'instrument. */
@@ -1341,11 +1357,13 @@ namespace myc
         double read (double d) noexcept
         {
             d = std::clamp (d, 3.0, (double) (mask - 4));
-            const auto id = (int) d;
+            const auto id = (int) d; // d ≥ 3 : la troncature est la partie entière
             if (id + 3 > hi) hi = id + 3;
-            const auto rp = (double) w - d;
-            const auto i0 = (int) std::floor (rp);
-            const auto f = rp - (double) i0;
+            // 1er déc. 2026 (charge sur la Force) : position w − d = (w − id − 1) + (1 − fr), sans std::floor (un appel
+            // de bibliothèque sur ARM 32 bits, trois fois par échantillon et par voix)
+            const auto fr = d - (double) id;
+            const int i0 = fr > 0.0 ? w - id - 1 : w - id;
+            const auto f = fr > 0.0 ? 1.0 - fr : 0.0;
             return hermite4 (b[(size_t) ((i0 - 1) & mask)], b[(size_t) (i0 & mask)], b[(size_t) ((i0 + 1) & mask)], b[(size_t) ((i0 + 2) & mask)], f);
         }
         float readInt (int d) const noexcept { return b[(size_t) ((w - d) & mask)]; }
@@ -1395,9 +1413,53 @@ namespace myc
     struct ChSet
     {
         double target = 100.0, hz = 100.0, fb = 0.0, verb = 0.0, shift = 0.0, sat = 0.0, satG = 1.0, phaser = 0.0, phRate = 0.1, cut = 7000.0, res = 0.0, offset = 0.0, level = 0.0;
+        double outG = 0.0; // niveau × √(gain de saturation), calculé au point de commande
         int ftype = 0;
         bool freeze = false, fltOn = false;
     };
+
+    /** Ce qui tourne dans la boucle d'une chambre : filtre, phaser, flou, transposition, saturation. */
+    inline double chamberLoop (Chamber& K, const ChSet& S, double x, double sr) noexcept
+    {
+        double y = x;
+        if (S.fltOn)
+        {
+            const auto o = K.flt.process (y, S.cut, S.res * 0.92, sr);
+            y = S.ftype == 1 ? o.high : S.ftype == 2 ? o.band * (1.0 + S.res) : o.low;
+        }
+        if (S.phaser > 0.0)
+        {
+            auto z = y;
+            for (auto& st : K.apz) { const auto o = K.apA * z + st; st = z - K.apA * o; z = o; }
+            y = y * (1.0 - 0.5 * S.phaser) + z * 0.5 * S.phaser;
+        }
+        if (S.verb > 0.0)
+        {
+            auto z = y;
+            for (int k = 0; k < 3; ++k)
+            {
+                auto& A = K.ap[(size_t) k];
+                const auto dly = (double) A.readInt (K.apLen[(size_t) k]);
+                const auto vin = z + 0.62 * dly;
+                A.write (vin);
+                z = dly - 0.62 * vin;
+            }
+            y += (z - y) * S.verb;
+        }
+        if (std::abs (S.shift) > 0.01)
+        {
+            // transposition dans la boucle : deux têtes de lecture en fondu (fenêtre de 32 ms)
+            K.ps.write (y);
+            const auto W = 0.032 * sr;
+            const auto rate = fastExp2 (S.shift / 12.0);
+            K.psPh += (1.0 - rate) / W; K.psPh -= std::floor (K.psPh);
+            const auto p2 = K.psPh + 0.5 - std::floor (K.psPh + 0.5);
+            const auto w1 = 0.5 - 0.5 * fastSin2Pi (K.psPh + 0.25), w2 = 1.0 - w1;
+            y = K.ps.read (K.psPh * W + 3.0) * w1 + K.ps.read (p2 * W + 3.0) * w2;
+        }
+        if (S.sat > 0.0) y = fastTanh (y * S.satG) / S.satG; // gain unité aux petits signaux : la boucle ne s'emballe pas
+        return y;
+    }
 
     /** Distorsion de sortie : lampe, écrêtage, repli, grain (bits et échantillonnage), fuzz, granulaire. */
     struct OutDist
@@ -1624,7 +1686,14 @@ public:
     std::array<double, myc::numChambers> energy {};
     int generation() const noexcept { return gen; }
     std::array<double, myc::numChambers> timesMs {};
+    std::array<bool, myc::numChambers> live { true, true, true }; // chambres calculées (1er déc. 2026 : les coupées ne le sont plus)
+    std::array<myc::ChSet, myc::numChambers> lastCs {};          // 1er déc. 2026 : chambres partagées (réglages de la note jouée)
+    std::array<float, myc::Shared::kShare> gainL {}, gainR {};    // gain de sortie par échantillon (chambres partagées)
+    bool wasShared = false;
     const std::array<float, myc::kBus>& ownBus() const noexcept { return own; }
+    const std::array<myc::ChSet, myc::numChambers>& chamberSettings() const noexcept { return lastCs; }
+    const std::array<float, myc::Shared::kShare>& sharedGainL() const noexcept { return gainL; }
+    const std::array<float, myc::Shared::kShare>& sharedGainR() const noexcept { return gainR; }
 
     void render (float* L, float* R, int n, const float* p) noexcept
     {
@@ -1652,10 +1721,18 @@ public:
             if (releaseAfterStart) { releaseAfterStart = false; senv.gate (false); fenvV.gate (false); penvV.gate (false); released = true; }
         }
         const auto* md = sh != nullptr ? sh->mod.data() : zeroMod.data();
+        // 1er déc. 2026 (greffon Force) : chambres 2 et 3 partagées par toutes les voix ; en repassant aux chambres de la
+        // voix, elles repartent à vide (pas un vieil écho)
+        const bool shared = sh != nullptr && sh->shareOn && n <= myc::Shared::kShare;
+        if (wasShared && ! shared) { ch[1].restart(); ch[2].restart(); }
+        wasShared = shared;
         senv.set (p[sA], p[sD], p[sS] / 100.0, p[sR]);
         fenvV.set (p[ofEnvA], p[ofEnvD], p[feS] / 100.0, p[feR]);
         penvV.set (p[peA], p[peD], p[peS] / 100.0, p[peR]);
-        const auto peAmtV = (double) p[peAmt], feAmtV = p[feAmt] / 100.0, vieV = std::clamp (p[vie] / 100.0, 0.0, 1.0);
+        const auto peAmtV = (double) p[peAmt], vieV = std::clamp (p[vie] / 100.0, 0.0, 1.0);
+        // enveloppe Filtre sur la coupure de chaque chambre (1er déc. 2026 : chambres 2 et 3, et cibles des gestes et de l'ORB)
+        const double feAmtC[numChambers] { std::clamp (p[feAmt] / 100.0 + md[dFeAmt1], -1.0, 1.0), std::clamp (p[netIx().fe2] / 100.0 + md[dFeAmt2], -1.0, 1.0),
+                                           std::clamp (p[netIx().fe3] / 100.0 + md[dFeAmt3], -1.0, 1.0) };
         smpG = dbToGain (std::clamp (p[smpGain], -24.0f, 12.0f)) * (p[smpAuto] > 0.5f && sh != nullptr && p[spSrc] < 0.5f ? sh->smpNorm : 1.0);
         const auto glideCoef = p[glide] < 0.5f ? 0.0 : std::exp (-16.0 / (p[glide] * 0.001 * sr * 0.35));
         const auto baseGain = velocityGain (vel, p[velAmp] / 100.0); // le volume est appliqué en sortie (après filtres et distorsion)
@@ -1781,11 +1858,12 @@ public:
                     if (gmut == 4 || gmut == 5) S.sat = std::clamp (S.sat + a * std::abs (genV), 0.0, 1.0);
                 }
                 // enveloppe Filtre : la corde s'assombrit (ou s'éclaircit) au fil de la note
-                if (c == 0 && feAmtV != 0.0) S.cut = std::clamp (S.cut * fastExp2 (feAmtV * 5.0 * feLast), 20.0, 0.45 * sr);
+                if (feAmtC[c] != 0.0) S.cut = std::clamp (S.cut * fastExp2 (feAmtC[c] * 5.0 * feLast), 20.0, 0.45 * sr);
                 // FM : quand l'indice monte, la réinjection de la chambre modulée baisse un peu (le son reste lisible)
                 if (! fmTuned) fb *= 1.0 - 0.3 * std::min (1.0, fmIdx0[c]);
                 S.fb = fb;
                 S.satG = 1.0 + 7.0 * S.sat * S.sat;
+                S.outG = S.level * std::sqrt (S.satG);
                 S.fltOn = ! (S.ftype == 0 && S.cut > 17000.0 && S.res < 0.02);
                 // chambre qui chante la note : le retard du filtre passe-bas de la boucle est retiré (note juste)
                 double comp = 0.0;
@@ -1829,6 +1907,13 @@ public:
                 else brake += (1.0 - brake) * (1.0 - std::exp (-dtS / (0.8 + 1.2 * so)));
                 if (brake < 0.999) for (auto& S : cs) S.fb *= brake;
             }
+            // 1er déc. 2026 (charge sur la Force) : une chambre 2 ou 3 coupée (niveau 0, sans réinjection) n'est plus lue ni
+            // filtrée : elle ne s'entend pas et ne revient nulle part. Elle reste calculée si une chambre suivante en a
+            // besoin (la chambre 3 écoute la chambre 2) ou si elle module une chambre en FM sauvage. Son entrée continue
+            // d'être écrite (rallumée, elle repart de ce qu'elle a reçu, comme avant).
+            live[2] = ! shared && (cs[2].level > 0.0005 || std::abs (cs[2].fb) > 1.0e-9 || (! fmTuned && fmIdx0[0] > 0.0005));
+            live[1] = ! shared && (live[2] || cs[1].level > 0.0005 || std::abs (cs[1].fb) > 1.0e-9);
+            live[0] = true;
             const auto retScale = std::max (0.03, 1.0 - std::min (1.0, std::abs (cs[0].fb)));
             // couplages entre les voix (intrication, mémoire) ramenés au gain de la chambre 1 : une corde très réinjectée
             // amplifie ce qu'on lui envoie jusqu'à 1 / (1 − réinjection) ; sans cette mesure, un accord s'emballait
@@ -1867,6 +1952,12 @@ public:
                     auto& K = ch[(size_t) c];
                     const auto& S = cs[(size_t) c];
                     K.d += (S.target - K.d) * dGlide;
+                    if (! live[(size_t) c])
+                    {
+                        raw[c] = 0.0;
+                        y[c] = ! shared || c == 0 ? 0.0 : (double) (c == 1 ? sh->shY1[(size_t) i] : sh->shY2[(size_t) i]) * sh->shInvN; // retours partagés
+                        continue;
+                    }
                     double dl = K.d;
                     const auto idx = fmIdx0[c] * (fmGenV > 0.0 ? std::clamp (1.0 + fmGenV * genV * 1.5, 0.0, 2.5) : 1.0);
                     if (idx > 0.0005)
@@ -1906,8 +1997,8 @@ public:
                 // sinon une corde très réinjectée dans un écho s'emballe ; anti-continu dans chaque boucle
                 const auto in1 = s + retScale * (cs[1].fb * y[1] + cs[2].fb * y[2]);
                 ch[0].line.write (cs[0].freeze ? raw[0] : fastTanh (ch[0].dc.process (in1 + cs[0].fb * y[0])));
-                ch[1].line.write (cs[1].freeze ? raw[1] : fastTanh (ch[1].dc.process (y[0])));
-                ch[2].line.write (cs[2].freeze ? raw[2] : fastTanh (ch[2].dc.process (y[1])));
+                if (! shared && (live[1] || ! cs[1].freeze)) ch[1].line.write (cs[1].freeze ? raw[1] : fastTanh (ch[1].dc.process (y[0])));
+                if (! shared && (live[2] || ! cs[2].freeze)) ch[2].line.write (cs[2].freeze ? raw[2] : fastTanh (ch[2].dc.process (y[1]))); // gelée et coupée : intacte
                 if (i < myc::kBus) own[(size_t) i] = (float) y[0];
                 // --- sortie : chaque chambre à son niveau, décalage gauche / droite par une courte mémoire de sortie
                 double oL = 0.0, oR = 0.0;
@@ -1915,11 +2006,12 @@ public:
                 {
                     auto& K = ch[(size_t) c];
                     const auto& S = cs[(size_t) c];
+                    if (! live[(size_t) c]) { K.lpFm = K.env = 0.0; continue; }
                     K.lpFm += (y[c] - K.lpFm) * fmSoftC;
                     const auto ay = std::abs (y[c]);
                     K.env = ay > K.env ? ay : K.env * 0.9995;
                     if (S.level <= 0.0005) continue;
-                    const auto o = (y[c] + fmo[c]) * S.level * std::sqrt (S.satG);
+                    const auto o = (y[c] + fmo[c]) * S.outG;
                     K.oh.write (o);
                     if (std::abs (S.offset) > 0.001)
                     {
@@ -1946,12 +2038,14 @@ public:
                 const auto g = baseGain * amp * 2.0;
                 const auto l = oL * g * gl, r = oR * g * gr;
                 L[i] += (float) l; R[i] += (float) r;
+                if (shared && i < myc::Shared::kShare) { gainL[(size_t) i] = (float) (g * gl); gainR[(size_t) i] = (float) (g * gr); }
                 pk = std::max (pk, std::abs (l) + std::abs (r));
                 if (released) tailG *= tailCoef;
             }
             (void) env0;
         }
         lastEnv = senv.level();
+        lastCs = cs; // 1er déc. 2026 : réglages des chambres du dernier point de commande (chambres partagées)
         for (int c = 0; c < numChambers; ++c) energy[(size_t) c] = ch[(size_t) c].env;
         // fin de la voix : queue écoulée, ou silence depuis 0,3 s après le relâchement
         // 29 nov. 2026 (Mycélium 2, « des choses qui se coupent ») : le silence doit aussi durer plus longtemps qu'un
@@ -1960,7 +2054,7 @@ public:
         if (released)
         {
             quiet = pk < 1.0e-6 ? quiet + n : 0;
-            const auto quietMax = std::min (8.0 * sr, 0.3 * sr + 1.5 * 0.001 * sr * (timesMs[0] + timesMs[1] + timesMs[2]));
+            const auto quietMax = std::min (8.0 * sr, 0.3 * sr + 1.5 * 0.001 * sr * (timesMs[0] + (live[1] ? timesMs[1] : 0.0) + (live[2] ? timesMs[2] : 0.0)));
             if (tailG < 1.0e-4 || quiet > (int) quietMax) { active = false; for (auto& c : ch) c.clearState(); }
         }
         // garde-fou : aucune valeur invalide ne reste dans les boucles
@@ -1969,47 +2063,7 @@ public:
 
 private:
     /** Ce qui tourne dans la boucle d'une chambre : filtre, phaser, diffusion, transposition, saturation. */
-    double loop (myc::Chamber& K, const myc::ChSet& S, double x) noexcept
-    {
-        double y = x;
-        if (S.fltOn)
-        {
-            const auto o = K.flt.process (y, S.cut, S.res * 0.92, sr);
-            y = S.ftype == 1 ? o.high : S.ftype == 2 ? o.band * (1.0 + S.res) : o.low;
-        }
-        if (S.phaser > 0.0)
-        {
-            auto z = y;
-            for (auto& st : K.apz) { const auto o = K.apA * z + st; st = z - K.apA * o; z = o; }
-            y = y * (1.0 - 0.5 * S.phaser) + z * 0.5 * S.phaser;
-        }
-        if (S.verb > 0.0)
-        {
-            auto z = y;
-            for (int k = 0; k < 3; ++k)
-            {
-                auto& A = K.ap[(size_t) k];
-                const auto dly = (double) A.readInt (K.apLen[(size_t) k]);
-                const auto vin = z + 0.62 * dly;
-                A.write (vin);
-                z = dly - 0.62 * vin;
-            }
-            y += (z - y) * S.verb;
-        }
-        if (std::abs (S.shift) > 0.01)
-        {
-            // transposition dans la boucle : deux têtes de lecture en fondu (fenêtre de 32 ms)
-            K.ps.write (y);
-            const auto W = 0.032 * sr;
-            const auto rate = fastExp2 (S.shift / 12.0);
-            K.psPh += (1.0 - rate) / W; K.psPh -= std::floor (K.psPh);
-            const auto p2 = K.psPh + 0.5 - std::floor (K.psPh + 0.5);
-            const auto w1 = 0.5 - 0.5 * fastSin2Pi (K.psPh + 0.25), w2 = 1.0 - w1;
-            y = K.ps.read (K.psPh * W + 3.0) * w1 + K.ps.read (p2 * W + 3.0) * w2;
-        }
-        if (S.sat > 0.0) y = fastTanh (y * S.satG) / S.satG; // gain unité aux petits signaux : la boucle ne s'emballe pas
-        return y;
-    }
+    double loop (myc::Chamber& K, const myc::ChSet& S, double x) noexcept { return myc::chamberLoop (K, S, x, sr); }
 
     struct SparkState
     {
@@ -2286,6 +2340,8 @@ public:
         sh.sr = s;
         dist.prepare (s); fA.prepare (s); fB.prepare (s); stereo.prepare (s); phaser.reset();
         net.prepare (s); net.was = false;
+        shCh[0].prepare (s, 2.0); shCh[1].prepare (s, 4.0); // 1er déc. 2026 : chambres 2 et 3 partagées (greffon Force)
+        shWas = shTail = false; shHoldL = shHoldR = 0.0; shBrake = 1.0;
         verb.prepare (s, std::max (64, maxBlock));
         for (auto& v : vb) v.assign ((size_t) std::max (maxBlock, 1024), 0.0f);
         rvWas = false;
@@ -2295,6 +2351,8 @@ public:
     {
         SynthBase::reset();
         dist.reset(); fA.reset(); fB.reset(); stereo.reset(); phaser.reset();
+        for (auto& c : shCh) c.reset();
+        sh.shareOn = false; shWas = shTail = false; shHoldL = shHoldR = 0.0; shBrake = 1.0; haveLeadCs = false;
         orb = {}; orb.seed = 0x3A7Cu;
         std::fill (mem.begin(), mem.end(), 0.0f);
         sh.memW = 0; sh.memAny = false; sh.busPrev.fill (0.0f); sh.busCur.fill (0.0f); sh.nPrev = sh.nCur = 0; sh.lenPrev = sh.lenCur = 0;
@@ -2315,7 +2373,12 @@ public:
     void positionChanged (double ppq, bool playing) noexcept override { blockPpq = ppq; transport = playing; } // 29 nov. 2026 : par SynthBase (Orbitorium)
     void setSample (int index, const SampleBuffer* s) noexcept override { if (index == 0) sh.sample = s != nullptr && ! s->firmware && ! s->data.empty() ? s : nullptr; }
     void setNeighbor (const float* l, const float* r) noexcept override { sh.nbL = l; sh.nbR = r; }
-    bool isActive() const noexcept override { return SynthBase::isActive() || tailOn; }
+    bool isActive() const noexcept override { return SynthBase::isActive() || tailOn || shTail; }
+    /** 1er déc. 2026 : chambres 2 et 3 partagées par toutes les voix quand elles font écho (greffon Force, où la charge
+        l'impose ; ailleurs, pour les essais). Le son reste très proche, il n'est pas identique : les échos de toutes les
+        notes passent dans les mêmes chambres. */
+    void setSharedChambers (bool on) noexcept { shareAllowed = on; }
+    bool sharedChambersNow() const noexcept { return sh.shareOn; }
 
     /** Écran : ORB (6), énergie des chambres (3), génération, une voix sonne, poids des coins (4), ORB en marche,
         gestes effectifs (16), temps des chambres en ms (3), activité FM ; puis (48 valeurs) échanges d'intrication,
@@ -2371,6 +2434,13 @@ protected:
         for (int k = 0; k < sh.lenCur; ++k) sh.busCur[(size_t) k] += b[(size_t) k];
         ++sh.nCur;
         if (i == lastVoice) { leadEn = v.energy; leadGen = v.generation(); leadMs = v.timesMs; leadFe = v.filterEnv(); haveLead = true; }
+        if (i == lastVoice || ! haveLeadCs) { leadCs = v.chamberSettings(); haveLeadCs = true; }
+        if (sh.shareOn)
+        {
+            const auto& gL = v.sharedGainL();
+            const auto& gR = v.sharedGainR();
+            for (int k = 0; k < std::min (sh.lenCur, myc::Shared::kShare); ++k) { shGl[(size_t) k] += gL[(size_t) k]; shGr[(size_t) k] += gR[(size_t) k]; ++shCnt[(size_t) k]; }
+        }
     }
 
     /** ORB, gestes et liens, routes de l'ORB : modulations communes du bloc. */
@@ -2562,11 +2632,16 @@ protected:
             shownSpores.store ((float) std::clamp (lvl * (me + (sp ? 1.0 : 0.0)), 0.0, 1.0), std::memory_order_relaxed);
         }
 
+        // --- 1er déc. 2026 (greffon Force) : chambres 2 et 3 partagées, calculées pour tout le bloc AVANT les voix (elles
+        // lisent leur passé : la chambre 2 a un retard d'au moins un bloc ; la chambre 3 écoute la chambre 2)
+        runSharedPre (q, n);
+
         // --- sources de la matrice et écran
         hub.setExtra (exOrbX, o[0]); hub.setExtra (exOrbY, o[1]); hub.setExtra (exO3X, o[4]); hub.setExtra (exO3Y, o[5]);
         if (! (haveLead && anyActive)) { haveLead = false; leadEn = {}; leadFe = 0.0; }
         for (int c = 0; c < 3; ++c)
         {
+            if (sh.shareOn && c > 0) leadEn[(size_t) c] = shCh[(size_t) c - 1].env;
             hub.setExtra (exEn1 + c, std::clamp (leadEn[(size_t) c] * 2.0, 0.0, 1.0));
             shownEn[(size_t) c].store ((float) leadEn[(size_t) c], std::memory_order_relaxed);
             shownMs[(size_t) c].store ((float) leadMs[(size_t) c], std::memory_order_relaxed);
@@ -2582,6 +2657,7 @@ protected:
     {
         using namespace myc;
         const auto& md = sh.mod;
+        runSharedPost (L, R, n, p); // 1er déc. 2026 : chambres 2 et 3 partagées (greffon Force)
         // --- mémoire : le son des voix (ou de la piste précédente) laisse sa trace (sauf Récolte)
         const int trace = std::clamp ((int) p[memTrace], 0, 2);
         if (trace > 0 && p[memHold] < 0.5f && sh.memSize > 0)
@@ -2725,6 +2801,122 @@ protected:
             if (quietOut > (int) quietMax || ! fxOn) { tailOn = false; quietOut = 0; }
         }
         blockPpq += n / sr * std::clamp (bpm, 20.0, 400.0) / 60.0;
+    }
+
+    /** 1er déc. 2026 (greffon Force) : décide si les chambres 2 et 3 sont partagées pour ce bloc, puis les calcule sur
+        tout le bloc. Partagées quand elles font écho : ni l'une ni l'autre ne suit la note jouée, pas de FM sauvage, et
+        la chambre 2 a au moins un bloc de retard. */
+    void runSharedPre (const float* q, int n) noexcept
+    {
+        using namespace myc;
+        const auto& md = sh.mod;
+        const auto& S1 = leadCs[1];
+        const auto& S2 = leadCs[2];
+        bool lv2 = S2.level > 0.0005 || std::abs (S2.fb) > 1.0e-9;
+        bool lv1 = lv2 || S1.level > 0.0005 || std::abs (S1.fb) > 1.0e-9;
+        bool delayOk = S1.target >= (double) (Shared::kShare + 4);
+        if (! haveLeadCs)
+        {
+            // avant la première note : d'après les réglages (les chambres sont vides, elles lisent du silence ; ainsi le
+            // début de la première note entre dans les chambres partagées)
+            const auto* C2 = q + chBase + numChFields;
+            const auto* C3 = q + chBase + 2 * numChFields;
+            lv2 = C3[cLevel] > 0.05f || C3[cFb] > 0.0f;
+            lv1 = lv2 || C2[cLevel] > 0.05f || C2[cFb] > 0.0f;
+            const auto t2 = (int) C2[cMode] == 2 ? croc::divQuarters ((int) C2[cDiv]) / (std::clamp (bpm, 20.0, 400.0) / 60.0) : C2[cTime] * 0.001;
+            delayOk = t2 * sr >= (double) (Shared::kShare + 4);
+        }
+        const bool wild = q[fmMode] >= 0.5f;
+        const bool fmOk = ! wild || (q[fm12] / 100.0 + md[dFm12] <= 0.0005 && q[fm23] / 100.0 + md[dFm23] <= 0.0005 && q[fm31] / 100.0 + md[dFm31] <= 0.0005);
+        const bool modesOk = (int) q[chBase + numChFields + cMode] != 1 && (int) q[chBase + 2 * numChFields + cMode] != 1;
+        const bool share = shareAllowed && lv1 && fmOk && modesOk && n <= Shared::kShare && delayOk
+                           && (! shWas || shCh[0].d >= (double) (Shared::kShare + 4) || ! haveLeadCs);
+        if (share && ! shWas)
+        {
+            for (int c = 0; c < 2; ++c) { shCh[(size_t) c].restart(); shCh[(size_t) c].d = leadCs[(size_t) c + 1].target; shCh[(size_t) c].env = 0.0; }
+            shBrake = 1.0; shHoldL = shHoldR = 0.0;
+        }
+        shWas = share;
+        sh.shareOn = share;
+        if (! share) { shTail = false; return; }
+        sh.shInvN = 1.0 / std::max (1, sh.nPrev);
+        shLive = { lv1, lv2 };
+        shSet = { S1, S2 };
+        // garde-fou des chambres partagées (comme dans la voix)
+        {
+            const auto hot = std::max (shCh[0].env, shCh[1].env), mf = std::max (std::abs (S1.fb), std::abs (S2.fb));
+            const auto so = std::clamp (q[netIx().selfosc] / 100.0, 0.0, 1.0);
+            const auto fWarm = 0.35 + (std::min (1.0, 0.995 / std::max (1.0e-3, mf)) - 0.35) * so;
+            const auto fHot = 0.35 + (std::min (1.0, 0.95 / std::max (1.0e-3, mf)) - 0.35) * so;
+            const auto dtS = n / sr;
+            if (hot > 0.97) shBrake = std::max (fHot, shBrake * std::exp (-dtS / 0.025));
+            else if (hot > 0.75) shBrake = std::max (fWarm, shBrake * std::exp (-dtS / 0.25));
+            else shBrake += (1.0 - shBrake) * (1.0 - std::exp (-dtS / (0.8 + 1.2 * so)));
+            if (shBrake < 0.999) for (auto& S : shSet) S.fb *= shBrake;
+        }
+        const auto dGlide = 1.0 - std::exp (-1.0 / (0.004 * sr));
+        auto& K1 = shCh[0];
+        auto& K2 = shCh[1];
+        for (int k = 0; k < n; ++k)
+        {
+            K1.d += (shSet[0].target - K1.d) * dGlide;
+            K2.d += (shSet[1].target - K2.d) * dGlide;
+            // la chambre 2 n'est écrite qu'après les voix : sa tête d'écriture n'a pas encore avancé dans ce bloc
+            const auto raw1 = lv1 ? K1.line.read (K1.d - (double) k) : 0.0;
+            const auto y1 = lv1 ? chamberLoop (K1, shSet[0], raw1, sr) : 0.0;
+            const auto raw2 = lv2 ? K2.line.read (K2.d) : 0.0;
+            const auto y2 = lv2 ? chamberLoop (K2, shSet[1], raw2, sr) : 0.0;
+            if (lv2 || ! shSet[1].freeze) K2.line.write (shSet[1].freeze ? raw2 : fastTanh (K2.dc.process (y1)));
+            sh.shY1[(size_t) k] = (float) y1; sh.shY2[(size_t) k] = (float) y2; shRaw1[(size_t) k] = (float) raw1;
+            K1.env = std::abs (y1) > K1.env ? std::abs (y1) : K1.env * 0.9995;
+            K2.env = std::abs (y2) > K2.env ? std::abs (y2) : K2.env * 0.9995;
+            shGl[(size_t) k] = shGr[(size_t) k] = 0.0f; shCnt[(size_t) k] = 0;
+        }
+    }
+
+    /** Après les voix : la chambre 2 partagée reçoit la somme de leurs chambres 1, puis les chambres partagées sonnent au
+        gain moyen des voix (qui jouent, ou le dernier, éteint avec la Queue quand plus rien ne joue). */
+    void runSharedPost (float* L, float* R, int n, const float* p) noexcept
+    {
+        using namespace myc;
+        if (! sh.shareOn) return;
+        const auto tailS = std::clamp ((double) p[tailMs], 20.0, 60000.0) * 0.001 * sr;
+        const auto tailCoef = std::exp (std::log (1.0e-4) / std::max (1.0, tailS));
+        auto& K1 = shCh[0];
+        double pk = 0.0;
+        for (int k = 0; k < n; ++k)
+        {
+            if (shLive[0] || ! shSet[0].freeze)
+                K1.line.write (shSet[0].freeze ? (double) shRaw1[(size_t) k] : fastTanh (K1.dc.process (k < sh.lenCur ? (double) sh.busCur[(size_t) k] : 0.0)));
+            if (shCnt[(size_t) k] > 0) { shHoldL = shGl[(size_t) k] / shCnt[(size_t) k]; shHoldR = shGr[(size_t) k] / shCnt[(size_t) k]; }
+            else { shHoldL *= tailCoef; shHoldR *= tailCoef; }
+            double oL = 0.0, oR = 0.0;
+            for (int c = 0; c < 2; ++c)
+            {
+                const auto& S = shSet[(size_t) c];
+                if (S.level <= 0.0005) continue;
+                auto& K = shCh[(size_t) c];
+                const auto o = (double) (c == 0 ? sh.shY1[(size_t) k] : sh.shY2[(size_t) k]) * S.outG;
+                K.oh.write (o);
+                if (std::abs (S.offset) > 0.001)
+                {
+                    const auto del = K.oh.read (std::abs (S.offset) * 0.02 * sr + 3.0);
+                    oL += S.offset < 0.0 ? del : o; oR += S.offset > 0.0 ? del : o;
+                }
+                else { oL += o; oR += o; }
+            }
+            const auto l = oL * shHoldL, r = oR * shHoldR;
+            L[k] += (float) l; R[k] += (float) r;
+            pk = std::max (pk, std::abs (l) + std::abs (r));
+        }
+        // plus rien ne joue et les chambres partagées se sont tues : elles repartent à vide pour la note suivante
+        const bool voicesOn = SynthBase::isActive();
+        shTail = ! voicesOn && (std::max (shHoldL, shHoldR) > 1.0e-4 && (pk > 1.0e-6 || std::max (shCh[0].env, shCh[1].env) > 1.0e-5));
+        if (! voicesOn && ! shTail && std::max (shHoldL, shHoldR) > 0.0)
+        {
+            for (auto& c : shCh) { c.restart(); c.env = 0.0; }
+            shHoldL = shHoldR = 0.0;
+        }
     }
 
     /** 29 nov. 2026 (Mycélium 2) : le réseau partagé, les événements au tempo (porte, gel, bégaiement, glitch). */
@@ -3108,6 +3300,20 @@ private:
         return y;
     }
     bool haveLead = false, transport = false, tailOn = false, phWas = false, clearWas = false;
+    // 1er déc. 2026 (greffon Force) : chambres 2 et 3 partagées
+#if defined (GRV_MPC)
+    bool shareAllowed = true;
+#else
+    bool shareAllowed = false;
+#endif
+    std::array<myc::Chamber, 2> shCh;                       // chambres 2 et 3 partagées
+    std::array<myc::ChSet, myc::numChambers> leadCs {};      // réglages de la dernière note jouée
+    std::array<myc::ChSet, 2> shSet {};                      // réglages du bloc (réinjection freinée)
+    std::array<bool, 2> shLive { false, false };
+    std::array<float, myc::Shared::kShare> shRaw1 {}, shGl {}, shGr {};
+    std::array<int, myc::Shared::kShare> shCnt {};
+    double shBrake = 1.0, shHoldL = 0.0, shHoldR = 0.0;
+    bool haveLeadCs = false, shWas = false, shTail = false;
     std::array<std::atomic<float>, 6> shownOrb {};
     std::array<std::atomic<float>, 3> shownEn {}, shownMs {};
     std::array<std::atomic<float>, 4> shownW {};

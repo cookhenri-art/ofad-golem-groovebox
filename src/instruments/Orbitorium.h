@@ -284,10 +284,20 @@ namespace grv::instruments::orbi
     }
 
     /** Variations de fin de phrase (le dernier tour de chaque phrase). */
-    enum MelVar { vNone = 0, vAnswer, vTranspose, vOctave, vInvert, vRetro, vDense, vBreath, vSoar };
+    enum MelVar { vNone = 0, vAnswer, vTranspose, vOctave, vInvert, vRetro, vDense, vBreath, vSoar,
+                  // 30 nov. 2026 (« Composition », demande d'Henrico) : à la FIN (projets convertis, format 24)
+                  vInv1, vInv2, vInvUp, vAntic, vRit, vTrip, vLegato, vShiftStep, vEcho, vAppog, vBrod, numMelVars };
     inline const std::vector<std::string>& melVarNames()
     {
-        static const std::vector<std::string> n { "Aucune", "R\xC3\xA9ponse (quinte)", "Transposer (tierce)", "Octave", "Renverser", "\xC3\x80 l'envers", "Plus dense", "Respiration", "Envol\xC3\xA9" "e" };
+        static const std::vector<std::string> n { "Aucune", "R\xC3\xA9ponse (quinte)", "Transposer (tierce)", "Octave", "Renverser", "\xC3\x80 l'envers", "Plus dense", "Respiration", "Envol\xC3\xA9" "e",
+                                                  "Accord renvers\xC3\xA9 (1er)", "Accord renvers\xC3\xA9 (2e)", "Renversements qui montent", "Anticipations", "Ralenti", "Triolets de fin",
+                                                  "Legato", "D\xC3\xA9" "calage d'un pas", "\xC3\x89" "cho", "Appoggiatures", "Broderies" };
+        return n;
+    }
+    /** « Suit l'accord » (30 nov. 2026 : 4 choix, « Transpose » = l'ancien « Oui »). */
+    inline const std::vector<std::string>& followNames()
+    {
+        static const std::vector<std::string> n { "Non", "Transpose", "Aimant (temps forts)", "Aimant (toutes les notes)" };
         return n;
     }
     enum DrumVar { dvNone = 0, dvFill, dvDense, dvBreath, dvShift, dvRoll, dvBreak };
@@ -375,7 +385,6 @@ namespace grv::instruments::orbi
     inline void addMelodicParamsV2 (grv::engine::ModuleDesc& m)
     {
         using grv::engine::P; using grv::engine::C; using grv::engine::I;
-        const std::vector<std::string> onOff { "Non", "Oui" };
         m.params.push_back (C ("omprog", "Orbitorium progression", progressionNames(), 0));
         m.params.push_back (C ("omchord", "Orbitorium dur\xC3\xA9" "e de l'accord", chordLenNames(), 1));
         m.params.push_back (P ("omevol", "Orbitorium \xC3\xA9volution", "%", 0, 100, 0));
@@ -392,7 +401,7 @@ namespace grv::instruments::orbi
             m.params.push_back (C (id + "motif", nm + "motif", motifNames(), 0));
             m.params.push_back (I (id + "amb", nm + "ambitus", "", 1, 14, 4));
             m.params.push_back (I (id + "mlen", nm + "longueur du motif", "", 0, 16, 0));
-            m.params.push_back (C (id + "follow", nm + "suit l'accord", onOff, 1));
+            m.params.push_back (C (id + "follow", nm + "suit l'accord", followNames(), 1));
         }
     }
     /** v3 des synthés (29 nov. 2026) : pas et décalage du motif de chaque orbite, à la FIN, après addMelodicParamsV2.
@@ -657,6 +666,155 @@ namespace grv::instruments::orbi
             m.params.push_back (C ("omkp" + std::to_string (i + 1), "Orbitorium ordre des tonalit\xC3\xA9s " + std::to_string (i + 1), pathKeyNames(), 0));
     }
 
+    //----------------------------------------------------------------------------------------------------------
+    // v6 (30 nov. 2026, demande d'Henrico : « je veux absolument tout ») : « Composition » — accords et renversements,
+    // jeu en accords, ornements à probabilité, anticipations, formes de phrase, emprunts, accents qui s'entendent.
+    // Réglages à la FIN (positions figées) ; à leurs valeurs de départ, le jeu d'avant ne change pas (sauf la force
+    // des accents : 60 % pour les nouveaux, 0 % pour les projets d'avant, par la conversion du format 24).
+    enum Voice { voRoot = 0, voInv1, voInv2, voLead, voTurn, voOpen, numVoices };
+    enum Form { fmFree = 0, fmQA, fmMarchDown, fmMarchUp, fmMarchThirds, fmAABA, numForms };
+    enum Orn { onNone = 0, onPass, onAppog, onBrod, onHold, onEcho, onRandom, numOrns };
+    enum Play { plNote = 0, plChord, plStab };
+    enum Follow { flNone = 0, flTranspose, flMagnetStrong, flMagnetAll };
+    enum AccTarget { atVel = 0, atDur, atBoth };
+    enum V6Global { zgVoice = 0, zgSeventh, zgBass, zgForm, zgBorrow, zgAccF, zgAccT };
+    enum V6Field { zPlay = 0, zOrn, zOrnP, zAntic };
+    constexpr int v6Globals = 7, v6Fields = 4;
+    inline const std::vector<std::string>& voiceNames()
+    {
+        static const std::vector<std::string> n { "Fondamental", "1er renversement", "2e renversement", "Conduite des voix", "Renversement qui tourne", "Accord ouvert" };
+        return n;
+    }
+    inline const std::vector<std::string>& formNames()
+    {
+        static const std::vector<std::string> n { "Libre", "Question / r\xC3\xA9ponse", "Marche descendante", "Marche montante", "Marche par tierces", "A A A\xE2\x80\xB2 A" };
+        return n;
+    }
+    inline const std::vector<std::string>& borrowNames() { static const std::vector<std::string> n { "Aucun", "Rares", "Souvent" }; return n; }
+    inline const std::vector<std::string>& accTargetNames() { static const std::vector<std::string> n { "V\xC3\xA9locit\xC3\xA9", "Dur\xC3\xA9" "e", "V\xC3\xA9locit\xC3\xA9 et dur\xC3\xA9" "e" }; return n; }
+    inline const std::vector<std::string>& playNames() { static const std::vector<std::string> n { "Note", "Accord", "Accord court" }; return n; }
+    inline const std::vector<std::string>& ornNames()
+    {
+        static const std::vector<std::string> n { "Aucun", "Note de passage", "Appoggiature", "Broderie", "Note tenue", "\xC3\x89" "cho", "Au hasard" };
+        return n;
+    }
+    inline void addMelodicParamsV6 (grv::engine::ModuleDesc& m)
+    {
+        using grv::engine::P; using grv::engine::C;
+        const std::vector<std::string> onOff { "Non", "Oui" };
+        m.params.push_back (C ("omvoice", "Orbitorium voix des accords", voiceNames(), 0));
+        m.params.push_back (C ("om7th", "Orbitorium septi\xC3\xA8mes", onOff, 0));
+        m.params.push_back (C ("ombass", "Orbitorium basse du renversement", onOff, 0));
+        m.params.push_back (C ("omform", "Orbitorium forme de phrase", formNames(), 0));
+        m.params.push_back (C ("omborrow", "Orbitorium emprunts", borrowNames(), 0));
+        m.params.push_back (P ("omaccf", "Orbitorium force des accents", "%", 0, 100, 60));
+        m.params.push_back (C ("omacct", "Orbitorium accents sur", accTargetNames(), atBoth));
+        for (int k = 0; k < melOrbits; ++k)
+        {
+            const auto id = "om" + std::to_string (k + 1);
+            const auto nm = k == 0 ? std::string ("Centre ") : "Orbite " + std::to_string (k) + " ";
+            m.params.push_back (C (id + "play", nm + "jeu", playNames(), 0));
+            m.params.push_back (C (id + "orn", nm + "ornement", ornNames(), 0));
+            m.params.push_back (P (id + "ornp", nm + "probabilit\xC3\xA9 de l'ornement", "%", 0, 100, 25));
+            m.params.push_back (P (id + "antic", nm + "anticipation", "%", 0, 100, 0));
+        }
+    }
+
+    /** Place (en degrés depuis la fondamentale) de la i-ème note de l'accord par tierces dans une gamme de n notes :
+        0, 2, 4, 6 sur 7 notes ; 0, 1, 3, 4 sur 5 (pentatonique mineure : accord m7) ; 0, 3, 7, 10 sur 12. */
+    inline int chordOff (int i, int n) noexcept { return (4 * i * n + 7) / 14; }
+    inline int floorDivI (int a, int b) noexcept { int q = a / b; if ((a % b) != 0 && ((a < 0) != (b < 0))) --q; return q; }
+    /** Un accord placé : m notes (3, ou 4 avec la septième), en degrés depuis la fondamentale, du grave à l'aigu. */
+    struct Voicing { int m = 3; int w[4] {}; };
+    /** Renversement t (0 : fondamental) : les t premières notes montent d'une octave ; shift : toute la voix décalée. */
+    inline Voicing invVoicing (int t, int m, int n, int shift) noexcept
+    {
+        Voicing v; v.m = m;
+        for (int i = 0; i < m; ++i) { const int s = i + t; v.w[i] = chordOff (s % m, n) + (s >= m ? n : 0) + shift; }
+        return v;
+    }
+    /** La voix de l'accord selon le réglage « Voix » ; ci : rang de l'accord (renversement qui tourne), r : sa
+        fondamentale (conduite des voix : le renversement le plus proche de l'accord de la tonique). */
+    inline Voicing chooseVoicing (int mode, long long ci, int r, int m, int n) noexcept
+    {
+        switch (mode)
+        {
+            case voInv1: return invVoicing (1, m, n, 0);
+            case voInv2: return invVoicing (2, m, n, -n); // la quinte au grave, l'accord redescendu d'une octave (même registre)
+            case voLead:
+            {
+                int s0 = 0;
+                for (int i = 0; i < m; ++i) s0 += chordOff (i, n);
+                auto best = invVoicing (0, m, n, 0);
+                int bd = -1;
+                for (int t = 0; t < m; ++t)
+                    for (int si = 0; si < 3; ++si)
+                    {
+                        const auto v = invVoicing (t, m, n, si == 0 ? 0 : si == 1 ? -n : n);
+                        int s = 0;
+                        for (int i = 0; i < m; ++i) s += r + v.w[i];
+                        const int d = std::abs (s - s0);
+                        if (bd < 0 || d < bd) { bd = d; best = v; }
+                    }
+                return best;
+            }
+            case voTurn: { const int t = (int) (((ci % m) + m) % m); return invVoicing (t, m, n, t >= 2 ? -n : 0); }
+            case voOpen:
+            {
+                // la tierce monte d'une octave : fondamentale, quinte (septième), dixième
+                Voicing v; v.m = m;
+                v.w[0] = 0; v.w[1] = chordOff (2, n);
+                if (m == 4) { v.w[2] = chordOff (3, n); v.w[3] = n + chordOff (1, n); }
+                else v.w[2] = n + chordOff (1, n);
+                return v;
+            }
+            default: return invVoicing (0, m, n, 0);
+        }
+    }
+    /** Un degré d (depuis la fondamentale) passé dans la voix de l'accord : les notes de l'accord prennent leur place
+        dans le renversement, les notes de passage suivent la note de l'accord en dessous (fondamental : inchangé). */
+    inline int mapVoicing (int d, const Voicing& v, int n) noexcept
+    {
+        const int o = floorDivI (d, n), rem = d - o * n;
+        int ci = 0;
+        while (ci + 1 < v.m && chordOff (ci + 1, n) <= rem) ++ci;
+        return o * n + v.w[ci] + rem - chordOff (ci, n);
+    }
+    /** Aimant : la note de l'accord (fondamentale r) la plus proche du degré d (à égalité : la plus grave). */
+    inline int snapToChord (int d, int r, int m, int n) noexcept
+    {
+        int best = d, bd = 1 << 30;
+        for (int i = 0; i < m; ++i)
+        {
+            const int c = r + chordOff (i, n);
+            const int lo = c + floorDivI (d - c, n) * n, hi = lo + n;
+            if (d - lo < bd || (d - lo == bd && lo < best)) { bd = d - lo; best = lo; }
+            if (hi - d < bd || (hi - d == bd && hi < best)) { bd = hi - d; best = hi; }
+        }
+        return best;
+    }
+    /** Le degré de classe c (modulo n) le plus proche de d (à égalité : le plus grave). */
+    inline int snapToClass (int d, int c, int n) noexcept
+    {
+        const int lo = c + floorDivI (d - c, n) * n, hi = lo + n;
+        return hi - d < d - lo ? hi : lo;
+    }
+    /** Emprunt (gammes à 7 notes) : altération en demi-tons de la classe de degré cls pendant un accord emprunté de
+        fondamentale rc. I, IV et V à quinte juste : la tierce change de couleur (en mineur : tierce picarde, IV et V
+        majeurs ; en majeur : i, iv et v mineurs) ; en majeur, vi devient ♭VI et vii° devient ♭VII. */
+    inline int borrowAlt (int scale, int rc, int cls) noexcept
+    {
+        const auto& s = scales()[(size_t) std::clamp (scale, 0, (int) scales().size() - 1)];
+        if (s.n != 7) return 0;
+        const auto st = [&] (int d) { return s.st[((d % 7) + 7) % 7]; };
+        const int t3 = (st (rc + 2) - st (rc) + 12) % 12, t5 = (st (rc + 4) - st (rc) + 12) % 12;
+        if ((rc == 0 || rc == 3 || rc == 4) && t5 == 7) return cls == (rc + 2) % 7 ? (t3 == 3 ? 1 : t3 == 4 ? -1 : 0) : 0;
+        const bool major = st (2) == 4 && st (6) == 11;
+        if (major && rc == 5) return cls == 5 || cls == 2 ? -1 : 0;
+        if (major && rc == 6) return cls == 6 ? -1 : 0;
+        return 0;
+    }
+
     /** v2 des batteries : à la FIN, après addParams. */
     inline void addParamsV2 (grv::engine::ModuleDesc& m)
     {
@@ -796,9 +954,12 @@ namespace grv::instruments::orbi
         int k = 0, hits = 0, value = 0;           // value : son (batterie) ou note (degré / demi-tons)
         double lq = 1.0, T = 2.7;                 // lq > 0 : au tempo (en noires) ; sinon cycle libre de T secondes
         double rot = 0.0, vel = 1.0, prob = 1.0;
-        bool back = false, mel = false, follow = true;
+        bool back = false, mel = false;
+        int follow = flTranspose;                 // suit l'accord (30 nov. 2026 : Non, Transpose, Aimant temps forts / toutes)
         int grid = 0, acc = 0, var = 0, phrase = 4, motif = 0, amb = 4, mlen = 0;
         int step = 0, shift = 0;                  // v3 (synthés) : pas et décalage du motif
+        int play = plNote, orn = onNone;          // v6 (synthés) : jeu (note, accord, accord court), ornement
+        double ornp = 0.25, antic = 0.0;          // v6 : probabilité de l'ornement, de l'anticipation
     };
     /** Le contexte commun. */
     struct Ctx
@@ -809,14 +970,25 @@ namespace grv::instruments::orbi
         // 29 nov. 2026 : variation d'ensemble des batteries (phrase en mesures de 4 noires)
         int ensVar = 0, ensBars = 4; bool ensCentre = false; int ensFirst = 0;
         FillPads fp; // 30 nov. 2026 : sons du kit pour les fills et les variations « kick », « charleys »
+        // 30 nov. 2026 : « Composition » des synthés (v6)
+        int voice = voRoot; bool sev = false, bassInv = false; int form = fmFree, borrow = 0;
+        double accF = 0.0; int accT = atBoth;
     };
-    /** Un coup : t en noires (au tempo) ou en secondes (libre) depuis le départ ; gapSec : écart jusqu'au coup suivant. */
-    struct Hit { double t; float vel; int value; double gapSec; int j; };
+    /** Un coup : t en noires (au tempo) ou en secondes (libre) depuis le départ ; gapSec : écart jusqu'au coup suivant.
+        30 nov. 2026 (synthés) : len multiplie la durée (part de l'écart réglée par « Durée ») ; négative : note liée
+        de |len| écarts (sans tenir compte de « Durée ») ; alt : altération en demi-tons (emprunt) ; kind : 0 note,
+        1 ornement, 2 anticipation (écran) ; ci : rang dans l'accord joué (0 : la note du bas). */
+    struct Hit { double t; float vel; int value; double gapSec; int j; float len = 1.0f; int alt = 0; int kind = 0; int ci = 0; };
+    /** Durée d'une note d'orbite en secondes (gatePct : « Durée » en %), bornée. */
+    inline double hitLenSec (double gapSec, float len, double gatePct) noexcept
+    {
+        return std::clamp (len < 0.0f ? gapSec * (double) -len : gapSec * gatePct / 100.0 * (double) len, 0.02, 8.0);
+    }
 
     /** Décalage maximal des petits coups ajoutés après un coup (en noires) : pour regarder assez loin en arrière. */
     inline double extraLookQ (const Orb& o) noexcept
     {
-        if (o.mel) return 0.0;
+        if (o.mel) return 0.25; // 30 nov. 2026 : écho (3/16 après le coup)
         switch (o.motif) { case rRatchet2: return 0.125; case rRatchet3: return 2.0 / 12.0; case rFlam: return 1.0 / 24.0; case rEcho: return 0.25; case rGallop: return 0.75;
                            case rTriplet: return 1.0 / 3.0; case rStutter: return 0.375; default: return 0.0; }
     }
@@ -824,7 +996,7 @@ namespace grv::instruments::orbi
         en avant. */
     inline double extraAheadQ (const Orb& o) noexcept
     {
-        if (o.mel) return 0.0;
+        if (o.mel) return 0.25; // 30 nov. 2026 : appoggiature et anticipation (une double avant le coup)
         switch (o.motif) { case rGhostBefore: return 0.25; case rDrag: return 1.0 / 6.0; default: return 0.0; }
     }
 
@@ -837,7 +1009,10 @@ namespace grv::instruments::orbi
         const double L = tempo ? o.lq : std::max (0.1, o.T);
         const int N = std::max (1, o.phrase);
         const int tin = (int) (c % N);
-        const bool last = tin == N - 1;
+        bool last = tin == N - 1;
+        // 30 nov. 2026 : forme A A A′ A (synthés) : la variation joue sur la 3e mesure de chaque groupe de 4
+        if (o.mel && x.form == fmAABA && o.lq > 0.0 && o.lq < 16.0 - 1.0e-9)
+            last = ((long long) std::floor ((double) c * o.lq / 4.0 + 1.0e-9) % 4) == 2;
         const int v = o.var;
         if (last && (o.mel ? v == vBreath : v == dvBreath)) return;
         int h = std::clamp (o.hits, 0, 16);
@@ -856,11 +1031,104 @@ namespace grv::instruments::orbi
         if (Sc > 4096) Sc = 0;
         int rotSteps = S > 0 ? (int) std::lround (o.rot * S) : 0;
         double rotF = o.rot;
-        if (last && ! o.mel && v == dvShift) { if (S > 0) ++rotSteps; else rotF += 0.5 / h; }
+        if (last && (o.mel ? v == vShiftStep : v == dvShift)) { if (S > 0) ++rotSteps; else rotF += 0.5 / h; }
         const double gapSec = (L / hc) / (tempo ? x.qps : 1.0);
         const int n = std::max (1, x.scaleSize);
         const int P = o.mel ? motifPeriod (o.motif, o.amb, o.mlen) : 1;
         const double toQ = tempo ? 1.0 : x.qps; // une unité de temps en noires (libre : les secondes)
+        // 30 nov. 2026 (« Composition ») : les notes des synthés passent par un tampon (ornements, anticipations, notes
+        // tenues : il faut connaître la note suivante), puis partent dans l'ordre du temps
+        struct MelNote { double t, tq, gs; float vel, len; int j, m, kind, rc; int F[4]; bool skip; };
+        constexpr int maxMel = 48; // au plus 32 coups (16 × 2 en « plus dense ») + 3 triolets de fin
+        MelNote buf[maxMel];
+        int nb = 0, tripJ = -1;
+        const double unitSec = tempo ? 1.0 / x.qps : 1.0;
+        const double gapNomT = L / hc;
+        // degré du motif (avec les variations du dernier tour et l'évolution), comme avant
+        const auto melMo = [&] (long long jj, double q, int jIdx) -> int
+        {
+            const long long idx = c * h + jj + o.shift; // v3 : le motif démarre plus loin (canon entre orbites)
+            long long i = idx % P;
+            bool retro = last && v == vRetro, inv = last && v == vInvert;
+            int add = 0;
+            if (last && v == vTranspose) add += 2;
+            if (last && v == vOctave) add += n;
+            if (o.k > 0 && x.evol > 0.0)
+            {
+                const auto ph8 = (long long) std::floor (q / std::max (1.0, x.evolQ));
+                const auto ek = (std::uint64_t) (x.seed + 3) * 1000003ULL + (std::uint64_t) ph8 * 7919ULL + (std::uint64_t) o.k * 104729ULL;
+                if (ph8 >= 1 && hash01 (ek) < x.evol)
+                    switch ((int) (hash01 (ek + 5555ULL) * 6.0))
+                    {
+                        case 0: add += 1; break;
+                        case 1: add -= 1; break;
+                        case 2: add += 2; break;
+                        case 3: add += n; break;
+                        case 4: retro = ! retro; break;
+                        default: inv = ! inv; break;
+                    }
+            }
+            if (retro) i = P - 1 - i;
+            int mo = stepScale (o.motif, motifDegree (o.motif, i, P, o.amb, n, x.seed, o.k), o.step, n);
+            if (inv) mo = -mo;
+            if (last && v == vAnswer && jIdx == hc - 1) mo = 4;
+            if (last && v == vSoar) mo = std::min (jIdx, 2 * n);
+            return mo + add;
+        };
+        // les degrés joués (1 note, ou les notes de l'accord) : accord en cours, voix, aimant, forme, emprunt
+        const auto melNotes = [&] (MelNote& b, long long jj, double tq, int jIdx, double gapQnom)
+        {
+            const double q = tempo ? tq : x.ppqNow;
+            int mo = melMo (jj, q, jIdx);
+            const bool form = o.k > 0 && tempo;
+            const int barPos = (int) ((((long long) std::floor (tq / 4.0 + 1.0e-9)) % 4 + 4) % 4);
+            if (form && x.form == fmMarchDown) mo -= barPos;
+            if (form && x.form == fmMarchUp) mo += barPos;
+            if (form && x.form == fmMarchThirds) mo -= 2 * barPos;
+            const auto ci = (long long) std::floor (q / std::max (0.5, x.chordQ));
+            int r = 0;
+            if (x.prog > 0 && x.prog < (int) progressions().size())
+            {
+                const auto& pr = progressions()[(size_t) x.prog];
+                r = pr.deg[(size_t) (((ci % pr.n) + pr.n) % pr.n)];
+            }
+            const int m = x.sev ? 4 : 3;
+            const int rEff = o.follow == flNone ? 0 : r;
+            Voicing V = invVoicing (0, m, n, 0);
+            if (o.follow != flNone || o.play != plNote)
+            {
+                // le centre garde la fondamentale, sauf avec « basse du renversement »
+                int mode = o.k == 0 && ! x.bassInv ? (int) voRoot : x.voice;
+                if (last && v == vInv1) mode = voInv1;
+                if (last && v == vInv2) mode = voInv2;
+                V = last && v == vInvUp ? invVoicing (jIdx % m, m, n, std::min (1, jIdx / m) * n) : chooseVoicing (mode, ci, rEff, m, n);
+            }
+            b.m = 1;
+            if (o.play != plNote)
+            {
+                b.m = m;
+                for (int i = 0; i < m; ++i) b.F[i] = rEff + mapVoicing (mo + chordOff (i, n), V, n);
+            }
+            else if (o.follow == flNone) b.F[0] = mo;
+            else if (o.follow == flTranspose) b.F[0] = r + mapVoicing (mo, V, n);
+            else
+            {
+                const bool strong = tempo ? std::abs (tq - std::round (tq)) < 1.0e-6 : jIdx == 0;
+                b.F[0] = o.follow == flMagnetAll || strong ? snapToChord (mo, r, m, n) : mo;
+            }
+            // question / réponse : la dernière note de la 2e mesure sur la quinte, celle de la 4e sur la tonique
+            if (form && x.form == fmQA && o.play == plNote && (barPos == 1 || barPos == 3)
+                && (long long) std::floor ((tq + gapQnom) / 4.0 + 1.0e-9) > (long long) std::floor (tq / 4.0 + 1.0e-9))
+            {
+                const int base = x.scaleOnly ? o.value : 0;
+                b.F[0] = snapToClass (base + b.F[0], barPos == 1 ? chordOff (2, n) : 0, n) - base;
+            }
+            // emprunt : un accord sur quelques-uns change de couleur pendant sa durée (gammes à 7 notes)
+            b.rc = -1;
+            if (x.borrow > 0 && x.prog > 0 && n == 7
+                && hash01 ((std::uint64_t) (x.seed + 41) * 2654435761ULL + (std::uint64_t) (std::int64_t) ci * 40503ULL + 1234567ULL) < (x.borrow == 1 ? 0.2 : 0.45))
+                b.rc = ((r % 7) + 7) % 7;
+        };
         for (int j = 0; j < hc; ++j)
         {
             double ph;
@@ -928,50 +1196,36 @@ namespace grv::instruments::orbi
             if (ensLast && x.ensVar == evCresc) a *= 0.35 + 0.65 * (inBar / 4.0);
             // premier temps de la phrase d'ensemble : accent (tout ce qui frappe sur le 1)
             const bool ensOne = ens && (x.ensFirst == efAccent || x.ensFirst == efBoth) && inBar < 1.0e-6 && bar % std::max (1, x.ensBars) == 0;
-            const auto vel = (float) std::clamp (ensOne ? std::max (o.vel * a * 1.3 + 0.1, 0.9) : o.vel * a, 0.02, 1.0);
-            int value = o.value;
+            double velD = ensOne ? std::max (o.vel * a * 1.3 + 0.1, 0.9) : o.vel * a;
+            float lenMul = 1.0f;
+            // 30 nov. 2026 : force des accents (synthés) : l'écart s'élargit, les accents montent à pleine vélocité ;
+            // sur la durée : note accentuée longue, note faible courte (s'entend même sur un synthé sans vélocité)
+            if (o.mel && x.accF > 0.0 && o.acc != aNone)
+            {
+                const double a2 = std::clamp (1.0 - (1.0 - a) * (1.0 + 0.5 * x.accF), 0.12, 1.0);
+                if (x.accT != atDur)
+                {
+                    double vv = o.vel * a2;
+                    vv += (1.0 - vv) * std::min (1.0, 2.0 * x.accF) * std::clamp ((a2 - 0.85) / 0.15, 0.0, 1.0);
+                    velD = vv;
+                }
+                if (x.accT != atVel) lenMul = (float) (1.0 + x.accF * (a2 - 0.6) * 1.25);
+            }
+            const auto vel = (float) std::clamp (velD, 0.02, 1.0);
             if (o.mel)
             {
-                const long long idx = c * h + j + o.shift; // v3 : le motif démarre plus loin (canon entre orbites)
-                long long i = idx % P;
-                bool retro = last && v == vRetro, inv = last && v == vInvert;
-                int add = 0;
-                if (last && v == vTranspose) add += 2;
-                if (last && v == vOctave) add += n;
-                const double q = tempo ? tq : x.ppqNow;
-                if (o.k > 0 && x.evol > 0.0)
-                {
-                    const auto ph8 = (long long) std::floor (q / std::max (1.0, x.evolQ));
-                    const auto ek = (std::uint64_t) (x.seed + 3) * 1000003ULL + (std::uint64_t) ph8 * 7919ULL + (std::uint64_t) o.k * 104729ULL;
-                    if (ph8 >= 1 && hash01 (ek) < x.evol)
-                        switch ((int) (hash01 (ek + 5555ULL) * 6.0))
-                        {
-                            case 0: add += 1; break;
-                            case 1: add -= 1; break;
-                            case 2: add += 2; break;
-                            case 3: add += n; break;
-                            case 4: retro = ! retro; break;
-                            default: inv = ! inv; break;
-                        }
-                }
-                if (retro) i = P - 1 - i;
-                int mo = stepScale (o.motif, motifDegree (o.motif, i, P, o.amb, n, x.seed, o.k), o.step, n);
-                if (inv) mo = -mo;
-                if (last && v == vAnswer && j == hc - 1) mo = 4;
-                if (last && v == vSoar) mo = std::min (j, 2 * n);
-                mo += add;
-                int r = 0;
-                if (x.prog > 0 && o.follow && x.prog < (int) progressions().size())
-                {
-                    const auto& pr = progressions()[(size_t) x.prog];
-                    const auto ci = (long long) std::floor (q / std::max (0.5, x.chordQ));
-                    r = pr.deg[(size_t) (((ci % pr.n) + pr.n) % pr.n)];
-                }
-                value = x.scaleOnly ? o.value + mo + r : o.value + degreeSemis (x.scale, mo + r);
+                if (last && v == vRit && (j & 1) != 0) continue; // ralenti : un coup sur deux, les autres liés
+                if (last && v == vTrip && (tempo ? ph * L >= L - std::min (1.0, L) - 1.0e-9 : ph >= 0.75)) { if (tripJ < 0) tripJ = j; continue; }
+                if (nb >= maxMel) continue;
+                auto& b = buf[nb++];
+                b.t = t; b.tq = tq; b.gs = gapSec; b.vel = vel; b.j = j; b.kind = 0; b.skip = false;
+                b.len = last && v == vLegato ? -1.02f : last && v == vRit ? -1.95f : lenMul;
+                melNotes (b, j, tq, j, tempo ? gapNomT : 0.0);
+                continue;
             }
+            const int value = o.value;
             const bool flam = ! o.mel && o.motif == rFlam; // le premier coup est l'appoggiature, le second le vrai coup
             emit (Hit { t, flam ? (float) std::max (0.02, vel * 0.55) : vel, value, gapSec, j });
-            if (! o.mel)
             {
                 // petits coups ajoutés après le coup (en noires, ramenés à l'unité de temps)
                 const auto sub = [&] (double offQ, double g) { emit (Hit { t + offQ / toQ, (float) std::clamp (vel * g, 0.02, 1.0), value, gapSec, j }); };
@@ -1017,6 +1271,123 @@ namespace grv::instruments::orbi
                     if (x.ensVar == evRatchet && inBar + 0.125 < 4.0 - 1.0e-9) sub (0.125, 0.7);
                 }
             }
+        }
+        if (o.mel)
+        {
+            // triolets de fin : le dernier temps du tour (le dernier quart en cycle libre) remplacé par 3 triolets qui
+            // continuent le motif, en crescendo
+            if (last && v == vTrip)
+            {
+                const double span = tempo ? std::min (1.0, L) : 0.25 * L;
+                const long long j0 = tripJ >= 0 ? tripJ : hc;
+                for (int e = 0; e < 3 && nb < maxMel; ++e)
+                {
+                    auto& b = buf[nb++];
+                    b.t = (double) c * L + L - span + e * span / 3.0;
+                    b.tq = b.t;
+                    b.gs = span / 3.0 * unitSec;
+                    b.vel = (float) std::clamp (o.vel * (0.75 + 0.125 * e), 0.02, 1.0);
+                    b.len = 1.0f; b.j = (int) (j0 + e); b.kind = 0; b.skip = false;
+                    melNotes (b, j0 + e, b.t, (int) (j0 + e), tempo ? span / 3.0 : 0.0);
+                }
+            }
+            // dans l'ordre du temps (rotation, sens arrière, grilles euclidiennes : l'ordre des coups n'est pas celui du temps)
+            for (int i = 1; i < nb; ++i) // tri par insertion (stable, sans allocation : fil audio)
+            {
+                const auto cur = buf[i];
+                int k2 = i - 1;
+                while (k2 >= 0 && cur.t < buf[k2].t) { buf[k2 + 1] = buf[k2]; --k2; }
+                buf[k2 + 1] = cur;
+            }
+            // anticipation : un coup sur un temps arrive une double croche avant (s'il y a la place)
+            if (tempo)
+                for (int i = 0; i < nb; ++i)
+                {
+                    auto& b = buf[i];
+                    if (std::abs (b.tq - std::round (b.tq)) >= 1.0e-6) continue;
+                    const bool want = (last && v == vAntic)
+                                      || (o.antic > 0.0 && hash01 ((std::uint64_t) (x.seed + 53) * 2654435761ULL + (std::uint64_t) c * 40503ULL
+                                                                   + (std::uint64_t) (o.k * 131 + b.j) * 9176ULL) < o.antic);
+                    // la place : depuis la note d'avant (la première du tour : l'écart régulier des coups)
+                    if (want && (i > 0 ? buf[i - 1].t : b.t - gapNomT) < b.t - 0.25 - 1.0e-9) { b.t -= 0.25; b.kind = 2; }
+                }
+            const auto put = [&] (const MelNote& b, double tt, float vv, int Fv, double gs, float lm, int kind, int ci)
+            {
+                const int ad = x.scaleOnly ? o.value + Fv : Fv; // degré absolu (classe de l'emprunt)
+                const int value = x.scaleOnly ? o.value + Fv : o.value + degreeSemis (x.scale, Fv);
+                const int alt = b.rc >= 0 ? borrowAlt (x.scale, b.rc, ((ad % n) + n) % n) : 0;
+                emit (Hit { tt, vv, value, gs, b.j, lm, alt, kind, ci });
+            };
+            for (int i = 0; i < nb; ++i)
+            {
+                auto& b = buf[i];
+                if (b.skip) continue;
+                const bool hasNext = i + 1 < nb;
+                const double gapT = hasNext ? buf[i + 1].t - b.t : gapNomT;
+                const double gapQ = gapT * toQ;
+                // ornement : variation du dernier tour (sur toutes les notes), ou tirage (graine, tour, coup)
+                int orn = onNone;
+                if (last && v == vEcho) orn = onEcho;
+                else if (last && v == vAppog) orn = onAppog;
+                else if (last && v == vBrod) orn = onBrod;
+                else if (o.orn > onNone && o.ornp > 0.0)
+                {
+                    const auto key = (std::uint64_t) (x.seed + 31) * 2246822519ULL + (std::uint64_t) c * 3266489917ULL + (std::uint64_t) (o.k * 131 + b.j) * 668265263ULL;
+                    if (hash01 (key) < o.ornp) orn = o.orn == onRandom ? 1 + std::min (4, (int) (hash01 (key + 77ULL) * 5.0)) : o.orn;
+                }
+                if (b.m > 1 && orn != onHold && orn != onEcho) orn = onNone; // accords : note tenue et écho seulement
+                float len = o.play == plStab ? b.len * 0.35f : b.len;
+                const auto main = [&] { for (int ci = 0; ci < b.m; ++ci) put (b, b.t, b.vel, b.F[ci], b.gs, len, b.kind, ci); };
+                switch (orn)
+                {
+                    case onPass:
+                        // note de passage : au milieu de l'écart, entre deux notes à 2 degrés ou plus
+                        if (hasNext && buf[i + 1].m == 1 && std::abs (buf[i + 1].F[0] - b.F[0]) >= 2)
+                        {
+                            len *= 0.5f;
+                            main();
+                            put (b, b.t + gapT * 0.5, (float) std::max (0.02, b.vel * 0.6), b.F[0] + (buf[i + 1].F[0] - b.F[0]) / 2, gapT * 0.5 * unitSec, 1.0f, 1, 0);
+                        }
+                        else main();
+                        break;
+                    case onAppog:
+                        // appoggiature : la note voisine au-dessus une double avant (une triple si l'écart est court)
+                        if (gapQ >= 0.25 - 1.0e-9)
+                        {
+                            const double off = gapQ >= 0.5 - 1.0e-9 ? 0.25 : 0.125;
+                            put (b, b.t - off / toQ, (float) std::max (0.02, b.vel * 0.6), b.F[0] + 1, off / x.qps, 1.0f, 1, 0);
+                        }
+                        main();
+                        break;
+                    case onBrod:
+                        // broderie : note, voisine, note dans l'écart (en triolet)
+                        if (gapQ >= 0.375 - 1.0e-9)
+                        {
+                            len *= 0.34f;
+                            main();
+                            put (b, b.t + gapT / 3.0, (float) std::max (0.02, b.vel * 0.6), b.F[0] + 1, gapT / 3.0 * unitSec, 1.0f, 1, 0);
+                            put (b, b.t + 2.0 * gapT / 3.0, (float) std::max (0.02, b.vel * 0.7), b.F[0], gapT / 3.0 * unitSec, 1.0f, 1, 0);
+                        }
+                        else main();
+                        break;
+                    case onHold:
+                        // note tenue : elle couvre la suivante, qui ne joue pas
+                        if (hasNext)
+                        {
+                            const double end = i + 2 < nb ? buf[i + 2].t : buf[i + 1].t + gapNomT;
+                            len = (float) -((end - b.t) * 0.95 * unitSec / std::max (1.0e-6, b.gs));
+                            buf[i + 1].skip = true;
+                        }
+                        main();
+                        break;
+                    case onEcho:
+                        main();
+                        for (int ci = 0; ci < b.m; ++ci) put (b, b.t + 0.1875 / toQ, (float) std::max (0.02, b.vel * 0.4), b.F[ci], 0.1875 / x.qps, 1.0f, 1, ci);
+                        break;
+                    default: main(); break;
+                }
+            }
+            return;
         }
         // roulement final : le dernier temps de la phrase en doubles croches, en crescendo
         if (! o.mel && last && v == dvRoll && tempo && L >= 1.0)
@@ -1117,6 +1488,7 @@ namespace grv::instruments::orbi
         int count = numOrbits, stride = numFields, globals = numGlobals; // batterie (16 orbites) ou synthé (8, mélodique)
         int extBase = -1, extStride = extDrumFields, extGlobals = extDrumGlobals; // v2 (-1 : réglages v1 seuls)
         int v3Base = -1;                                                           // v3 des synthés (-1 : absent)
+        int v6Base = -1;                                                           // v6 des synthés : « Composition » (-1 : absent)
         bool mel = false;
         double freeT = 0.0;     // secondes depuis le départ de la lecture (orbites libres)
         bool wasPlaying = false;
@@ -1130,13 +1502,15 @@ namespace grv::instruments::orbi
         int keyBase = -1;       // 29 nov. 2026 : cycle des quintes des synthés (-1 : absent)
         int pathBase = -1;      // 29 nov. 2026 : ordre manuel des tonalités (5 cases, -1 : absent)
         Key curKey;             // tonalité du coup en cours (pendant trigger) ; noteOf() s'en sert
+        int curAlt = 0;         // 30 nov. 2026 : altération du coup en cours (emprunt), en demi-tons ; noteOf() s'en sert
+        float curLen = 1.0f;    // 30 nov. 2026 : durée du coup en cours (Hit::len) ; MelodicHost s'en sert
         std::atomic<int> keyShown { 0 }; // écran : décalage de la tonique × 100 + gamme
         /** 29 nov. 2026 : sur un synthé à accordage (Mycélium) dont la gamme n'a pas 12 degrés (Slendro, Pelog, 19 égaux…),
             une touche = un degré de l'accordage : l'orbite joue le degré lui-même (vrai gamelan), l'octave de l'Orbitorium
             vaut une période de l'accordage, tonique et changements de tonalité sont ramenés en degrés. */
         int noteOf (const float* g, int value) const noexcept
         {
-            if (tunCount <= 0 || tunCount == 12) return melNoteKey (g, value, curKey);
+            if (tunCount <= 0 || tunCount == 12) return std::clamp (melNoteKey (g, value, curKey) + curAlt, 0, 127);
             const auto shift = (int) std::lround ((std::clamp ((int) g[mgRoot], 0, 11) - tunRoot + curKey.add) * tunCount / 12.0);
             return std::clamp (60 + tunRoot + (std::clamp ((int) g[mgOct], 0, 8) - 4) * tunCount + shift + value, 0, 127);
         }
@@ -1152,6 +1526,7 @@ namespace grv::instruments::orbi
             base = d.indexOf ("omon"); count = melOrbits; stride = melFields; globals = melGlobals; mel = true;
             extBase = d.indexOf ("omprog"); extStride = extMelFields; extGlobals = extMelGlobals;
             v3Base = d.indexOf ("om1step");
+            v6Base = d.indexOf ("omvoice");
             keyBase = d.indexOf ("omkeymove");
             pathBase = d.indexOf ("omkp1");
             tunBase = d.indexOf ("tunsys");
@@ -1183,14 +1558,14 @@ namespace grv::instruments::orbi
                 const auto* e = p + extBase + extGlobals + k * extStride;
                 b.grid = std::clamp ((int) e[xGrid], 0, 5);
                 b.acc = std::clamp ((int) e[xAcc], 0, numAccents - 1);
-                b.var = std::clamp ((int) e[xVar], 0, mel ? 8 : 6);
+                b.var = std::clamp ((int) e[xVar], 0, mel ? numMelVars - 1 : 6);
                 b.phrase = phraseTours ((int) e[xPhrase]);
                 b.motif = std::clamp ((int) e[xMotif], 0, mel ? numMotifs - 1 : numRhythmMotifs - 1);
                 if (mel)
                 {
                     b.amb = std::clamp ((int) std::lround (e[xAmb]), 1, 14);
                     b.mlen = std::clamp ((int) std::lround (e[xMlen]), 0, 16);
-                    b.follow = e[xFollow] > 0.5f;
+                    b.follow = std::clamp ((int) std::lround (e[xFollow]), 0, 3);
                 }
             }
             if (mel && v3Base >= 0)
@@ -1198,6 +1573,14 @@ namespace grv::instruments::orbi
                 const auto* y = p + v3Base + k * v3MelFields;
                 b.step = std::clamp ((int) y[yStep], 0, 3);
                 b.shift = std::clamp ((int) std::lround (y[yShift]), 0, 15);
+            }
+            if (mel && v6Base >= 0)
+            {
+                const auto* z = p + v6Base + v6Globals + k * v6Fields;
+                b.play = std::clamp ((int) z[zPlay], 0, 2);
+                b.orn = std::clamp ((int) z[zOrn], 0, numOrns - 1);
+                b.ornp = std::clamp (z[zOrnP] / 100.0, 0.0, 1.0);
+                b.antic = std::clamp (z[zAntic] / 100.0, 0.0, 1.0);
             }
             return b;
         }
@@ -1227,6 +1610,17 @@ namespace grv::instruments::orbi
                     x.seed = (int) std::lround (e[egSeed]);
                 }
                 else x.seed = (int) std::lround (e[0]);
+            }
+            if (mel && v6Base >= 0)
+            {
+                const auto* z = p + v6Base;
+                x.voice = std::clamp ((int) z[zgVoice], 0, numVoices - 1);
+                x.sev = z[zgSeventh] > 0.5f;
+                x.bassInv = z[zgBass] > 0.5f;
+                x.form = std::clamp ((int) z[zgForm], 0, numForms - 1);
+                x.borrow = std::clamp ((int) z[zgBorrow], 0, 2);
+                x.accF = std::clamp (z[zgAccF] / 100.0, 0.0, 1.0);
+                x.accT = std::clamp ((int) z[zgAccT], 0, 2);
             }
             if (! mel && ensBase >= 0)
             {
@@ -1298,6 +1692,7 @@ namespace grv::instruments::orbi
                         tourHits (b, x, c, [&] (const Hit& h) {
                             if (h.t < a0 - 1.0e-12 || h.t >= a1 - 1.0e-12) return;
                             if (kMove != kmNone || pathOn) curKey = keyNow (tempo ? h.t : ppq);
+                            curAlt = h.alt; curLen = h.len;
                             trigger (k, h.value, h.vel, h.gapSec);
                             fl[(size_t) k] = 1.0f;
                             if (k == 0) centreHit = true;
@@ -1402,7 +1797,9 @@ namespace grv::instruments::orbi
             r.run (p, ppq, playing, bpm, n, sr, [&] (int k, int value, float vel, double gapSec) {
                 const auto* o = g + melGlobals + k * melFields;
                 const auto note = r.noteOf (g, value); // 29 nov. 2026 : dans la tonalité du moment (cycle des quintes)
-                const auto len = std::clamp (gapSec * o[numFields] / 100.0, 0.02, 8.0);
+                // 30 nov. 2026 : durée réglée par le générateur (accents sur la durée, notes liées, accord court)
+                const auto lm = r.curLen;
+                const auto len = std::clamp (lm < 0.0f ? gapSec * (double) -lm : gapSec * o[numFields] / 100.0 * (double) lm, 0.02, 8.0);
                 for (auto& w : held) if (w.note == note) { drop (note); w = {}; } // la même note repart
                 size_t slot = 0;
                 for (size_t i = 0; i < held.size(); ++i) { if (held[i].note < 0) { slot = i; break; } if (held[i].left < held[slot].left) slot = i; }
@@ -1460,5 +1857,5 @@ namespace grv::instruments::orbi
     };
 
     /** Réglages de l'Orbitorium mélodique, toutes versions, à la FIN d'une description (synthés). */
-    inline void addMelodicAll (grv::engine::ModuleDesc& m) { addMelodicParams (m); addMelodicParamsV2 (m); addMelodicParamsV3 (m); addMelodicParamsV4 (m); addMelodicParamsV5 (m); }
+    inline void addMelodicAll (grv::engine::ModuleDesc& m) { addMelodicParams (m); addMelodicParamsV2 (m); addMelodicParamsV3 (m); addMelodicParamsV4 (m); addMelodicParamsV5 (m); addMelodicParamsV6 (m); }
 }
