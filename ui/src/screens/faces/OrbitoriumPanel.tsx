@@ -32,11 +32,11 @@ import { useEffect, useRef, useState } from "react";
 import { actions, hasNative, showMessage, useStore, type OrbiPresetKind } from "../../engine/store";
 import { cleanName } from "../../controls/PresetPanel";
 import { translate } from "../../i18n";
-import { noteName as noteName12, toNorm, toPlain } from "../../engine/params";
+import { toNorm, toPlain } from "../../engine/params";
 import { STEPS_PER_BAR, type ModuleDesc } from "../../engine/protocol";
 import { paramAddress } from "../../controls/bindings";
 import { Control, type Ctl } from "./SynthPanel";
-import { CHORD_Q, ENS_BARS, EVOL_Q, FREE, GRID_SPQ, KEY_PER_Q, LEN_Q, M, MV, PHRASE, PROGS, SCALES, chooseVoicing, chordOff, degreeSemis, ensembleHits, fillPadsOf, hitLenSec, keyAt, motifScalable, pathKeyAt, noteValueName, orbitHitsQ, positionName, tourHits, type Ctx, type Orb } from "./orbiCore";
+import { CHORD_Q, CM_MAX, CM_REST, ENS_BARS, EVOL_Q, FIN_BARS, FREE, GRID_SPQ, KEY_PER_Q, LEN_Q, M, MV, PHRASE, PROGS, SCALES, chooseVoicing, chordOff, degreeSemis, ensembleHits, fillPadsOf, hitLenSec, keyAt, motifScalable, pathKeyAt, noteValueName, orbitHitsQ, positionName, tourHits, type Ctx, type Orb } from "./orbiCore";
 import { OrbiFifths } from "./OrbiFifths";
 import { DRUM_PRESETS, MEL_PRESETS, STYLES, STYLE_DRUM, STYLE_MEL, resolveRoles, roleAccent, type OrbPreset } from "./orbiPresets";
 import { initValues, presetValues } from "./orbiApply";
@@ -59,6 +59,20 @@ const MEL_VAR_GROUPS: [string, number[]][] = [
 ];
 const NOTE_FR = ["Do", "Do♯", "Ré", "Mi♭", "Mi", "Fa", "Fa♯", "Sol", "La♭", "La", "Si♭", "Si"];
 const NOTE_EN = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
+// 1er déc. 2026 (soir) : noms des notes des orbites écrits dans la tonalité (do mineur : La♭, Si♭ ; mi majeur : Sol♯),
+// comme les accords ; avant, toujours en dièses (Sol#, La#). Gamme à 7 notes : l'écriture qui donne 7 lettres
+// différentes ; sinon : bémols sur les toniques noires (sauf fa♯) et sur les gammes mineures à tonique blanche ≠ si, mi, la.
+const SPELL = { fr: [["Do", "Do♯", "Ré", "Ré♯", "Mi", "Fa", "Fa♯", "Sol", "Sol♯", "La", "La♯", "Si"], ["Do", "Ré♭", "Ré", "Mi♭", "Mi", "Fa", "Sol♭", "Sol", "La♭", "La", "Si♭", "Si"]],
+  en: [["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"], ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"]] };
+const LETTER = [[0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6], [0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6]];
+const flatsFor = (scale: number, root: number) => {
+  const r = ((root % 12) + 12) % 12, pcs = (SCALES[scale] ?? SCALES[0]).map((x) => (x + r) % 12);
+  const [ds, df] = LETTER.map((L) => new Set(pcs.map((q) => L[q])).size);
+  if (ds !== df) return df > ds;
+  if ([1, 3, 8, 10].includes(r)) return true;
+  if (r === 6) return false;
+  return pcs.includes((r + 3) % 12) && [0, 2, 5, 7].includes(r);
+};
 /** 1er déc. 2026 : textes dessinés sur le schéma (la traduction de la page ne voit pas le canevas). */
 const tc = (x: string) => (document.documentElement.lang === "en" ? translate(x) : x);
 
@@ -72,6 +86,7 @@ type Orbit = {
   grid: number; acc: number; vari: number; phrase: number; motif: number; amb: number; mlen: number; follow: number;
   step: number; shift: number;
   play: number; orn: number; ornp: number; antic: number; // 30 nov. 2026 : « Composition »
+  fper: number; fges: number; when: number; fmot: number; // 1er déc. 2026 : fin de phrase, mesures jouées
 };
 
 function useInst(channel: number, m: ModuleDesc) {
@@ -136,7 +151,8 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     + lround(((((Math.round(get("omroot")) % 12) + 12) % 12) - tunRoot + add) * tunN / 12) + v));
   const tunName = (key: number) => { const s = key - 60 - tunRoot, o = Math.floor(s / tunN); return `d${s - o * tunN + 1} o${o + 4}`; };
   const melNote = (v: number) => tuned ? tunKey(v) : Math.max(0, Math.min(127, rootNote + (scaleOnly ? degreeSemis(scale, v) : v)));
-  const noteName = (key: number) => tuned ? tunName(key) : noteName12(key);
+  const spell = SPELL[document.documentElement.lang === "en" ? "en" : "fr"][flatsFor(scale, Math.round(get("omroot"))) ? 1 : 0];
+  const noteName = (key: number) => tuned ? tunName(key) : `${spell[((key % 12) + 12) % 12]}${Math.floor(key / 12) - 2}`;
   // batteries : les pads, ou le seul son des percussions à une voix (DFAM, Kick Forge)
   const pads = mel ? Array.from({ length: 49 }, (_, i) => noteName(melNote(i - 24))) : m.padNames?.length ? m.padNames : m.params.find((p) => p.id === "ob1pad")?.choices ?? [];
   const kinds = m.padKinds?.length ? m.padKinds : pads.map(() => "kick");
@@ -152,6 +168,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
       motif: Math.round(get(mel ? `${id}motif` : `${id}rmotif`)), amb: Math.round(get(`${id}amb`)) || 4, mlen: Math.round(get(`${id}mlen`)), follow: !v2 ? 1 : Math.round(get(`${id}follow`)), // 30 nov. 2026 : 4 choix (Non, Transpose, Aimant temps forts / toutes)
       step: Math.round(get(`${id}step`)), shift: Math.round(get(`${id}shift`)),
       play: Math.round(get(`${id}play`)), orn: Math.round(get(`${id}orn`)), ornp: get(`${id}ornp`) / 100, antic: get(`${id}antic`) / 100,
+      fper: FIN_BARS[Math.round(get(`${id}fper`))] ?? 0, fges: Math.round(get(`${id}fges`)), when: Math.round(get(`${id}when`)), fmot: Math.round(get(`${id}fmot`)),
     };
   };
   const orbits = Array.from({ length: N }, (_, k) => orbit(k));
@@ -170,11 +187,15 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     // 30 nov. 2026 : « Composition » (comme le moteur)
     voice: mel ? Math.round(get("omvoice")) : 0, sev: mel && get("om7th") > 0.5, bassInv: mel && get("ombass") > 0.5, form: mel ? Math.round(get("omform")) : 0,
     borrow: mel ? Math.round(get("omborrow")) : 0, accF: mel && has("omaccf") ? get("omaccf") / 100 : 0, accT: has("omacct") ? Math.round(get("omacct")) : 2,
+    // 1er déc. 2026 : Mon motif A / B (comme le moteur)
+    cmLen: mel ? [Math.round(get("omcmalen")) || 8, Math.round(get("omcmblen")) || 8] : undefined,
+    cm: mel ? ["a", "b"].map((w) => Array.from({ length: CM_MAX }, (_, i) => Math.round(get(`omcm${w}${i + 1}`)))) : undefined,
   };
   const coreOrb = (o: Orbit, k: number): Orb => ({
     k, hits: o.hits, value: o.pad, lq: LEN_Q[o.len] ?? 1, T: Math.max(0.1, o.free), rot: o.rot, vel: o.vel, prob: o.prob, back: o.back, mel, follow: o.follow,
     grid: o.grid, acc: o.acc, vari: o.vari, phrase: PHRASE[o.phrase] ?? 4, motif: o.motif, amb: o.amb, mlen: o.mlen, step: o.step, shift: o.shift,
     play: o.play, orn: o.orn, ornp: o.ornp, antic: o.antic,
+    fper: o.fper, fges: o.fges, when: o.when, fmot: o.fmot,
   });
   /** Places des coups du premier tour (0..1), pour les marques de l'écran ; synthés : part du tour où la note est
       tenue (Durée : part de l'écart jusqu'au coup suivant). */
@@ -872,6 +893,40 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     { id: `${PX}${s}phrase`, k: "menu", label: "Phrase", tip: "Longueur de la phrase en tours (la variation tombe sur son dernier tour ; la montée dure la phrase)" },
   ];
 
+  // 1er déc. 2026 (boîte à outils d'écriture) : fin de phrase de l'orbite (toutes les N mesures : un geste sur le dernier
+  // coup ou la fin de la mesure, un motif rythmique sur la dernière mesure), mesures jouées (« Joue »)
+  const v7 = has(`${PX}1fper`);
+  const finOn = { id: `${PX}${s}fper`, in: [1, 2, 3, 4, 5, 6], msg: "Choisissez une période de fin de phrase" };
+  const finCtls: Ctl[] = !v7 ? [] : [
+    { id: `${PX}${s}fper`, k: "menu", label: "Fin de phrase", tip: "Toutes les 1, 2, 4, 8, 16 ou 32 mesures (comptées depuis le début du morceau) : un geste sur la fin de la dernière mesure, et le motif de fin sur toute cette mesure" },
+    { id: `${PX}${s}fges`, k: "menu", label: "Geste de fin", dimUnless: finOn, tip: mel
+      ? "Sur le dernier coup de la mesure : relance (doublé d'une double, tac-tac), triolet, triples croches, coup avant, décalé, accent final, trou (enlevé) ; sur la fin de la mesure : dernier temps coupé, roulement (doubles, triolets, qui accélère), montée ou descente vers l'accord suivant ; sur la dernière note : approche de l'accord suivant, octave, fin sur la tonique (réponse) ou la quinte (question), accord plaqué, tenue"
+      : "Sur le dernier coup de la mesure : relance (doublé d'une double, tac-tac), triolet, triples croches, coup avant (fantôme), décalé, accent final, trou (enlevé, le silence avant le 1) ; sur la fin de la mesure : dernier temps coupé, roulement en doubles, en triolets, ou qui accélère (croches puis doubles)" },
+    { id: `${PX}${s}fmot`, k: "menu", label: "Motif de fin", dimUnless: finOn, tip: "Un motif rythmique joué seulement sur la dernière mesure de la phrase : un rythme fixe, et d'un coup un galop, des ratchets, un triolet, un bégaiement… à la fin" },
+    { id: `${PX}${s}when`, k: "menu", label: "Joue", tip: "Toujours, ou seulement certaines mesures : une sur deux, les mesures 1-2 (ou 3-4) de chaque groupe de 4, la 4e seulement (un coup de fin de phrase), 1-4 ou 5-8 de 8… Deux orbites réglées 1-2 et 3-4 se répondent (question / réponse)" },
+  ];
+  const cmW = cur.motif === M.customA ? "a" : cur.motif === M.customB ? "b" : "";
+  const motifEditor = mel && cmW && has(`omcm${cmW}len`) ? (() => {
+    const len = Math.max(1, Math.min(CM_MAX, Math.round(get(`omcm${cmW}len`))));
+    return (
+      <div className="orbi-mymotif" title={tr("Votre suite de notes : chaque coup de l'orbite joue la note suivante (rangs dans la gamme à partir de la note de l'orbite ; « — » : silence). Commune à toutes les orbites qui choisissent ce motif.")}>
+        <span className="orbi-ens-tag">{cmW === "a" ? tr("Mon motif A") : tr("Mon motif B")}</span>
+        <Control channel={channel} module={m} ctl={{ id: `omcm${cmW}len`, k: "small", label: "Notes", tip: "Nombre de notes avant de reboucler (1 à 16)" }} />
+        <div className="orbi-mymotif-notes">
+          {Array.from({ length: len }, (_, i) => {
+            const id = `omcm${cmW}${i + 1}`, v = Math.round(get(id));
+            return (
+              <select key={i} value={v} onChange={(e) => set(id, Number(e.target.value))} aria-label={`${tr("Note")} ${i + 1}`}>
+                <option value={CM_REST}>—</option>
+                {Array.from({ length: 22 }, (_, k) => k - 7).map((d) => <option key={d} value={d}>{noteName(melNote(cur.pad + d))}</option>)}
+              </select>
+            );
+          })}
+        </div>
+      </div>
+    );
+  })() : null;
+
   // v2 : ce que joue l'orbite choisie, écrit en musique
   const musicLine = (() => {
     if (cur.hits <= 0) return "Orbite muette (0 coup).";
@@ -897,6 +952,26 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     return parts.join(" · ");
   })();
 
+  // 1er déc. 2026 (Henrico : « les choses qui vont ensemble doivent être proches, rien d'enfoui en bas ») : écran rangé
+  // dans l'ordre où l'on compose — préréglages et hasard, gamme et accords, l'orbite choisie (la liste des orbites en
+  // tête, puis son rythme, ses notes, sa fin de phrase, ses ornements), et replié : forme, emprunts, accents, évolution
+  const sfx = (c: Ctl) => c.id.slice(`${PX}${s}`.length);
+  const allCtls: Ctl[] = [...ctls, ...musicCtls, ...finCtls];
+  const ctlsOf = (set: string[]) => set.flatMap((f) => allCtls.filter((c) => c.k !== "toggle" && sfx(c) === f)); // dans l'ordre donné
+  const rhythmGroup = ctlsOf(["len", "hits", "rot", "grid", "dir", "free", "gate", "vel", "prob", "acc"]);
+  const notesGroup = ctlsOf(["motif", "amb", "mlen", "step", "shift", "follow", "play", "rmotif"]);
+  const finGroup = ctlsOf(["fper", "fges", "fmot", "when", "var", "phrase"]);
+  const ornGroup = ctlsOf(["orn", "ornp", "antic"]);
+  const ctlGroup = (title: string, list: Ctl[], extra?: React.ReactNode) => (list.length > 0 || extra) && (
+    <div className="orbi-sub">
+      <span className="orbi-ens-tag">{tr(title)}</span>
+      <div className="fp-grid cg-grid orbi-music-ctls" style={{ "--cols": 4 } as React.CSSProperties}>
+        {list.map((c) => <Control key={c.id} channel={channel} module={m} ctl={c} />)}
+        {extra}
+      </div>
+    </div>
+  );
+
   return (
     <div className={`orbi${phone ? " orbi--phone" : ""}`}>
       <div className="orbi-sky" ref={skyRef} style={skyMax ? { maxWidth: Math.min(520, skyMax) } : undefined}>
@@ -907,49 +982,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
           <Control channel={channel} module={m} ctl={{ id: ON, k: "toggle", label: "Orbitorium", on: 1, tip: mel ? "Les orbites jouent leurs notes pendant la lecture (le séquenceur à pas et le clavier jouent aussi)" : "Les orbites jouent la batterie pendant la lecture (le séquenceur à pas joue aussi)" }} />
           <Control channel={channel} module={m} ctl={{ id: SW, k: "small", label: "Swing", tip: "Retarde la deuxième double croche de chaque croche (50 % : droit, 66 % : ternaire)" }} />
           {!mel && pads.length > 1 && <Control channel={channel} module={m} ctl={{ id: "orbigrav", k: "small", label: "Gravité", tip: "À chaque coup du centre, les autres sons sont un instant baissés" }} />}
-          {mel && <>
-            <Control channel={channel} module={m} ctl={{ id: "omscale", k: "menu", label: "Gamme", tip: "Les notes des orbites sont des degrés de cette gamme (à la fin de la liste : gammes du monde — gamelan slendro et pelog, Japon, Inde, Hongrie, Perse…)" }} />
-            <Control channel={channel} module={m} ctl={{ id: "omroot", k: "menu", label: "Tonique", tip: "La note du centre" }} />
-            <Control channel={channel} module={m} ctl={{ id: "omoct", k: "small", label: "Octave" }} />
-            <Control channel={channel} module={m} ctl={{ id: "omscaleonly", k: "toggle", label: "Gamme seulement", on: 1, tip: "Notes de la gamme seulement : les notes se choisissent par degré, les hasards ne tirent que des notes de la gamme (sinon : demi-tons libres)" }} />
-            <Control channel={channel} module={m} ctl={{ id: "omrange", k: "small", label: "Étendue", tip: "Étendue du hasard des notes, en octaves" }} />
-          </>}
-          {/* 29 nov. 2026 : synthé accordé (Mycélium) dans un accordage qui n'a pas 12 degrés : une orbite = un degré */}
-          {mel && m.params.some((q) => q.id === "tunsys") && Math.round(get("tunsys")) >= 5 && (
-            <p className="orbi-tun" title="Slendro, Pelog, 19 égaux… : le moteur joue les vrais degrés de l'accordage du synthé">
-              Accordage du synthé : chaque note d'orbite est un degré de l'accordage (vrai gamelan en Slendro ou Pelog) ; l'octave vaut une période, la gamme choisie ne compte plus. « d3 o4 » : degré 3, octave 4.
-            </p>
-          )}
         </div>
-        {ens && <div className="orbi-head orbi-ens">
-          <span className="orbi-ens-tag" title="Pour tout le kit, sur la dernière mesure de chaque phrase (orbites au tempo)">Tout le kit</span>
-          <Control channel={channel} module={m} ctl={{ id: "orbiensvar", k: "menu", label: "Variation d'ensemble", tip: "Sur la dernière mesure de chaque phrase, pour toutes les orbites au tempo. Breaks : le groove se coupe et un roulement remplit le trou (caisse, accéléré, triolets, caisse et toms, kick). Roulements par-dessus le groove (deux temps, accéléré, triolets, une mesure, montée de caisse sur la phrase ou sur 2 mesures, 3 contre 4). Toms (descente, montée, triolets, caisse puis toms). Kick (roulement du dernier temps ou de la mesure). Groove transformé : stutter, demi-temps, à l'envers, contretemps seuls, sans le kick, kick seul, charleys seuls, haché, crescendo, ratchets, shuffle, respiration. Trou et silence : rien sur la fin. S'ajoute à la variation de chaque orbite" }} />
-          <Control channel={channel} module={m} ctl={{ id: "orbiensphr", k: "menu", label: "Phrase", tip: "Longueur de la phrase d'ensemble, en mesures : la variation tombe sur sa dernière mesure, le premier temps sur son 1" }} />
-          <Control channel={channel} module={m} ctl={{ id: "orbiensscope", k: "toggle", label: "Avec le centre", on: 1, dimUnless: { id: "orbiensvar", in: [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 26, 27, 28, 29, 30, 34, 35, 36, 37, 38], msg: "Choisissez une variation qui touche le groove" }, tip: "La variation touche aussi le centre (la grosse caisse) : roulement de kick au fill, break complet" }} />
-          <Control channel={channel} module={m} ctl={{ id: "orbiensroll", k: "menu", label: "Son du roulement", dimUnless: { id: "orbiensvar", in: [7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23], msg: "Pour les roulements et fills de caisse" }, tip: "Le son des roulements et des fills de caisse (les toms et le kick du kit sont trouvés tout seuls)" }} />
-          <Control channel={channel} module={m} ctl={{ id: "orbiensfirst", k: "menu", label: "Premier temps", tip: "Sur le 1 de chaque phrase (juste après la variation) : accent de tout ce qui frappe, un son choisi (une crash), ou les deux" }} />
-          <Control channel={channel} module={m} ctl={{ id: "orbiensfpad", k: "menu", label: "Son du 1er temps", dimUnless: { id: "orbiensfirst", in: [2, 3], msg: "Choisissez « Son choisi »" }, tip: "Le son joué sur le 1 de chaque phrase" }} />
-        </div>}
-        {arpOn && <p className="orbi-arp" title="Les notes des orbites sont tenues le temps de leur durée ; l'arpège (mêmes réglages que celui de la piste) joue les notes tenues. Coupez l'arpège de la piste pour les entendre telles quelles.">Arpège en marche : les orbites jouent par l'arpège</p>}
-        {mel && has("omkeymove") && <OrbiFifths channel={channel} module={m} get={get} set={set} before={snapshot} status={status} so={so} running={running} />}
-        {mel && v2 && <div className="orbi-head">
-          <Control channel={channel} module={m} ctl={{ id: "omprog", k: "menu", label: "Progression", tip: "Grille d'accords commune : les orbites qui « suivent l'accord » partent de la fondamentale de l'accord en cours" }} />
-          <Control channel={channel} module={m} ctl={{ id: "omchord", k: "menu", label: "Accord", dimUnless: { id: "omprog", in: progIn, msg: "Choisissez une progression" }, tip: "Durée de chaque accord" }} />
-          <Control channel={channel} module={m} ctl={{ id: "omevol", k: "small", label: "Évolution", tip: "Chance qu'une orbite change un peu (transposée, octave, renversée, à l'envers) à chaque période ; toujours la même pour une même graine" }} />
-          <Control channel={channel} module={m} ctl={{ id: "omevolper", k: "menu", label: "Tous les", dimUnless: { any: [{ id: "omevol", in: Array.from({ length: 100 }, (_, i) => i + 1) }], msg: "Montez l'évolution" }, tip: "Période de l'évolution" }} />
-        </div>}
-        {/* 30 nov. 2026 : « Composition » — voix des accords, forme de phrase, emprunts, accents qui s'entendent */}
-        {mel && has("omvoice") && <div className="orbi-head orbi-compo">
-          <span className="orbi-ens-tag" title="Pour toutes les orbites">Composition</span>
-          <Control channel={channel} module={m} ctl={{ id: "omvoice", k: "menu", label: "Voix des accords", tip: "Comment l'accord est rangé pour les orbites qui le suivent ou le jouent : fondamental, 1er renversement (la tierce au grave), 2e (la quinte au grave), conduite des voix (chaque accord prend le renversement le plus proche du précédent : la mélodie bouge peu), renversement qui tourne (un autre à chaque accord), accord ouvert (la tierce une octave plus haut, pour nappes et pianos)" }} />
-          <Control channel={channel} module={m} ctl={{ id: "om7th", k: "toggle", label: "Septièmes", on: 1, tip: "Les accords et l'aimant prennent la septième (m7, maj7 : dub techno, liquid, house)" }} />
-          <Control channel={channel} module={m} ctl={{ id: "ombass", k: "toggle", label: "Basse du renv.", on: 1, tip: "Le centre (la basse) joue la note du bas de l'accord renversé (la m / do : do) ; sinon il garde la fondamentale" }} />
-          <Control channel={channel} module={m} ctl={{ id: "omform", k: "menu", label: "Forme de phrase", tip: "Sur 4 mesures, pour les orbites autour du centre : question / réponse (la 2e mesure finit sur la quinte, la 4e sur la tonique), marches (le motif descend, monte, ou descend par tierces à chaque mesure), A A A′ A (la variation tombe sur la 3e mesure)" }} />
-          <Control channel={channel} module={m} ctl={{ id: "omborrow", k: "menu", label: "Emprunts", dimUnless: { all: [{ id: "omprog", in: progIn }, { id: "omscale", in: SCALES.map((x, i) => (x.length === 7 ? i : -1)).filter((i) => i >= 0) }], msg: "Une progression et une gamme à 7 notes" }, tip: "De temps en temps (graine), un accord change de couleur pendant sa durée : en mineur, tierce picarde, IV et V majeurs ; en majeur, i, iv et v mineurs, ♭VI et ♭VII" }} />
-          <Control channel={channel} module={m} ctl={{ id: "omaccf", k: "small", label: "Force acc.", tip: "Élargit l'écart des accents : notes faibles plus douces, accents à pleine vélocité, crescendo plus marqué ; sur la durée : note accentuée longue, note faible courte (s'entend même sur un synthé qui ignore la vélocité)" }} />
-          <Control channel={channel} module={m} ctl={{ id: "omacct", k: "menu", label: "Accents sur", dimUnless: { id: "omaccf", in: Array.from({ length: 100 }, (_, i) => i + 1), msg: "Montez la force des accents" }, tip: "Vélocité, durée des notes, ou les deux" }} />
-          {chordView}
-        </div>}
         {v2 && <div className="orbi-presets">
           <div className="orbi-presets-row">
           <label>Préréglage
@@ -987,13 +1020,45 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
           <button type="button" onClick={shuffleHits} title="Tire de nouveaux nombres de coups">Hasard : coups</button>
           <button type="button" onClick={restore} disabled={!undo} title="Revient à l'état d'avant le dernier hasard, préréglage ou lecture du pattern">Annuler</button>
         </div>
-        <div className="orbi-print">
-          <span>Imprimer</span>
-          {BARS.map((b) => <button key={b} type="button" className={bars === b ? "on" : ""} onClick={() => setBars(b)}>{b} mes.</button>)}
-          {!confirm
-            ? <button type="button" className="orbi-go" onClick={() => setConfirm(true)} title="Recopie ce que jouent les orbites dans le pattern de la piste, pour le retoucher à la main">Imprimer dans le pattern</button>
-            : <><button type="button" className="orbi-go warn" onClick={() => void print()}>Remplacer le pattern</button><button type="button" onClick={() => setConfirm(false)}>Annuler</button></>}
-          <button type="button" onClick={readPattern} title="L'inverse : chaque son du pattern édité devient une orbite (exacte quand ses coups sont réguliers)">Lire le pattern</button>
+        {mel && <div className="orbi-head orbi-compo">
+          <span className="orbi-ens-tag" title="Pour toutes les orbites">{tr("Gamme et accords")}</span>
+            <Control channel={channel} module={m} ctl={{ id: "omscale", k: "menu", label: "Gamme", tip: "Les notes des orbites sont des degrés de cette gamme (à la fin de la liste : gammes du monde — gamelan slendro et pelog, Japon, Inde, Hongrie, Perse…)" }} />
+            <Control channel={channel} module={m} ctl={{ id: "omroot", k: "menu", label: "Tonique", tip: "La note du centre" }} />
+            <Control channel={channel} module={m} ctl={{ id: "omoct", k: "small", label: "Octave" }} />
+            <Control channel={channel} module={m} ctl={{ id: "omscaleonly", k: "toggle", label: "Gamme seulement", on: 1, tip: "Notes de la gamme seulement : les notes se choisissent par degré, les hasards ne tirent que des notes de la gamme (sinon : demi-tons libres)" }} />
+            <Control channel={channel} module={m} ctl={{ id: "omrange", k: "small", label: "Étendue", tip: "Étendue du hasard des notes, en octaves" }} />
+          <Control channel={channel} module={m} ctl={{ id: "omprog", k: "menu", label: "Progression", tip: "Grille d'accords commune : les orbites qui « suivent l'accord » partent de la fondamentale de l'accord en cours" }} />
+          <Control channel={channel} module={m} ctl={{ id: "omchord", k: "menu", label: "Accord", dimUnless: { id: "omprog", in: progIn, msg: "Choisissez une progression" }, tip: "Durée de chaque accord" }} />
+          <Control channel={channel} module={m} ctl={{ id: "omvoice", k: "menu", label: "Voix des accords", tip: "Comment l'accord est rangé pour les orbites qui le suivent ou le jouent : fondamental, 1er renversement (la tierce au grave), 2e (la quinte au grave), conduite des voix (chaque accord prend le renversement le plus proche du précédent : la mélodie bouge peu), renversement qui tourne (un autre à chaque accord), accord ouvert (la tierce une octave plus haut, pour nappes et pianos)" }} />
+          <Control channel={channel} module={m} ctl={{ id: "om7th", k: "toggle", label: "Septièmes", on: 1, tip: "Les accords et l'aimant prennent la septième (m7, maj7 : dub techno, liquid, house)" }} />
+          <Control channel={channel} module={m} ctl={{ id: "ombass", k: "toggle", label: "Basse du renv.", on: 1, tip: "Le centre (la basse) joue la note du bas de l'accord renversé (la m / do : do) ; sinon il garde la fondamentale" }} />
+          {chordView}
+          {/* 29 nov. 2026 : synthé accordé (Mycélium) dans un accordage qui n'a pas 12 degrés : une orbite = un degré */}
+          {mel && m.params.some((q) => q.id === "tunsys") && Math.round(get("tunsys")) >= 5 && (
+            <p className="orbi-tun" title="Slendro, Pelog, 19 égaux… : le moteur joue les vrais degrés de l'accordage du synthé">
+              Accordage du synthé : chaque note d'orbite est un degré de l'accordage (vrai gamelan en Slendro ou Pelog) ; l'octave vaut une période, la gamme choisie ne compte plus. « d3 o4 » : degré 3, octave 4.
+            </p>
+          )}
+        </div>}
+        {mel && has("omkeymove") && <OrbiFifths channel={channel} module={m} get={get} set={set} before={snapshot} status={status} so={so} running={running} />}
+        {ens && <div className="orbi-head orbi-ens">
+          <span className="orbi-ens-tag" title="Pour tout le kit, sur la dernière mesure de chaque phrase (orbites au tempo)">Tout le kit</span>
+          <Control channel={channel} module={m} ctl={{ id: "orbiensvar", k: "menu", label: "Variation d'ensemble", tip: "Sur la dernière mesure de chaque phrase, pour toutes les orbites au tempo. Breaks : le groove se coupe et un roulement remplit le trou (caisse, accéléré, triolets, caisse et toms, kick). Roulements par-dessus le groove (deux temps, accéléré, triolets, une mesure, montée de caisse sur la phrase ou sur 2 mesures, 3 contre 4). Toms (descente, montée, triolets, caisse puis toms). Kick (roulement du dernier temps ou de la mesure). Groove transformé : stutter, demi-temps, à l'envers, contretemps seuls, sans le kick, kick seul, charleys seuls, haché, crescendo, ratchets, shuffle, respiration. Trou et silence : rien sur la fin. S'ajoute à la variation de chaque orbite" }} />
+          <Control channel={channel} module={m} ctl={{ id: "orbiensphr", k: "menu", label: "Phrase", tip: "Longueur de la phrase d'ensemble, en mesures : la variation tombe sur sa dernière mesure, le premier temps sur son 1" }} />
+          <Control channel={channel} module={m} ctl={{ id: "orbiensscope", k: "toggle", label: "Avec le centre", on: 1, dimUnless: { id: "orbiensvar", in: [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 26, 27, 28, 29, 30, 34, 35, 36, 37, 38], msg: "Choisissez une variation qui touche le groove" }, tip: "La variation touche aussi le centre (la grosse caisse) : roulement de kick au fill, break complet" }} />
+          <Control channel={channel} module={m} ctl={{ id: "orbiensroll", k: "menu", label: "Son du roulement", dimUnless: { id: "orbiensvar", in: [7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23], msg: "Pour les roulements et fills de caisse" }, tip: "Le son des roulements et des fills de caisse (les toms et le kick du kit sont trouvés tout seuls)" }} />
+          <Control channel={channel} module={m} ctl={{ id: "orbiensfirst", k: "menu", label: "Premier temps", tip: "Sur le 1 de chaque phrase (juste après la variation) : accent de tout ce qui frappe, un son choisi (une crash), ou les deux" }} />
+          <Control channel={channel} module={m} ctl={{ id: "orbiensfpad", k: "menu", label: "Son du 1er temps", dimUnless: { id: "orbiensfirst", in: [2, 3], msg: "Choisissez « Son choisi »" }, tip: "Le son joué sur le 1 de chaque phrase" }} />
+        </div>}
+        {arpOn && <p className="orbi-arp" title="Les notes des orbites sont tenues le temps de leur durée ; l'arpège (mêmes réglages que celui de la piste) joue les notes tenues. Coupez l'arpège de la piste pour les entendre telles quelles.">Arpège en marche : les orbites jouent par l'arpège</p>}
+        <div className="orbi-orbit">
+          <div className="orbi-list">
+          {orbits.map((o, k) => (
+            <button key={k} type="button" className={`orbi-chip${k === sel ? " on" : ""}${o.hits === 0 || o.mute || (anySolo && !o.solo) ? " mute" : ""}`} onClick={() => setSel(k)} style={{ "--oc": colorOf(o, k) } as React.CSSProperties}>
+              <i />{k === 0 ? "Centre" : String(k)} · {mel ? noteName(melNote(o.pad)) : pads[o.pad] ?? ""}{o.lock ? " 🔒" : ""}{o.solo ? " S" : ""}
+              <em>{o.hits > 0 ? `${o.hits} × ${o.len === FREE ? `${o.free.toFixed(1)} s` : LEN_SHORT[o.len]}` : "muette"}</em>
+            </button>
+          ))}
         </div>
         <div className="orbi-title-row">
           <h4 className="orbi-title" style={{ color: colorOf(cur, sel) }}>{sel === 0 ? "Centre" : `Orbite ${sel}`} · {label(cur.pad)}</h4>
@@ -1025,24 +1090,33 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
               </select>
             </label>}
         {v2 && <p className="orbi-music">{musicLine}</p>}
-        <div className="fp-grid cg-grid" style={{ "--cols": 5 } as React.CSSProperties}>
-          {ctls.filter((c) => c.k !== "toggle").map((c) => <Control key={c.id} channel={channel} module={m} ctl={c} />)}
-        </div>
-        {/* 29 nov. 2026 : coupure, solo et cadenas sur une seule ligne */}
+        {ctlGroup("Rythme", rhythmGroup)}
+        {v2 && ctlGroup(mel ? "Notes" : "Motif", notesGroup, motifEditor)}
+        {v2 && ctlGroup("Fin de phrase", finGroup, varSelect || undefined)}
+        {mel && v2 && ctlGroup("Ornements", ornGroup)}
         <div className="orbi-toggles">
           {ctls.filter((c) => c.k === "toggle").map((c) => <Control key={c.id} channel={channel} module={m} ctl={c} />)}
         </div>
-        {v2 && <div className="fp-grid cg-grid orbi-music-ctls" style={{ "--cols": 4 } as React.CSSProperties}>
-          {musicCtls.map((c) => <Control key={c.id} channel={channel} module={m} ctl={c} />)}
-          {varSelect}
-        </div>}
-        <div className="orbi-list">
-          {orbits.map((o, k) => (
-            <button key={k} type="button" className={`orbi-chip${k === sel ? " on" : ""}${o.hits === 0 || o.mute || (anySolo && !o.solo) ? " mute" : ""}`} onClick={() => setSel(k)} style={{ "--oc": colorOf(o, k) } as React.CSSProperties}>
-              <i />{k === 0 ? "Centre" : String(k)} · {mel ? noteName(melNote(o.pad)) : pads[o.pad] ?? ""}{o.lock ? " 🔒" : ""}{o.solo ? " S" : ""}
-              <em>{o.hits > 0 ? `${o.hits} × ${o.len === FREE ? `${o.free.toFixed(1)} s` : LEN_SHORT[o.len]}` : "muette"}</em>
-            </button>
-          ))}
+        </div>
+        {mel && v2 && <details className="orbi-more">
+          <summary>{tr("Plus : forme de phrase, emprunts, force des accents, évolution, étendue du hasard")}</summary>
+          <div className="orbi-head orbi-compo">
+          <Control channel={channel} module={m} ctl={{ id: "omform", k: "menu", label: "Forme de phrase", tip: "Sur 4 mesures, pour les orbites autour du centre : question / réponse (la 2e mesure finit sur la quinte, la 4e sur la tonique), marches (le motif descend, monte, ou descend par tierces à chaque mesure), A A A′ A (la variation tombe sur la 3e mesure)" }} />
+          <Control channel={channel} module={m} ctl={{ id: "omborrow", k: "menu", label: "Emprunts", dimUnless: { all: [{ id: "omprog", in: progIn }, { id: "omscale", in: SCALES.map((x, i) => (x.length === 7 ? i : -1)).filter((i) => i >= 0) }], msg: "Une progression et une gamme à 7 notes" }, tip: "De temps en temps (graine), un accord change de couleur pendant sa durée : en mineur, tierce picarde, IV et V majeurs ; en majeur, i, iv et v mineurs, ♭VI et ♭VII" }} />
+          <Control channel={channel} module={m} ctl={{ id: "omaccf", k: "small", label: "Force acc.", tip: "Élargit l'écart des accents : notes faibles plus douces, accents à pleine vélocité, crescendo plus marqué ; sur la durée : note accentuée longue, note faible courte (s'entend même sur un synthé qui ignore la vélocité)" }} />
+          <Control channel={channel} module={m} ctl={{ id: "omacct", k: "menu", label: "Accents sur", dimUnless: { id: "omaccf", in: Array.from({ length: 100 }, (_, i) => i + 1), msg: "Montez la force des accents" }, tip: "Vélocité, durée des notes, ou les deux" }} />
+          <Control channel={channel} module={m} ctl={{ id: "omevol", k: "small", label: "Évolution", tip: "Chance qu'une orbite change un peu (transposée, octave, renversée, à l'envers) à chaque période ; toujours la même pour une même graine" }} />
+          <Control channel={channel} module={m} ctl={{ id: "omevolper", k: "menu", label: "Tous les", dimUnless: { any: [{ id: "omevol", in: Array.from({ length: 100 }, (_, i) => i + 1) }], msg: "Montez l'évolution" }, tip: "Période de l'évolution" }} />
+            <Control channel={channel} module={m} ctl={{ id: "omrange", k: "small", label: "Étendue", tip: "Étendue du hasard des notes, en octaves" }} />
+          </div>
+        </details>}
+        <div className="orbi-print">
+          <span>Imprimer</span>
+          {BARS.map((b) => <button key={b} type="button" className={bars === b ? "on" : ""} onClick={() => setBars(b)}>{b} mes.</button>)}
+          {!confirm
+            ? <button type="button" className="orbi-go" onClick={() => setConfirm(true)} title="Recopie ce que jouent les orbites dans le pattern de la piste, pour le retoucher à la main">Imprimer dans le pattern</button>
+            : <><button type="button" className="orbi-go warn" onClick={() => void print()}>Remplacer le pattern</button><button type="button" onClick={() => setConfirm(false)}>Annuler</button></>}
+          <button type="button" onClick={readPattern} title="L'inverse : chaque son du pattern édité devient une orbite (exacte quand ses coups sont réguliers)">Lire le pattern</button>
         </div>
       </div>
     </div>

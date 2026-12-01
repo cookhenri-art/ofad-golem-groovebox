@@ -352,7 +352,8 @@ def english_module(m):
                       "Sens", "Muette", "Solo", "Cadenas", "Durée", "Grille", "Accents", "Variation", "Phrase", "Motif", "Ambitus",
                       "Longueur du motif", "Suit l'accord", "Pas du motif", "Décalage du motif", "Son", "Motif rythmique",
                       # 1er déc. 2026 : miroirs de la « Composition » (GolemMpc.h orbiMelLabels)
-                      "Jeu", "Ornement", "Proba ornement", "Anticip."}
+                      "Jeu", "Ornement", "Proba ornement", "Anticip.",
+                      "Fin de phrase", "Geste de fin", "Motif de fin", "Joue", "Fin de phrase · l'orbite choisie"}
             texts |= {pr["name"] for pr in orbi_presets(m["key"], os.path.join(HERE, "out_en"))}
     table = {}
     for t in texts:

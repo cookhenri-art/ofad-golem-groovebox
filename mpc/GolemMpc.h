@@ -1451,9 +1451,10 @@ public:
     //    changement de l'orbite (préréglage, automation) est recopié dans le miroir.
     static constexpr const char* orbiMelFields[] { "note", "len", "hits", "rot", "free", "vel", "prob", "dir", "mute", "solo", "lock", "gate",
                                                     "grid", "acc", "var", "phrase", "motif", "amb", "mlen", "follow", "step", "shift",
-                                                    "play", "orn", "ornp", "antic" };   // 30 nov. 2026 : « Composition » (à la fin)
+                                                    "play", "orn", "ornp", "antic",     // 30 nov. 2026 : « Composition » (à la fin)
+                                                    "fper", "fges", "fmot", "when" };  // 1er déc. 2026 : fin de phrase, mesures jouées (à la fin)
     static constexpr const char* orbiDrumFields[] { "pad", "len", "hits", "rot", "free", "vel", "prob", "dir", "mute", "solo", "lock",
-                                                     "grid", "acc", "var", "phrase", "rmotif" };
+                                                     "grid", "acc", "var", "phrase", "rmotif", "fper", "fges", "fmot", "when" };
     int orbiPre = -1, orbiSel = -1, orbiProxy = -1, orbiCount = 0, orbiNF = 0, orbiShown = -1, orbiApplied = 0;
     bool orbiAdopt = true;
     std::vector<int> orbiIdx;          // index GOLEM du champ f de l'orbite k : orbiIdx[k * orbiNF + f] (-1 : absent)
@@ -1501,7 +1502,8 @@ public:
             { "lock", "Cadenas" }, { "gate", "Dur\xC3\xA9" "e" }, { "grid", "Grille" }, { "acc", "Accents" }, { "var", "Variation" },
             { "phrase", "Phrase" }, { "motif", "Motif" }, { "amb", "Ambitus" }, { "mlen", "Longueur du motif" }, { "follow", "Suit l'accord" },
             { "step", "Pas du motif" }, { "shift", "D\xC3\xA9" "calage du motif" }, { "pad", "Son" }, { "rmotif", "Motif rythmique" },
-            { "play", "Jeu" }, { "orn", "Ornement" }, { "ornp", "Proba ornement" }, { "antic", "Anticip." } };
+            { "play", "Jeu" }, { "orn", "Ornement" }, { "ornp", "Proba ornement" }, { "antic", "Anticip." },
+            { "fper", "Fin de phrase" }, { "fges", "Geste de fin" }, { "fmot", "Motif de fin" }, { "when", "Joue" } };
         for (int f = 0; f < nf; ++f)
         {
             const int i = orbiIdx[(size_t) f];

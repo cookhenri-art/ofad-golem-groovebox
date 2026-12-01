@@ -3693,12 +3693,14 @@ SEQ_KEEP = {"dfam"}
 # écrans automatiques (sinon 200 à 270 réglages iraient sur la touche PLUS, ou sur chaque son des batteries) et
 # vont sur la touche ORBI : réglages communs, puis l'orbite choisie (« Orbite » + réglages miroirs, GolemMpc.h).
 # 30 nov. 2026 : « Composition » (voix, septièmes, basse du renversement, forme, emprunts, accents)
-ORBI_RE = _re.compile(r"^(om(\d|on$|swing$|scale|root$|oct$|range$|prog$|chord$|evol|seed$|key|kp\d$|voice$|bass$|form$|borrow$|accf$|acct$)|ob\d|orbi)")
+# 1er déc. 2026 : Mon motif A / B (« omcma… », « omcmb… ») avec l'Orbitorium, pas sur les écrans du son
+ORBI_RE = _re.compile(r"^(om(\d|on$|swing$|scale|root$|oct$|range$|prog$|chord$|evol|seed$|key|kp\d$|voice$|bass$|form$|borrow$|accf$|acct$|cm[ab])|ob\d|orbi)")
 ORBI_MEL_FIELDS = ["note", "len", "hits", "rot", "free", "vel", "prob", "dir", "mute", "solo", "lock", "gate",
                    "grid", "acc", "var", "phrase", "motif", "amb", "mlen", "follow", "step", "shift",
-                   "play", "orn", "ornp", "antic"]   # 30 nov. 2026 : comme GolemMpc.h (à la fin)
+                   "play", "orn", "ornp", "antic",   # 30 nov. 2026 : comme GolemMpc.h (à la fin)
+                   "fper", "fges", "fmot", "when"]   # 1er déc. 2026 : fin de phrase, mesures jouées
 ORBI_DRUM_FIELDS = ["pad", "len", "hits", "rot", "free", "vel", "prob", "dir", "mute", "solo", "lock",
-                    "grid", "acc", "var", "phrase", "rmotif"]
+                    "grid", "acc", "var", "phrase", "rmotif", "fper", "fges", "fmot", "when"]
 ORBI_LABELS = {"omon": "Marche", "omscale": "Gamme", "omroot": "Tonique", "omoct": "Octave", "omscaleonly": "Gamme seule",
                "omswing": "Swing", "omprog": "Progression", "omchord": "Accord", "omevol": "Évolution", "omevolper": "Tous les",
                "omkeymove": "Quintes", "omkeyper": "Changement", "omseed": "Graine",
@@ -3713,7 +3715,9 @@ ORBI_LABELS = {"omon": "Marche", "omscale": "Gamme", "omroot": "Tonique", "omoct
                # 30 nov. 2026 : « Composition »
                "omvoice": "Voix des accords", "om7th": "Septièmes", "ombass": "Basse du renv.", "omform": "Forme de phrase",
                "omborrow": "Emprunts", "omaccf": "Force accents", "omacct": "Accents sur",
-               "play": "Jeu", "orn": "Ornement", "ornp": "Proba ornement", "antic": "Anticip."}
+               "play": "Jeu", "orn": "Ornement", "ornp": "Proba ornement", "antic": "Anticip.",
+               # 1er déc. 2026 : fin de phrase
+               "fper": "Fin de phrase", "fges": "Geste de fin", "fmot": "Motif de fin", "when": "Joue"}
 for _k in range(1, 6):
     ORBI_LABELS["omkp%d" % _k] = "Tonalité %d" % _k
 # 30 nov. 2026 : dans la version anglaise, « Accord » se traduit « Tune » (accordage) ; ici c'est la durée de l'accord
@@ -3784,6 +3788,7 @@ def orbi_screens(od, n):
         # jeu, ornement et anticipation de l'orbite choisie sur l'écran 3 ; le reste (septièmes, basse du renversement,
         # forme, emprunts, accents sur) sur un 4e écran s'il reste la place
         jeu = ["play", "orn", "ornp", "antic"]
+        fin = ["fper", "fges", "fmot", "when"]   # 1er déc. 2026 : fin de phrase
         compo = ["om7th", "ombass", "omform", "omborrow", "omacct"]
         kp = ["omkp%d" % k for k in range(1, 6)]
         if n <= 1:
@@ -3791,10 +3796,10 @@ def orbi_screens(od, n):
         out = [[pan("Orbitorium · joue pendant la lecture de la machine", TONES[0], glob[:7]), pan("Harmonie et évolution", TONES[1], glob[7:] + ["omvoice", "omaccf"])],
                [pan("L'orbite choisie · ses réglages", TONES[2], orb, {"note": "big", "hits": "big"})]]
         if n >= 4:
-            out.append([pan("L'orbite choisie · suite", TONES[2], more), pan("Jeu et ornements", TONES[2], jeu)])
+            out.append([pan("L'orbite choisie · suite", TONES[2], more), pan("Fin de phrase", TONES[3], fin), pan("Jeu et ornements", TONES[2], jeu)])
             out.append([pan("Composition", TONES[1], compo), pan("Ordre des tonalités", TONES[3], kp)])
         elif n >= 3:
-            out.append([pan("L'orbite choisie · suite", TONES[2], more), pan("Jeu et ornements", TONES[2], jeu), pan("Ordre des tonalités", TONES[3], kp)])
+            out.append([pan("L'orbite choisie · suite", TONES[2], more), pan("Fin de phrase", TONES[3], fin), pan("Jeu et ornements", TONES[2], jeu)])
         return out
     glob = ["orbion", "pre", "orbiswing", "orbigrav", "orbiseed"]
     ens = ["orbiensvar", "orbiensphr", "orbiensscope", "orbiensroll", "orbiensfirst", "orbiensfpad"]
@@ -3802,7 +3807,11 @@ def orbi_screens(od, n):
     compact = ["orbion", "pre", "orbiswing", "sel", "pad", "hits", "len", "rot", "grid", "rmotif", "vel", "prob", "acc", "var", "phrase", "mute"]
     if n <= 1:
         return [[pan("Orbitorium · l'orbite choisie", TONES[0], compact, {"hits": "big"})]]
-    return [[pan("Orbitorium · joue pendant la lecture de la machine", TONES[0], glob), pan("Tout le kit", TONES[1], ens)],
+    # 1er déc. 2026 : fin de phrase de l'orbite choisie, sur le premier écran (un écran porte 16 réglages au plus :
+    # celui de l'orbite est plein)
+    fin = ["fper", "fges", "fmot", "when"]
+    return [[pan("Orbitorium · joue pendant la lecture de la machine", TONES[0], glob), pan("Fin de phrase · l'orbite choisie", TONES[3], fin),
+             pan("Tout le kit", TONES[1], ens)],
             [pan("L'orbite choisie · ses réglages", TONES[2], orb, {"hits": "big"})]]
 
 

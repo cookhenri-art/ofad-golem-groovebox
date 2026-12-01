@@ -984,6 +984,7 @@ inline const ModuleDesc& kit90Desc()
         orbi::addParams (m); // 28 nov. 2026 : Orbitorium, à l'essai sur cette batterie (réglages à la fin)
         orbi::addParamsV2 (m); // v2 (28 nov. 2026, soir) : grilles, motifs rythmiques, montées, variations (à la fin)
         orbi::addParamsV3 (m); // v3 (29 nov. 2026) : variation d'ensemble (phrase en mesures, premier temps) (à la fin)
+        orbi::addParamsV4 (m); // v4 (1er déc. 2026) : fin de phrase par orbite, « Joue » (à la fin)
         return m;
     }();
     return d;

@@ -193,8 +193,30 @@ export const M = { fixed: 0, up: 1, down: 2, upDown: 3, stairs: 4, waves: 5, ped
   arp135: 11, arp1358: 12, arp158: 13, arp135853: 14, arpDown: 15, answer: 16, psy: 17, goa: 18, techno: 19, acid: 20, accPsy: 21, gallop: 22,
   gate: 23, walk: 24, random: 25,
   // 29 nov. 2026 (à la fin, comme le moteur)
-  stepsUp: 26, stepsDown: 27, seqUp: 28, seqDown: 29, spiral: 30, pedalTop: 31, cascade: 32, converge: 33 } as const;
-export const NUM_MOTIFS = 34;
+  stepsUp: 26, stepsDown: 27, seqUp: 28, seqDown: 29, spiral: 30, pedalTop: 31, cascade: 32, converge: 33,
+  // 1er déc. 2026 (comme le moteur, à la fin) : accroches, puis Mon motif A / B
+  rep5: 34, rep8: 35, hook1154: 36, desc5431: 37, turn1321: 38, rise1235: 39, sway: 40, question: 41, psyHook: 42, technoHook: 43, song: 44, fifths: 45,
+  customA: 46, customB: 47 } as const;
+export const NUM_MOTIFS = 48;
+/** 1er déc. 2026 (comme le moteur, v7) : fin de phrase par orbite, « Joue », motif de fin, Mon motif A / B. */
+export const FG = { none: 0, double: 1, triplet: 2, ratchet: 3, pickup: 4, shift: 5, accent: 6, drop: 7, cutBeat: 8, roll: 9, rollTri: 10, rollAcc: 11,
+  rise: 12, fall: 13, approach: 14, octave: 15, tonic: 16, fifth: 17, chord: 18, hold: 19 } as const;
+export const NUM_DRUM_GESTURES = 12, NUM_MEL_GESTURES = 20;
+export const FIN_BARS = [0, 1, 2, 4, 8, 16, 32];
+export const finSpanQ = (g: number) => (g === FG.cutBeat || g === FG.roll || g === FG.rollTri || g === FG.rise || g === FG.fall ? 1 : g === FG.rollAcc ? 2 : 0);
+export const WH = { all: 0, of2a: 1, of2b: 2, of4a: 3, of4b: 4, of4last: 5, of8a: 6, of8b: 7, of8last: 8 } as const;
+export function barPlays(w: number, bar: number): boolean {
+  const m = (p: number) => ((bar % p) + p) % p;
+  switch (w) {
+    case WH.of2a: return m(2) === 0; case WH.of2b: return m(2) === 1;
+    case WH.of4a: return m(4) < 2; case WH.of4b: return m(4) >= 2; case WH.of4last: return m(4) === 3;
+    case WH.of8a: return m(8) < 4; case WH.of8b: return m(8) >= 4; case WH.of8last: return m(8) === 7;
+    default: return true;
+  }
+}
+export const FM_DENSE = 10;
+export const finMotifRhythm = (i: number) => [0, 7, 3, 4, 5, 6, 10, 11, 9, 8, 0][Math.max(0, Math.min(10, i))]; // R.gallop, ratchet2… (comme le moteur)
+export const CM_MAX = 16, CM_REST = -8;
 export const R = { fixed: 0, build: 1, slow: 2, ratchet2: 3, ratchet3: 4, flam: 5, echo: 6, gallop: 7, ghostBefore: 8, drag: 9, triplet: 10, stutter: 11 } as const;
 export const NUM_RMOTIFS = 12;
 /** Pas du motif : 0 seconde, 1 tierce, 2 quarte, 3 quinte. */
@@ -210,6 +232,11 @@ const TABLES: Record<number, Table> = {
   [M.arp135853]: { level: false, v: [0, 2, 4, OCT, 4, 2] }, [M.arpDown]: { level: false, v: [OCT, 4, 2, 0] }, [M.answer]: { level: false, v: [0, 2, 4, 4, 3, 2, 1, 0] },
   [M.psy]: { level: false, v: [0, 0, 1, 0] }, [M.goa]: { level: false, v: [0, OCT, 4, OCT] }, [M.techno]: { level: false, v: [0, -1, 0, 4] },
   [M.acid]: { level: false, v: [0, 0, OCT, 0, 2, 0, OCT, 1] },
+  // 1er déc. 2026 : accroches (comme le moteur)
+  [M.rep5]: { level: false, v: [0, 0, 0, 4] }, [M.rep8]: { level: false, v: [0, 0, OCT, 0] }, [M.hook1154]: { level: false, v: [0, 0, 4, 3] },
+  [M.desc5431]: { level: false, v: [4, 3, 2, 0] }, [M.turn1321]: { level: false, v: [0, 2, 1, 0] }, [M.rise1235]: { level: false, v: [0, 1, 2, 4] },
+  [M.sway]: { level: false, v: [2, 1, 0, 1] }, [M.question]: { level: false, v: [0, 2, 4, 4, 3, 2, 1, 1] }, [M.psyHook]: { level: false, v: [0, 1, 0, 3] },
+  [M.technoHook]: { level: false, v: [0, 0, 2, 0] }, [M.song]: { level: false, v: [0, 1, 2, 0, 4] }, [M.fifths]: { level: false, v: [0, 4] },
 };
 
 // --- tirages (mêmes nombres que le moteur, en entiers de 64 bits) --------------------------------------------
@@ -282,7 +309,8 @@ export function motifDegree(motif: number, i: number, P: number, amb: number, n:
 
 /** Le motif avance-t-il degré par degré (le pas l'agrandit) ? (comme le moteur) */
 export function motifScalable(motif: number): boolean {
-  return ![M.octave, M.arp135, M.arp1358, M.arp158, M.arp135853, M.arpDown, M.answer, M.goa, M.techno, M.acid].includes(motif as never);
+  return ![M.octave, M.arp135, M.arp1358, M.arp158, M.arp135853, M.arpDown, M.answer, M.goa, M.techno, M.acid,
+    M.rep5, M.rep8, M.hook1154, M.desc5431, M.turn1321, M.rise1235, M.sway, M.question, M.psyHook, M.technoHook, M.song, M.fifths, M.customA, M.customB].includes(motif as never);
 }
 /** Pas du motif : chaque cran vaut 1 à 4 degrés, repli d'octave au-delà de deux octaves (comme le moteur). */
 export function stepScale(motif: number, d: number, step: number, n: number): number {
@@ -300,24 +328,29 @@ export type Orb = {
   mel: boolean; follow: number; grid: number; acc: number; vari: number; phrase: number; motif: number; amb: number; mlen: number;
   step?: number; shift?: number; // v3 (synthés) : pas et décalage du motif
   play?: number; orn?: number; ornp?: number; antic?: number; // v6 (synthés) : jeu, ornement, probabilités
+  fper?: number; fges?: number; when?: number; fmot?: number; // v7 : fin de phrase (mesures), geste, mesures jouées, motif de fin
 };
 export type Ctx = {
   qps: number; swingQ: number; ppqNow: number; scale: number; scaleSize: number; scaleOnly: boolean; prog: number; chordQ: number; evol: number; evolQ: number; seed: number;
   ensVar?: number; ensBars?: number; ensCentre?: boolean; ensFirst?: number; // 29 nov. 2026 : variation d'ensemble (batteries)
   fp?: FillPads; // 30 nov. 2026 : sons du kit pour les fills
   voice?: number; sev?: boolean; bassInv?: boolean; form?: number; borrow?: number; accF?: number; accT?: number; // 30 nov. 2026 : « Composition »
+  cmLen?: number[]; cm?: number[][]; // 1er déc. 2026 : Mon motif A / B
 };
 /** t en noires (au tempo) ou en secondes (libre). len, alt, kind, ci : comme le moteur (synthés). */
 export type Hit = { t: number; vel: number; value: number; gapSec: number; j: number; len?: number; alt?: number; kind?: number; ci?: number };
 
 export function extraLookQ(o: Orb): number {
-  if (o.mel) return 0.25;
-  switch (o.motif) { case R.ratchet2: return 0.125; case R.ratchet3: return 2 / 12; case R.flam: return 1 / 24; case R.echo: return 0.25; case R.gallop: return 0.75;
-    case R.triplet: return 1 / 3; case R.stutter: return 0.375; default: return 0; }
+  const fin = (o.fper ?? 0) > 0 && ((o.fges ?? 0) > 0 || (o.fmot ?? 0) > 0) ? 2 : 0;
+  if (o.mel) return Math.max(fin, 0.25);
+  switch (o.motif) { case R.ratchet2: return Math.max(fin, 0.125); case R.ratchet3: return Math.max(fin, 2 / 12); case R.flam: return Math.max(fin, 1 / 24);
+    case R.echo: return Math.max(fin, 0.25); case R.gallop: return Math.max(fin, 0.75);
+    case R.triplet: return Math.max(fin, 1 / 3); case R.stutter: return Math.max(fin, 0.375); default: return fin; }
 }
 export function extraAheadQ(o: Orb): number {
-  if (o.mel) return 0.25;
-  switch (o.motif) { case R.ghostBefore: return 0.25; case R.drag: return 1 / 6; default: return 0; }
+  const fin = (o.fper ?? 0) > 0 && ((o.fges ?? 0) > 0 || (o.fmot ?? 0) > 0) ? 0.5 : 0;
+  if (o.mel) return Math.max(fin, 0.25);
+  switch (o.motif) { case R.ghostBefore: return Math.max(fin, 0.25); case R.drag: return Math.max(fin, 1 / 6); default: return fin; }
 }
 
 /** Tous les coups du tour c (comme le moteur, même ordre). */
@@ -350,12 +383,40 @@ export function tourHits(o: Orb, x: Ctx, c: number, emit: (h: Hit) => void) {
   if (last && (o.mel ? v === MV.shiftStep : v === DV.shift)) { if (S > 0) ++rotSteps; else rotF += 0.5 / h; }
   const gapSec = L / hc / (tempo ? x.qps : 1);
   const n = Math.max(1, x.scaleSize);
-  const P = o.mel ? motifPeriod(o.motif, o.amb, o.mlen) : 1;
+  // v7 : Mon motif A / B (longueur réglée en commun, ou celle de l'orbite) ; fin de phrase (comme le moteur)
+  const cw = o.motif === M.customA ? 0 : o.motif === M.customB ? 1 : -1;
+  const cmOf = (w: number, i: number) => x.cm?.[w]?.[i] ?? 0;
+  const P = o.mel ? (cw >= 0 ? (o.mlen > 0 ? o.mlen : clamp(x.cmLen?.[cw] ?? 8, 1, CM_MAX)) : motifPeriod(o.motif, o.amb, o.mlen)) : 1;
+  const fper = o.fper ?? 0, fges = o.fges ?? 0, when = o.when ?? 0, fmot = o.fmot ?? 0;
+  const finOn = tempo && fper > 0 && fges > 0;
+  const finSpan = finOn ? finSpanQ(fges) : 0;
+  const phaseOf = (j: number) => {
+    let ph: number;
+    if (Sc > 0) { const pos = Math.floor((j * Sc + hc - 1) / hc); ph = ((pos + rotSteps * mult) % Sc) / Sc; }
+    else { ph = j / hc + rotF; ph -= Math.floor(ph); }
+    if (o.back) { ph = 1 - ph; if (ph >= 1) ph -= 1; }
+    return ph;
+  };
+  const phs: number[] = [];
+  if (finOn) { for (let j = 0; j < hc && j < 128; ++j) phs.push(phaseOf(j)); phs.sort((a, b) => a - b); }
+  const nextHitQ = (ph: number) => {
+    for (const p2 of phs) if (p2 > ph + 1e-9) return (c + p2) * L;
+    return (c + 1 + (phs.length ? phs[0] : 0)) * L;
+  };
+  const finWindows = (fn: (start: number, barEnd: number) => void) => {
+    if (!finOn || finSpan <= 0) return;
+    const t0 = c * L, t1 = t0 + L;
+    for (let bar = Math.max(0, Math.floor(t0 / 4) - 1); bar <= Math.floor(t1 / 4) + 1; ++bar) {
+      if ((bar + 1) % fper !== 0 || !barPlays(when, bar)) continue;
+      const barEnd = 4 * (bar + 1), start = barEnd - finSpan;
+      if (start >= t0 - 1e-9 && start < t1 - 1e-9) fn(start, barEnd);
+    }
+  };
   const toQ = tempo ? 1 : x.qps;
   // 30 nov. 2026 (« Composition ») : tampon des notes des synthés (comme le moteur)
-  type MelNote = { t: number; tq: number; gs: number; vel: number; len: number; j: number; m: number; kind: number; rc: number; F: number[]; skip: boolean };
+  type MelNote = { t: number; tq: number; gs: number; vel: number; len: number; j: number; m: number; kind: number; rc: number; F: number[]; skip: boolean; fin?: boolean; fe?: number };
   const buf: MelNote[] = [];
-  const maxMel = 48;
+  const maxMel = 96;
   let tripJ = -1;
   const unitSec = tempo ? 1 / x.qps : 1;
   const gapNomT = L / hc;
@@ -383,13 +444,16 @@ export function tourHits(o: Orb, x: Ctx, c: number, emit: (h: Hit) => void) {
       }
     }
     if (retro) i = P - 1 - i;
-    let mo = stepScale(o.motif, motifDegree(o.motif, i, P, o.amb, n, x.seed, o.k), o.step ?? 0, n);
+    let mo: number;
+    if (cw >= 0) { const cv = cmOf(cw, ((i % P) + P) % P); mo = cv === CM_REST ? 0 : cv; }
+    else mo = stepScale(o.motif, motifDegree(o.motif, i, P, o.amb, n, x.seed, o.k), o.step ?? 0, n);
     if (inv) mo = -mo;
     if (last && v === MV.answer && jIdx === hc - 1) mo = 4;
     if (last && v === MV.soar) mo = Math.min(jIdx, 2 * n);
     return mo + add;
   };
-  const melNotes = (b: MelNote, jj: number, tq: number, jIdx: number, gapQnom: number) => {
+  const melNotes = (b: MelNote, jj: number, tq: number, jIdx: number, gapQnom: number, asChord = false) => {
+    const chordPlay = play !== PL.note || asChord;
     const q = tempo ? tq : x.ppqNow;
     let mo = melMo(jj, q, jIdx);
     const fm = o.k > 0 && tempo;
@@ -403,7 +467,7 @@ export function tourHits(o: Orb, x: Ctx, c: number, emit: (h: Hit) => void) {
     const m = sev ? 4 : 3;
     const rEff = o.follow === FL.none ? 0 : r;
     let V = invVoicing(0, m, n, 0);
-    if (o.follow !== FL.none || play !== PL.note) {
+    if (o.follow !== FL.none || chordPlay) {
       let mode = o.k === 0 && !bassInv ? VO.root : voice;
       if (last && v === MV.inv1) mode = VO.inv1;
       if (last && v === MV.inv2) mode = VO.inv2;
@@ -411,7 +475,7 @@ export function tourHits(o: Orb, x: Ctx, c: number, emit: (h: Hit) => void) {
     }
     b.m = 1;
     b.F = [0, 0, 0, 0];
-    if (play !== PL.note) { b.m = m; for (let i = 0; i < m; ++i) b.F[i] = rEff + mapVoicing(mo + chordOff(i, n), V, n); }
+    if (chordPlay) { b.m = m; for (let i = 0; i < m; ++i) b.F[i] = rEff + mapVoicing(mo + chordOff(i, n), V, n); }
     else if (o.follow === FL.none) b.F[0] = mo;
     else if (o.follow === FL.transpose) b.F[0] = r + mapVoicing(mo, V, n);
     else {
@@ -426,14 +490,25 @@ export function tourHits(o: Orb, x: Ctx, c: number, emit: (h: Hit) => void) {
     if (borrow > 0 && x.prog > 0 && n === 7 && hash01(U(BigInt(x.seed + 41) * 2654435761n + BigInt(ci) * 40503n + 1234567n)) < (borrow === 1 ? 0.2 : 0.45))
       b.rc = ((r % 7) + 7) % 7;
   };
+  let finJ0 = -1;
   for (let j = 0; j < hc; ++j) {
-    let ph: number;
-    if (Sc > 0) { const pos = Math.floor((j * Sc + hc - 1) / hc); ph = ((pos + rotSteps * mult) % Sc) / Sc; }
-    else { ph = j / hc + rotF; ph -= Math.floor(ph); }
-    if (o.back) { ph = 1 - ph; if (ph >= 1) ph -= 1; }
+    const ph = phaseOf(j);
     if (!o.mel && last && v === DV.fill && (j & 1) !== 0 && ph < 0.5) continue;
     if (!o.mel && last && v === DV.brk && (tempo ? ph * L >= L - Math.min(1, L) - 1e-9 : ph >= 0.75)) continue;
     const tq = (c + ph) * L;
+    // v7 : mesures jouées et fin de phrase (comme le moteur)
+    const barQ = tempo ? Math.floor(tq / 4 + 1e-9) : 0;
+    if (tempo && when !== WH.all && !barPlays(when, barQ)) continue;
+    let finHit = false;
+    let finEnd = 0;
+    const finBar = tempo && fper > 0 && (barQ + 1) % fper === 0;
+    const fMot = finBar ? fmot : 0;
+    if (finBar) finEnd = 4 * (barQ + 1);
+    if (finOn && finBar) {
+      if (finSpan > 0 && tq >= finEnd - finSpan - 1e-9) { if (finJ0 < 0) finJ0 = j; continue; }
+      finHit = nextHitQ(ph) >= finEnd - 1e-9;
+      if (finHit && fges === FG.drop) continue;
+    }
     // 29 nov. 2026 : variation d'ensemble (dernière mesure de la phrase, toutes les orbites au tempo)
     const eVar = x.ensVar ?? 0, eFirst = x.ensFirst ?? 0, eBars = Math.max(1, x.ensBars ?? 4);
     const ens = !o.mel && tempo && (eVar !== EV.none || eFirst !== EF.none);
@@ -456,6 +531,7 @@ export function tourHits(o: Orb, x: Ctx, c: number, emit: (h: Hit) => void) {
     const shuf = ensLast && eVar === EV.shuffle && Math.abs(tqe * 4 - Math.round(tqe * 4)) < 1e-6 && (Math.round(tqe * 4) & 1) !== 0;
     if (shuf) t += 1 / 12;
     else if (tempo && x.swingQ > 0) { const s16 = t * 4, r16 = Math.round(s16); if (Math.abs(s16 - r16) < 1e-6 && (r16 & 1) !== 0) t += x.swingQ; }
+    if (finHit && fges === FG.shift) t += tq + 0.25 < finEnd - 1e-9 ? 0.25 : -0.25;
     if (o.prob < 1 && hash01(U(BigInt(c) * 7919n + BigInt(o.k * 131 + j) * 104729n + 17n + BigInt(x.seed) * 2654435761n)) >= o.prob) continue;
     const prog = (tin + ph) / N;
     let a = 1;
@@ -482,22 +558,27 @@ export function tourHits(o: Orb, x: Ctx, c: number, emit: (h: Hit) => void) {
       if (accT !== AT.dur) { let vv = o.vel * a2; vv += (1 - vv) * Math.min(1, 2 * accF) * clamp((a2 - 0.85) / 0.15, 0, 1); velD = vv; }
       if (accT !== AT.vel) lenMul = Math.fround(1 + accF * (a2 - 0.6) * 1.25);
     }
+    if (finHit && fges === FG.accent) { velD = 1; lenMul = Math.max(lenMul, Math.fround(1.25)); }
     const vel = Math.fround(clamp(velD, 0.02, 1));
     if (o.mel) {
+      if (cw >= 0 && cmOf(cw, (((c * h + j + (o.shift ?? 0)) % P) + P) % P) === CM_REST) continue;
       if (last && v === MV.rit && (j & 1) !== 0) continue;
       if (last && v === MV.trip && (tempo ? ph * L >= L - Math.min(1, L) - 1e-9 : ph >= 0.75)) { if (tripJ < 0) tripJ = j; continue; }
       if (buf.length >= maxMel) continue;
       const b: MelNote = { t, tq, gs: gapSec, vel, j, kind: 0, skip: false, len: last && v === MV.legato ? Math.fround(-1.02) : last && v === MV.rit ? Math.fround(-1.95) : lenMul, m: 1, rc: -1, F: [0, 0, 0, 0] };
+      b.fin = finHit; b.fe = finEnd;
       melNotes(b, j, tq, j, tempo ? gapNomT : 0);
       buf.push(b);
       continue;
     }
     const value = o.value;
-    const flam = !o.mel && o.motif === R.flam;
+    const rmo = fMot > 0 ? finMotifRhythm(fMot) : o.motif;
+    const flam = !o.mel && rmo === R.flam;
     emit({ t, vel: flam ? Math.fround(Math.max(0.02, vel * 0.55)) : vel, value, gapSec, j });
     {
       const sub = (offQ: number, g: number) => emit({ t: t + offQ / toQ, vel: Math.fround(clamp(vel * g, 0.02, 1)), value, gapSec, j });
-      switch (o.motif) {
+      if (fMot === FM_DENSE && L / hc >= 0.25 - 1e-9 && tq + (0.5 * L) / hc < finEnd - 1e-9) sub((0.5 * L) / hc, 0.7);
+      switch (rmo) {
         case R.ratchet2: sub(0.125, 0.7); break;
         case R.ratchet3: sub(1 / 12, 0.65); sub(2 / 12, 0.8); break;
         case R.flam: sub(1 / 24, 1); break;
@@ -524,9 +605,113 @@ export function tourHits(o: Orb, x: Ctx, c: number, emit: (h: Hit) => void) {
         }
         if (eVar === EV.ratchet && inBar + 0.125 < 4 - 1e-9) sub(0.125, 0.7);
       }
+      if (finHit) {
+        const room = finEnd - tq;
+        switch (fges) {
+          case FG.double: if (room > 0.25 + 1e-9) sub(0.25, 0.85); else sub(-0.25, 0.85); break;
+          case FG.triplet: if (room > 1 / 3 + 1e-9) { sub(1 / 6, 0.75); sub(2 / 6, 0.9); } else { sub(-2 / 6, 0.7); sub(-1 / 6, 0.85); } break;
+          case FG.ratchet: if (room > 0.375 + 1e-9) { sub(0.125, 0.7); sub(0.25, 0.8); sub(0.375, 0.9); } else { sub(-0.375, 0.65); sub(-0.25, 0.75); sub(-0.125, 0.85); } break;
+          case FG.pickup: sub(-0.25, 0.45); break;
+          default: break;
+        }
+      }
     }
   }
   if (o.mel) {
+    // v7 : fin de phrase des synthés (comme le moteur)
+    const finCopy = (src: MelNote, offQ: number, g: number) => {
+      if (buf.length >= maxMel) return;
+      buf.push({ ...src, F: [...src.F], t: src.t + offQ / toQ, tq: src.tq + offQ, vel: Math.fround(clamp(src.vel * g, 0.02, 1)), len: 1, fin: false, kind: 0 });
+    };
+    const nextRoot = (barEnd: number) => {
+      if (x.prog <= 0 || x.prog >= PROGS.length) return 0;
+      const pr = PROGS[x.prog];
+      const ci = Math.floor(barEnd / Math.max(0.5, x.chordQ) + 1e-9);
+      return pr[((ci % pr.length) + pr.length) % pr.length];
+    };
+    const near = (d: number, ref: number) => { while (d - ref > Math.trunc(n / 2)) d -= n; while (ref - d > Math.trunc(n / 2)) d += n; return d; };
+    const nb0 = buf.length;
+    for (let i = 0; i < nb0; ++i) {
+      const b = buf[i];
+      if (b.skip) continue;
+      const bar = Math.floor(b.tq / 4 + 1e-9);
+      const fBar = tempo && fper > 0 && (bar + 1) % fper === 0;
+      if (fBar && fmot > 0) {
+        const be = 4 * (bar + 1), gq = b.gs * x.qps;
+        if (fmot === FM_DENSE) { if (gq >= 0.25 - 1e-9 && b.tq + 0.5 * gq < be - 1e-9) finCopy(b, 0.5 * gq, 0.7); }
+        else
+          switch (finMotifRhythm(fmot)) {
+            case R.ratchet2: finCopy(b, 0.125, 0.7); break;
+            case R.ratchet3: finCopy(b, 1 / 12, 0.65); finCopy(b, 2 / 12, 0.8); break;
+            case R.flam: finCopy(b, -1 / 24, 0.55); break;
+            case R.echo: finCopy(b, 0.25, 0.35); break;
+            case R.gallop: finCopy(b, 0.5, 0.7); finCopy(b, 0.75, 0.85); break;
+            case R.ghostBefore: finCopy(b, -0.25, 0.35); break;
+            case R.drag: finCopy(b, -1 / 6, 0.45); finCopy(b, -1 / 12, 0.6); break;
+            case R.triplet: finCopy(b, 1 / 6, 0.6); finCopy(b, 2 / 6, 0.75); break;
+            case R.stutter: finCopy(b, 0.125, 0.75); finCopy(b, 0.25, 0.6); finCopy(b, 0.375, 0.45); break;
+            default: break;
+          }
+      }
+      if (!b.fin) continue;
+      const fe = b.fe ?? 0, room = fe - b.tq;
+      const base = x.scaleOnly ? o.value : 0;
+      switch (fges) {
+        case FG.double: finCopy(b, room > 0.25 + 1e-9 ? 0.25 : -0.25, 0.85); break;
+        case FG.triplet: if (room > 1 / 3 + 1e-9) { finCopy(b, 1 / 6, 0.75); finCopy(b, 2 / 6, 0.9); } else { finCopy(b, -2 / 6, 0.7); finCopy(b, -1 / 6, 0.85); } break;
+        case FG.ratchet: if (room > 0.375 + 1e-9) { finCopy(b, 0.125, 0.7); finCopy(b, 0.25, 0.8); finCopy(b, 0.375, 0.9); } else { finCopy(b, -0.375, 0.65); finCopy(b, -0.25, 0.75); finCopy(b, -0.125, 0.85); } break;
+        case FG.pickup: finCopy(b, -0.25, 0.45); break;
+        case FG.octave: for (let ci = 0; ci < b.m; ++ci) b.F[ci] += n; break;
+        case FG.tonic: case FG.fifth: if (b.m === 1) b.F[0] = snapToClass(base + b.F[0], fges === FG.tonic ? 0 : chordOff(2, n), n) - base; break;
+        case FG.chord: {
+          let r = 0;
+          if (x.prog > 0 && x.prog < PROGS.length) { const pr = PROGS[x.prog]; const ci = Math.floor(b.tq / Math.max(0.5, x.chordQ) + 1e-9); r = pr[((ci % pr.length) + pr.length) % pr.length]; }
+          const m = x.sev ? 4 : 3, top = near(r + chordOff(m - 1, n), b.F[0]), sh = top - (r + chordOff(m - 1, n));
+          b.m = m;
+          for (let ci = 0; ci < m; ++ci) b.F[ci] = r + chordOff(ci, n) + sh;
+          break;
+        }
+        case FG.hold: b.len = Math.fround(-Math.max(0.05, ((fe - b.tq) * 0.98) / Math.max(1e-6, b.gs * x.qps))); break;
+        case FG.approach: {
+          const nx: MelNote = { ...b, F: [...b.F] };
+          const jn = (Math.floor(fe / L + 1e-9) - c) * h;
+          melNotes(nx, jn, fe, jn, 0.25);
+          let target = near(nextRoot(fe) - 1, nx.F[0]);
+          if (target === b.F[0]) target = near(nextRoot(fe) + 1, nx.F[0]);
+          if (Math.abs(b.tq - (fe - 0.25)) < 1e-6) { b.m = 1; b.F[0] = target; }
+          else if (room > 0.25 + 1e-9 && buf.length < maxMel)
+            buf.push({ ...b, m: 1, F: [target, 0, 0, 0], t: b.t + (fe - 0.25 - b.tq) / toQ, tq: fe - 0.25, vel: Math.fround(clamp(b.vel * 0.85, 0.02, 1)), gs: 0.25 / x.qps, len: 1, fin: false, kind: 0 });
+          break;
+        }
+        default: break;
+      }
+    }
+    finWindows((start, barEnd) => {
+      if (fges === FG.cutBeat) return;
+      const j0 = finJ0 >= 0 ? finJ0 : hc;
+      const ref: MelNote = { t: start, tq: start, gs: 0.25 / x.qps, vel: Math.fround(o.vel), len: 1, kind: 0, skip: false, rc: -1, j: j0, m: 1, F: [0, 0, 0, 0] };
+      melNotes(ref, j0, start, j0, 0.25);
+      let best = -1;
+      for (let i = 0; i < nb0; ++i)
+        if (!buf[i].skip && buf[i].tq < start - 1e-9 && buf[i].tq > start - 4 - 1e-9 && (best < 0 || buf[i].tq > buf[best].tq)) {
+          best = i; ref.m = buf[i].m; ref.F = [...buf[i].F]; ref.rc = buf[i].rc;
+        }
+      const total = fges === FG.rollTri || fges === FG.rollAcc ? 6 : 4;
+      let target = 0;
+      if (fges === FG.rise || fges === FG.fall) {
+        const nx: MelNote = { ...ref, F: [...ref.F] };
+        const jn = (Math.floor(barEnd / L + 1e-9) - c) * h;
+        melNotes(nx, jn, barEnd, jn, 0.25);
+        target = near(nextRoot(barEnd) + (fges === FG.rise ? -1 : 1), nx.F[0]);
+      }
+      for (let e = 0; e < total && buf.length < maxMel; ++e) {
+        const off = fges === FG.rollAcc ? (e < 2 ? 0.5 * e : 1 + 0.25 * (e - 2)) : fges === FG.rollTri ? e / 6 : 0.25 * e;
+        const st = fges === FG.rollAcc ? (e < 2 ? 0.5 : 0.25) : fges === FG.rollTri ? 1 / 6 : 0.25;
+        const d: MelNote = { ...ref, F: [...ref.F], t: start + off, tq: start + off, gs: st / x.qps, len: 1, j: j0 + e, vel: Math.fround(clamp(o.vel * (0.55 + (0.45 * e) / Math.max(1, total - 1)), 0.02, 1)) };
+        if (fges === FG.rise || fges === FG.fall) { d.m = 1; d.F[0] = fges === FG.rise ? target - (total - 1 - e) : target + (total - 1 - e); }
+        buf.push(d);
+      }
+    });
     if (last && v === MV.trip) {
       const span = tempo ? Math.min(1, L) : 0.25 * L;
       const j0 = tripJ >= 0 ? tripJ : hc;
@@ -609,6 +794,16 @@ export function tourHits(o: Orb, x: Ctx, c: number, emit: (h: Hit) => void) {
   }
   if (!o.mel && last && v === DV.roll && tempo && L >= 1)
     for (let e = 4; e >= 1; --e) emit({ t: (c + 1) * L - e * 0.25, vel: Math.fround(clamp(o.vel * (1 - 0.12 * e), 0.02, 1)), value: o.value, gapSec: 0.25 / x.qps, j: 100 + e });
+  // v7 : roulements de fin de phrase (comme le moteur)
+  if (!o.mel && (fges === FG.roll || fges === FG.rollTri || fges === FG.rollAcc))
+    finWindows((start) => {
+      const total = fges === FG.roll ? 4 : 6;
+      for (let e = 0; e < total; ++e) {
+        const off = fges === FG.rollAcc ? (e < 2 ? 0.5 * e : 1 + 0.25 * (e - 2)) : fges === FG.rollTri ? e / 6 : 0.25 * e;
+        const st = fges === FG.rollAcc ? (e < 2 ? 0.5 : 0.25) : fges === FG.rollTri ? 1 / 6 : 0.25;
+        emit({ t: start + off, vel: Math.fround(clamp(o.vel * (0.55 + (0.45 * e) / (total - 1)), 0.02, 1)), value: o.value, gapSec: st / x.qps, j: 120 + e });
+      }
+    });
 }
 
 /** 29 nov. 2026 : coups propres à la variation d'ensemble (roulement final, son du premier temps) dans [q0, q1[. */

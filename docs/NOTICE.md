@@ -1210,20 +1210,46 @@ la lecture, avec le séquenceur à pas et le clavier.
       (ou un son avec ses orbites) enregistrées avant la 1.4 gardent leur jeu (force des accents à 0 %).
 - **Sur MPC / Force** : la touche **ORBI** donne les mêmes réglages ; **Init** en tête du menu des préréglages ; la
   voix des accords et la force des accents sont avec l'harmonie, jeu, ornement et anticipation avec l'orbite
-  choisie, et un écran **Composition** s'ajoute quand il reste la place.
+  choisie, et un écran **Composition** s'ajoute quand il reste la place. La **fin de phrase** (période, geste, motif
+  de fin, joue) est sur le 3e écran des synthés et sur le 1er des batteries ; Mon motif A / B s'écrivent dans GOLEM
+  (la machine les joue).
 - **Notes des orbites** : la **Note** d'une orbite est un **rang dans la gamme** (0 = la tonique, 1 = la 2e note…
   7 = l'octave, avec « Notes de la gamme seulement »). Les orbites sont rangées **dans l'ordre de la gamme** : centre
   = 1re note, orbite 1 = 2e… orbite 7 = l'octave (en do majeur : do, ré, mi, fa, sol, la, si, do ; en la mineur : la,
   si, do…). Changez de gamme ou de tonique : les orbites donnent les notes de la nouvelle gamme, renversements,
   aimant et variations agissent par-dessus. L'Orbitorium part en **do majeur**, le centre, la tierce, la quinte et
   l'octave en jeu. Une note changée à la main garde son rang.
-- **Préréglages par style** (le son de l'instrument ne change pas) : 28 pour les synthés, **un rôle chacun**
+- **Fin de phrase** (sur chaque orbite, synthés et batteries) : **toutes les** 1, 2, 4, 8, 16 ou 32 mesures
+  (comptées depuis le début du morceau), un **geste de fin** et un **motif de fin**.
+    - Gestes sur le dernier coup de la mesure : **relance** (le coup doublé d'une double : « tac-tac »), triolet,
+      triples croches, coup avant (fantôme), décalé d'une double, accent final, **trou** (le coup enlevé : le silence
+      avant le 1). Sur la fin de la mesure : dernier temps coupé, **roulement** en doubles, en triolets ou **qui
+      accélère** (croches puis doubles), en crescendo.
+    - Synthés, en plus : **montée** ou **descente** en doubles qui arrive sur l'accord suivant, **approche** (la note
+      juste sous l'accord suivant, la double avant le 1), octave, fin sur la tonique (réponse) ou sur la quinte
+      (question), accord plaqué, note tenue jusqu'au 1.
+    - **Motif de fin** : un motif rythmique (galop, ratchet ×2 ou ×3, flam, écho, triolet, bégaiement, drag, fantôme
+      avant, coups doublés) joué **seulement sur la dernière mesure** de la phrase : un rythme fixe, et d'un coup un
+      galop à la fin.
+    - **Joue** : toujours, ou une mesure sur deux, les mesures 1-2 ou 3-4 de chaque groupe de 4, la 4e seulement,
+      1-4 ou 5-8 de 8, la 8e seulement. Deux orbites réglées 1-2 et 3-4 se répondent (question / réponse).
+- **Motifs mélodiques** : 48, dont 12 **accroches** courtes (note répétée + quinte ou octave, 1-1-5-4, 5-4-3-1,
+  1-3-2-1, 1-2-3-5, balancement, une question qui finit sur la 2de, psy, techno, chanson, quintes) et **Mon motif A
+  / B** : votre suite de 1 à 16 notes (rangs dans la gamme, avec des silences), écrite note par note sous les
+  réglages de l'orbite, jouée par toutes les orbites qui la choisissent (elle suit les accords et les fins de
+  phrase).
+- **L'écran** est rangé dans l'ordre où l'on compose : préréglages et hasard guidé, gamme et accords, puis l'orbite
+  choisie (la liste des orbites en tête, son **rythme**, ses **notes**, sa **fin de phrase**, ses ornements) ; forme
+  de phrase, emprunts, force des accents, évolution et étendue du hasard sont repliés sous « Plus ».
+- **Préréglages par style** (le son de l'instrument ne change pas) : 31 pour les synthés, **un rôle chacun**
   (basse, arpège, pluck, lead, accords ou nappe) : trance (basse offbeat, basse roulante, arpège 1-3-5-8, pluck
-  3-3-2, lead question / réponse, accords hachés, nappe, hymne), psytrance (basse K-b-b-b, lead pédale montante,
-  arpège goa, lead en croches pointées), techno (séquence 3 contre 4, arpège 1-5-8, stab dub, basse roulée, acid
+  3-3-2, lead question / réponse, question / réponse à deux orbites, accords hachés, nappe, hymne), psytrance (basse K-b-b-b, lead pédale montante,
+  arpège goa, lead en croches pointées, accroche 7 sur 16), techno (séquence 3 contre 4, mon motif à réécrire, arpège 1-5-8, stab dub, basse roulée, acid
   303), house (accords piano, basse), drum & bass (reese, nappe et arpège liquid), dubstep (sub, wobble), hardcore
   (lead offbeat, mélodie en croches), free party (basse hardtek, acid tribe). Chacun suit une progression simple
-  du style ; ses notes ont été vérifiées mesure par mesure. 58 pour les batteries (trance, psytrance, techno,
+  du style, avec sa fin de phrase (approche, montée, roulement, trou…) ; ses notes ont été vérifiées mesure par
+  mesure. 58 pour les batteries, dont 16 avec une fin de phrase sur un son (relance du clap, roulement de caisse,
+  trou du kick…) (trance, psytrance, techno,
   breakbeat, big beat, électro, drum & bass, dubstep, hardcore, free party, montées et breaks). **Hasard guidé**
   dans le style (Nouveau : sur un synthé, un préréglage du style avec une retouche ; Varier ; Annuler),
   **Copier / Coller** une orbite (aussi vers un autre instrument), et **Imprimer** : 1 à 32 mesures de

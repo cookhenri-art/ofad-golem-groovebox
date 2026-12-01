@@ -16,7 +16,7 @@
 //     · 21 psy i–♭II–♭III–♭II · 22 psy sombre i–iv–♭II–i · 23 goa i–♭VII–♭VI–♭II · 24 full-on i–♭III–iv–♭III · 25 montée psy
 //   durée de l'accord (omchord) : 0 1/2 mesure · 1 1 mesure · 2 2 mesures · 3 4 mesures
 
-import { A, DV, EV, FM, M, MV, ON, PL, R, VO } from "./orbiCore";
+import { A, DV, EV, FG, FM, M, MV, ON, PL, R, VO, WH } from "./orbiCore";
 
 /** Une orbite d'un préréglage. v : degré (synthé) ou rôle du son (batterie). */
 export type PO = {
@@ -24,7 +24,12 @@ export type PO = {
   grid?: number; acc?: number; var?: number; phrase?: number; motif?: number; amb?: number; mlen?: number; follow?: number;
   step?: number; shift?: number; // v3 (synthés) : pas du motif (0 seconde, 1 tierce, 2 quarte, 3 quinte) et décalage
   play?: number; orn?: number; ornp?: number; antic?: number; // 30 nov. 2026 (synthés) : jeu, ornement, probabilités
+  fper?: number; fges?: number; fmot?: number; when?: number; // 1er déc. 2026 : fin de phrase (indice de la période), geste, motif de fin, mesures jouées
 };
+/** 1er déc. 2026 : fin de phrase toutes les N mesures (N = 1, 2, 4, 8, 16, 32), un geste et un motif de fin (FIN_MOT). */
+const FIN_IDX: Record<number, number> = { 1: 1, 2: 2, 4: 3, 8: 4, 16: 5, 32: 6 };
+export const FIN_MOT = { none: 0, gallop: 1, ratchet2: 2, ratchet3: 3, flam: 4, echo: 5, triplet: 6, stutter: 7, drag: 8, ghost: 9, dense: 10 } as const;
+export const FIN = (bars: number, ges: number, mot = 0): Partial<PO> => ({ fper: FIN_IDX[bars] ?? 0, fges: ges, fmot: mot });
 export type OrbPreset = { name: string; style: string; bpm: number; tip: string; g?: Record<string, number>; o: PO[] };
 
 // ---------------------------------------------------------------------------------------------------------
@@ -44,66 +49,76 @@ const FL_T = 1, FL_MAG = 2, FL_ALL = 3; // suit l'accord : transposer, aimant su
 const MUTE = { hits: 0 } as const; // orbite muette
 export const MEL_PRESETS: OrbPreset[] = [
   // ---------------------------------------------------------------- Trance (mineur, i–VI–III–VII, un accord par mesure)
-  { name: "Basse offbeat", style: "Trance", bpm: 138, tip: "La fondamentale de l'accord sur chaque contretemps (croche), sous le kick qui reste seul sur le temps",
+  { name: "Basse offbeat", style: "Trance", bpm: 138, tip: "La fondamentale de l'accord sur chaque contretemps (croche), sous le kick qui reste seul sur le temps ; toutes les 4 mesures : approche de l'accord suivant",
     g: { omscale: 1, omoct: 2, omprog: 1, omchord: 1, omvoice: VO.root },
-    o: [{ v: 0, len: 2, hits: 1, rot: 50, gate: 50, vel: 100, follow: FL_T }] },
-  { name: "Basse roulante", style: "Trance", bpm: 138, tip: "Trois doubles entre les kicks (pas 2, 3, 4 de chaque temps), le contretemps appuyé",
+    o: [{ v: 0, len: 2, hits: 1, rot: 50, gate: 50, vel: 100, follow: FL_T, ...FIN(4, FG.approach) }] },
+  { name: "Basse roulante", style: "Trance", bpm: 138, tip: "Trois doubles entre les kicks (pas 2, 3, 4 de chaque temps), le contretemps appuyé ; toutes les 8 mesures : le dernier temps coupé",
     g: { omscale: 1, omoct: 2, omprog: 1, omchord: 1, omvoice: VO.root },
-    o: [{ v: 0, len: 2, hits: 3, grid: 2, rot: 75, acc: A.trance, gate: 45, vel: 100, follow: FL_T }] },
-  { name: "Arpège 1-3-5-8 en doubles", style: "Trance", bpm: 138, tip: "L'accord monté en doubles (1-3-5-octave), un temps par tour, accent sur le temps ; l'octave du dessus sur le dernier temps de 4 mesures",
+    o: [{ v: 0, len: 2, hits: 3, grid: 2, rot: 75, acc: A.trance, gate: 45, vel: 100, follow: FL_T, ...FIN(8, FG.cutBeat) }] },
+  { name: "Arpège 1-3-5-8 en doubles", style: "Trance", bpm: 138, tip: "L'accord monté en doubles (1-3-5-octave), un temps par tour, accent sur le temps ; toutes les 4 mesures : montée vers l'accord suivant",
     g: { omscale: 1, omoct: 4, omprog: 1, omchord: 1, omvoice: VO.root },
-    o: [MUTE, { v: 0, len: 2, hits: 4, grid: 2, motif: M.arp1358, acc: A.first, var: MV.octave, phrase: 3, gate: 50, vel: 95, follow: FL_T }] },
-  { name: "Pluck 3-3-2", style: "Trance", bpm: 138, tip: "Croches pointées (3-3-2) en arpège 1-3-5 sur chaque demi-mesure, qui suit l'accord",
+    o: [MUTE, { v: 0, len: 2, hits: 4, grid: 2, motif: M.arp1358, acc: A.first, gate: 50, vel: 95, follow: FL_T, ...FIN(4, FG.rise) }] },
+  { name: "Pluck 3-3-2", style: "Trance", bpm: 138, tip: "Croches pointées (3-3-2) en arpège 1-3-5 sur chaque demi-mesure, qui suit l'accord ; toutes les 4 mesures : approche de l'accord suivant",
     g: { omscale: 1, omoct: 4, omprog: 1, omchord: 1, omvoice: VO.root },
-    o: [MUTE, { v: 0, len: 3, hits: 3, grid: 2, motif: M.arp135, acc: A.first, gate: 35, vel: 95, follow: FL_T }] },
-  { name: "Lead question / réponse", style: "Trance", bpm: 138, tip: "Six notes par mesure en 3-3-2-3-3-2 ; la 2e mesure finit sur la quinte (question), la 4e sur la tonique (réponse) ; notes de l'accord sur les temps",
+    o: [MUTE, { v: 0, len: 3, hits: 3, grid: 2, motif: M.arp135, acc: A.first, gate: 35, vel: 95, follow: FL_T, ...FIN(4, FG.approach) }] },
+  { name: "Lead question / réponse", style: "Trance", bpm: 138, tip: "Six notes par mesure en 3-3-2-3-3-2 ; la 2e mesure finit sur la quinte (question), la 4e sur la tonique (réponse) ; notes de l'accord sur les temps ; toutes les 4 mesures : dernière note tenue",
     g: { omscale: 2, omoct: 4, omprog: 5, omchord: 1, omvoice: VO.root, omform: FM.qa },
-    o: [MUTE, { v: 0, len: 5, hits: 6, grid: 2, motif: M.answer, acc: A.first, gate: 80, vel: 95, follow: FL_MAG }] },
-  { name: "Accords hachés (porte)", style: "Trance", bpm: 138, tip: "L'accord haché en x.xx.xx. deux fois par mesure (porte de trance), voix conduites au plus près d'un accord à l'autre",
+    o: [MUTE, { v: 0, len: 5, hits: 6, grid: 2, motif: M.answer, acc: A.first, gate: 80, vel: 95, follow: FL_MAG, ...FIN(4, FG.hold) }] },
+  { name: "Question / réponse à deux orbites", style: "Trance", bpm: 138, tip: "Orbite 1 : la question (1-2-3-5 en croches, elle monte et reste en suspens) aux mesures 1-2 ; orbite 2 : la réponse (5-4-3-1, elle retombe sur la tonique) aux mesures 3-4 ; notes de l'accord sur les temps ; toutes les 4 mesures : la réponse tient sa dernière note",
+    g: { omscale: 1, omoct: 4, omprog: 2, omchord: 1, omvoice: VO.root },
+    o: [MUTE, { v: 0, len: 3, hits: 4, grid: 1, motif: M.rise1235, acc: A.first, gate: 70, vel: 95, follow: FL_MAG, when: WH.of4a },
+      { v: 0, len: 3, hits: 4, grid: 1, motif: M.desc5431, acc: A.first, gate: 70, vel: 95, follow: FL_MAG, when: WH.of4b, ...FIN(4, FG.hold) }] },
+  { name: "Accords hachés (porte)", style: "Trance", bpm: 138, tip: "L'accord haché en x.xx.xx. deux fois par mesure (porte de trance), voix conduites au plus près d'un accord à l'autre ; toutes les 8 mesures : le dernier temps coupé",
     g: { omscale: 1, omoct: 3, omprog: 1, omchord: 1, omvoice: VO.lead },
-    o: [MUTE, { v: 0, len: 3, hits: 5, grid: 2, rot: 75, play: PL.chord, gate: 40, vel: 85, follow: FL_T }] },
+    o: [MUTE, { v: 0, len: 3, hits: 5, grid: 2, rot: 75, play: PL.chord, gate: 40, vel: 85, follow: FL_T, ...FIN(8, FG.cutBeat) }] },
   { name: "Nappe d'accords", style: "Trance", bpm: 138, tip: "Un accord ouvert tenu par mesure (fondamentale, quinte, tierce au-dessus)",
     g: { omscale: 1, omoct: 3, omprog: 1, omchord: 1, omvoice: VO.open },
     o: [MUTE, { v: 0, len: 5, hits: 1, play: PL.chord, gate: 100, vel: 70, follow: FL_T }] },
-  { name: "Hymne en noires", style: "Trance", bpm: 138, tip: "Une note par temps qui monte et redescend sur 2 mesures (1-3-5-5 · 4-3-2-1), aimantée sur l'accord",
+  { name: "Hymne en noires", style: "Trance", bpm: 138, tip: "Une note par temps qui monte et redescend sur 2 mesures (1-3-5-5 · 4-3-2-1), aimantée sur l'accord ; toutes les 4 mesures : montée vers l'accord suivant",
     g: { omscale: 1, omoct: 4, omprog: 1, omchord: 1, omvoice: VO.root },
-    o: [MUTE, { v: 0, len: 5, hits: 4, motif: M.answer, gate: 90, vel: 95, follow: FL_MAG }] },
+    o: [MUTE, { v: 0, len: 5, hits: 4, motif: M.answer, gate: 90, vel: 95, follow: FL_MAG, ...FIN(4, FG.rise) }] },
   // ---------------------------------------------------------------- Psytrance (phrygien dominant, sur la tonique)
-  { name: "Basse K-b-b-b", style: "Psytrance", bpm: 145, tip: "Trois doubles entre chaque kick (pas 2, 3, 4), courtes, sur la tonique",
+  { name: "Basse K-b-b-b", style: "Psytrance", bpm: 145, tip: "Trois doubles entre chaque kick (pas 2, 3, 4), courtes, sur la tonique ; toutes les 8 mesures : le dernier temps coupé",
     g: { omscale: 7, omoct: 2, omvoice: VO.root },
-    o: [{ v: 0, len: 2, hits: 3, grid: 2, rot: 75, gate: 30, vel: 100 }] },
-  { name: "Lead pédale montante", style: "Psytrance", bpm: 145, tip: "Doubles continues : la tonique revient entre chaque note qui monte (1-2-1-3-1-4-1-5), deux temps par tour ; les deux derniers temps de 4 mesures montent d'une tierce",
+    o: [{ v: 0, len: 2, hits: 3, grid: 2, rot: 75, gate: 30, vel: 100, ...FIN(8, FG.cutBeat) }] },
+  { name: "Lead pédale montante", style: "Psytrance", bpm: 145, tip: "Doubles continues : la tonique revient entre chaque note qui monte (1-2-1-3-1-4-1-5), deux temps par tour ; les deux derniers temps de 4 mesures montent d'une tierce ; toutes les 8 mesures : roulement en triolets",
     g: { omscale: 7, omoct: 4, omvoice: VO.root },
-    o: [MUTE, { v: 0, len: 3, hits: 8, grid: 2, motif: M.pedalUp, amb: 4, acc: A.psy, var: MV.transpose, phrase: 2, gate: 35, vel: 90 }] },
-  { name: "Arpège goa 1-8-5-8", style: "Psytrance", bpm: 145, tip: "Tonique, octave, quinte, octave en doubles, accents goa ; ♭II une mesure sur quatre",
+    o: [MUTE, { v: 0, len: 3, hits: 8, grid: 2, motif: M.pedalUp, amb: 4, acc: A.psy, var: MV.transpose, phrase: 2, gate: 35, vel: 90, ...FIN(8, FG.rollTri) }] },
+  { name: "Arpège goa 1-8-5-8", style: "Psytrance", bpm: 145, tip: "Tonique, octave, quinte, octave en doubles, accents goa ; ♭II une mesure sur quatre ; toutes les 4 mesures : descente vers l'accord suivant",
     g: { omscale: 4, omoct: 3, omprog: 9, omchord: 1, omvoice: VO.root },
-    o: [MUTE, { v: 0, len: 2, hits: 4, grid: 2, motif: M.goa, acc: A.goa, gate: 35, vel: 90, follow: FL_T }] },
-  { name: "Lead en croches pointées", style: "Psytrance", bpm: 145, tip: "Cellule 3-3-2 en broderie (1-♭2-1-7) : le motif de 4 notes tourne contre les 3 coups",
+    o: [MUTE, { v: 0, len: 2, hits: 4, grid: 2, motif: M.goa, acc: A.goa, gate: 35, vel: 90, follow: FL_T, ...FIN(4, FG.fall) }] },
+  { name: "Lead en croches pointées", style: "Psytrance", bpm: 145, tip: "Cellule 3-3-2 en broderie (1-♭2-1-7) : le motif de 4 notes tourne contre les 3 coups ; toutes les 4 mesures : approche de l'accord suivant",
     g: { omscale: 4, omoct: 4, omvoice: VO.root },
-    o: [MUTE, { v: 0, len: 3, hits: 3, grid: 2, motif: M.neighbor, acc: A.first, gate: 40, vel: 90 }] },
+    o: [MUTE, { v: 0, len: 3, hits: 3, grid: 2, motif: M.neighbor, acc: A.first, gate: 40, vel: 90, ...FIN(4, FG.approach) }] },
+  { name: "Accroche psy 7 sur 16", style: "Psytrance", bpm: 145, tip: "Accroche 1-♭2-1-4 sur 7 doubles sur 16 : les 4 notes tournent contre les 7 coups et reviennent au même endroit toutes les 4 mesures ; toutes les 4 mesures : la fin monte d'une octave",
+    g: { omscale: 7, omoct: 4, omvoice: VO.root },
+    o: [MUTE, { v: 0, len: 5, hits: 7, grid: 2, motif: M.psyHook, acc: A.psy, gate: 35, vel: 90, ...FIN(4, FG.octave) }] },
   // ---------------------------------------------------------------- Techno (mineur)
-  { name: "Séquence hypnotique 3 contre 4", style: "Techno", bpm: 130, tip: "Croches pointées sur un cycle de 3 temps (1-♭7-1-5) : la séquence tourne contre la mesure et revient au même endroit toutes les 3 mesures",
+  { name: "Séquence hypnotique 3 contre 4", style: "Techno", bpm: 130, tip: "Croches pointées sur un cycle de 3 temps (1-♭7-1-5) : la séquence tourne contre la mesure et revient au même endroit toutes les 3 mesures ; toutes les 8 mesures : le dernier coup enlevé",
     g: { omscale: 1, omoct: 3, omvoice: VO.root },
-    o: [MUTE, { v: 0, len: 4, hits: 4, grid: 2, motif: M.techno, gate: 30, vel: 90 }] },
-  { name: "Arpège sombre 1-5-8", style: "Techno", bpm: 126, tip: "Fondamentale, quinte, octave en doubles continues : 3 notes contre 4 doubles, l'accent tourne ; un accord toutes les 2 mesures",
+    o: [MUTE, { v: 0, len: 4, hits: 4, grid: 2, motif: M.techno, gate: 30, vel: 90, ...FIN(8, FG.drop) }] },
+  { name: "Mon motif (à réécrire)", style: "Techno", bpm: 130, tip: "Un motif à soi en doubles sur deux temps (Mon motif A : 1 · 8 1 · ♭3 1 ♭7, « — » = silence) : change ses notes sous le motif de l'orbite ; toutes les 8 mesures : le dernier temps coupé",
+    g: { omscale: 1, omoct: 3, omvoice: VO.root, omcmalen: 8, omcma1: 0, omcma2: -8, omcma3: 7, omcma4: 0, omcma5: -8, omcma6: 2, omcma7: 0, omcma8: -1 },
+    o: [MUTE, { v: 0, len: 3, hits: 8, grid: 2, motif: M.customA, gate: 35, vel: 95, ...FIN(8, FG.cutBeat) }] },
+  { name: "Arpège sombre 1-5-8", style: "Techno", bpm: 126, tip: "Fondamentale, quinte, octave en doubles continues : 3 notes contre 4 doubles, l'accent tourne ; un accord toutes les 2 mesures ; toutes les 8 mesures : le dernier temps coupé",
     g: { omscale: 1, omoct: 3, omprog: 1, omchord: 2, omvoice: VO.root },
-    o: [MUTE, { v: 0, len: 2, hits: 4, grid: 2, motif: M.arp158, acc: A.first, gate: 45, vel: 90, follow: FL_T }] },
-  { name: "Stab dub techno", style: "Techno", bpm: 122, tip: "Accord m7 ouvert, court, sur chaque contretemps, i–iv toutes les 2 mesures ; un écho plus doux de temps en temps",
+    o: [MUTE, { v: 0, len: 2, hits: 4, grid: 2, motif: M.arp158, acc: A.first, gate: 45, vel: 90, follow: FL_T, ...FIN(8, FG.cutBeat) }] },
+  { name: "Stab dub techno", style: "Techno", bpm: 122, tip: "Accord m7 ouvert, court, sur chaque contretemps, i–iv toutes les 2 mesures ; un écho plus doux de temps en temps ; toutes les 8 mesures : écho sur toute la dernière mesure",
     g: { omscale: 1, omoct: 3, omprog: 7, omchord: 2, omvoice: VO.open, om7th: 1 },
-    o: [MUTE, { v: 0, len: 2, hits: 1, rot: 50, play: PL.stab, orn: ON.echo, ornp: 30, gate: 25, vel: 85, follow: FL_T }] },
-  { name: "Basse techno roulée", style: "Techno", bpm: 130, tip: "La tonique sur le contretemps et la double qui suit, plus douce",
+    o: [MUTE, { v: 0, len: 2, hits: 1, rot: 50, play: PL.stab, orn: ON.echo, ornp: 30, gate: 25, vel: 85, follow: FL_T, ...FIN(8, FG.none, FIN_MOT.echo) }] },
+  { name: "Basse techno roulée", style: "Techno", bpm: 130, tip: "La tonique sur le contretemps et la double qui suit, plus douce ; toutes les 4 mesures : le dernier coup enlevé",
     g: { omscale: 1, omoct: 2, omvoice: VO.root },
-    o: [{ v: 0, len: 2, hits: 1, rot: 50, gate: 40, vel: 100 }, { v: 0, len: 2, hits: 1, rot: 75, gate: 30, vel: 70 }] },
-  { name: "Acid 303", style: "Techno", bpm: 132, tip: "Ligne acide en doubles (tonique, octave, tierce, seconde), accents au hasard figé, 15 % de notes qui sautent",
+    o: [{ v: 0, len: 2, hits: 1, rot: 50, gate: 40, vel: 100, ...FIN(4, FG.drop) }, { v: 0, len: 2, hits: 1, rot: 75, gate: 30, vel: 70 }] },
+  { name: "Acid 303", style: "Techno", bpm: 132, tip: "Ligne acide en doubles (tonique, octave, tierce, seconde), accents au hasard figé, 15 % de notes qui sautent ; toutes les 4 mesures : dernière note à l'octave",
     g: { omscale: 1, omoct: 2, omvoice: VO.root },
-    o: [MUTE, { v: 0, len: 5, hits: 16, grid: 2, motif: M.acid, acc: A.random, prob: 85, gate: 55, vel: 95 }] },
+    o: [MUTE, { v: 0, len: 5, hits: 16, grid: 2, motif: M.acid, acc: A.random, prob: 85, gate: 55, vel: 95, ...FIN(4, FG.octave) }] },
   // ---------------------------------------------------------------- House (dorien)
-  { name: "Accords piano", style: "House", bpm: 124, tip: "Accords de septième syncopés (x...x..x..x..x..), i m7 puis IV7 (dorien), voix conduites au plus près",
+  { name: "Accords piano", style: "House", bpm: 124, tip: "Accords de septième syncopés (x...x..x..x..x..), i m7 puis IV7 (dorien), voix conduites au plus près ; toutes les 4 mesures : dernier accord décalé d'une double",
     g: { omscale: 3, omoct: 3, omprog: 7, omchord: 1, omvoice: VO.lead, om7th: 1 },
-    o: [MUTE, { v: 0, len: 5, hits: 5, grid: 2, play: PL.chord, acc: A.first, gate: 45, vel: 85, follow: FL_T }] },
-  { name: "Basse house", style: "House", bpm: 124, tip: "Contretemps en octaves (bas, haut), sur la fondamentale de l'accord",
+    o: [MUTE, { v: 0, len: 5, hits: 5, grid: 2, play: PL.chord, acc: A.first, gate: 45, vel: 85, follow: FL_T, ...FIN(4, FG.shift) }] },
+  { name: "Basse house", style: "House", bpm: 124, tip: "Contretemps en octaves (bas, haut), sur la fondamentale de l'accord ; toutes les 4 mesures : approche de l'accord suivant",
     g: { omscale: 3, omoct: 2, omprog: 7, omchord: 1, omvoice: VO.root },
-    o: [{ v: 0, len: 2, hits: 1, rot: 50, motif: M.octave, gate: 45, vel: 100, follow: FL_T }] },
+    o: [{ v: 0, len: 2, hits: 1, rot: 50, motif: M.octave, gate: 45, vel: 100, follow: FL_T, ...FIN(4, FG.approach) }] },
   // ---------------------------------------------------------------- Drum & bass (mineur)
   { name: "Reese (notes longues)", style: "Drum & bass", bpm: 174, tip: "Une note tenue par 2 mesures, i–VII–VI–VII",
     g: { omscale: 1, omoct: 2, omprog: 4, omchord: 2, omvoice: VO.root },
@@ -111,30 +126,30 @@ export const MEL_PRESETS: OrbPreset[] = [
   { name: "Nappe liquid en septièmes", style: "Drum & bass", bpm: 174, tip: "Accords de septième ouverts tenus 2 mesures, i–VI–VII–i",
     g: { omscale: 1, omoct: 3, omprog: 2, omchord: 2, omvoice: VO.open, om7th: 1 },
     o: [MUTE, { v: 0, len: 9, hits: 1, play: PL.chord, gate: 100, vel: 65, follow: FL_T }] },
-  { name: "Arpège liquid en croches", style: "Drum & bass", bpm: 174, tip: "1-3-5-octave en croches, doux, sur les mêmes accords que la nappe",
+  { name: "Arpège liquid en croches", style: "Drum & bass", bpm: 174, tip: "1-3-5-octave en croches, doux, sur les mêmes accords que la nappe ; toutes les 4 mesures : approche de l'accord suivant",
     g: { omscale: 1, omoct: 4, omprog: 2, omchord: 2, omvoice: VO.root },
-    o: [MUTE, { v: 0, len: 3, hits: 4, grid: 1, motif: M.arp1358, acc: A.first, gate: 60, vel: 75, follow: FL_T }] },
+    o: [MUTE, { v: 0, len: 3, hits: 4, grid: 1, motif: M.arp1358, acc: A.first, gate: 60, vel: 75, follow: FL_T, ...FIN(4, FG.approach) }] },
   // ---------------------------------------------------------------- Dubstep (mineur, demi-temps)
   { name: "Sub demi-temps", style: "Dubstep", bpm: 140, tip: "Une note grave longue sur le 1 de chaque mesure, i puis ♭VII",
     g: { omscale: 1, omoct: 2, omprog: 6, omchord: 1, omvoice: VO.root },
     o: [{ v: 0, len: 5, hits: 1, gate: 85, vel: 100, follow: FL_T }] },
-  { name: "Wobble en triolets", style: "Dubstep", bpm: 140, tip: "Un triolet sur deux (noires de triolet), tonique et octave",
+  { name: "Wobble en triolets", style: "Dubstep", bpm: 140, tip: "Un triolet sur deux (noires de triolet), tonique et octave ; toutes les 4 mesures : roulement en triolets",
     g: { omscale: 4, omoct: 2, omvoice: VO.root },
-    o: [{ v: 0, len: 5, hits: 6, grid: 4, motif: M.octave, gate: 60, vel: 100 }] },
+    o: [{ v: 0, len: 5, hits: 6, grid: 4, motif: M.octave, gate: 60, vel: 100, ...FIN(4, FG.rollTri) }] },
   // ---------------------------------------------------------------- Hardcore (mineur harmonique, i–iv–VI–V)
-  { name: "Lead offbeat", style: "Hardcore", bpm: 180, tip: "Une note par contretemps, la phrase 1-3-5-5-4-3-2-1 sur 2 mesures, chaque note aimantée sur l'accord du moment",
+  { name: "Lead offbeat", style: "Hardcore", bpm: 180, tip: "Une note par contretemps, la phrase 1-3-5-5-4-3-2-1 sur 2 mesures, chaque note aimantée sur l'accord du moment ; toutes les 4 mesures : montée vers l'accord suivant",
     g: { omscale: 2, omoct: 4, omprog: 5, omchord: 1, omvoice: VO.root },
-    o: [MUTE, { v: 0, len: 2, hits: 1, rot: 50, motif: M.answer, gate: 60, vel: 95, follow: FL_ALL }] },
-  { name: "Mélodie en croches", style: "Hardcore", bpm: 180, tip: "Huit croches par mesure (1-3-5-5-4-3-2-1), notes de l'accord sur les temps ; question sur la quinte, réponse sur la tonique",
+    o: [MUTE, { v: 0, len: 2, hits: 1, rot: 50, motif: M.answer, gate: 60, vel: 95, follow: FL_ALL, ...FIN(4, FG.rise) }] },
+  { name: "Mélodie en croches", style: "Hardcore", bpm: 180, tip: "Huit croches par mesure (1-3-5-5-4-3-2-1), notes de l'accord sur les temps ; question sur la quinte, réponse sur la tonique ; toutes les 8 mesures : dernière note tenue",
     g: { omscale: 2, omoct: 4, omprog: 5, omchord: 1, omvoice: VO.root, omform: FM.qa },
-    o: [MUTE, { v: 0, len: 5, hits: 8, grid: 1, motif: M.answer, acc: A.strong, gate: 70, vel: 95, follow: FL_MAG }] },
+    o: [MUTE, { v: 0, len: 5, hits: 8, grid: 1, motif: M.answer, acc: A.strong, gate: 70, vel: 95, follow: FL_MAG, ...FIN(8, FG.hold) }] },
   // ---------------------------------------------------------------- Free party (phrygien)
-  { name: "Basse hardtek", style: "Free party", bpm: 175, tip: "Contretemps tonique / octave, un sur deux",
+  { name: "Basse hardtek", style: "Free party", bpm: 175, tip: "Contretemps tonique / octave, un sur deux ; toutes les 8 mesures : le dernier temps coupé",
     g: { omscale: 4, omoct: 2, omvoice: VO.root },
-    o: [{ v: 0, len: 2, hits: 1, rot: 50, motif: M.octave, gate: 50, vel: 100 }] },
-  { name: "Acid tribe", style: "Free party", bpm: 175, tip: "Ligne acide sur 11 doubles sur 16, accents au hasard figé, 15 % de notes qui sautent",
+    o: [{ v: 0, len: 2, hits: 1, rot: 50, motif: M.octave, gate: 50, vel: 100, ...FIN(8, FG.cutBeat) }] },
+  { name: "Acid tribe", style: "Free party", bpm: 175, tip: "Ligne acide sur 11 doubles sur 16, accents au hasard figé, 15 % de notes qui sautent ; toutes les 4 mesures : triples croches sur la dernière note",
     g: { omscale: 4, omoct: 3, omvoice: VO.root },
-    o: [MUTE, { v: 0, len: 5, hits: 11, grid: 2, motif: M.acid, acc: A.random, prob: 85, gate: 55, vel: 95 }] },
+    o: [MUTE, { v: 0, len: 5, hits: 11, grid: 2, motif: M.acid, acc: A.random, prob: 85, gate: 55, vel: 95, ...FIN(4, FG.ratchet) }] },
 ];
 
 /** 30 nov. 2026 : cadres « Composition » par style et par préréglage (réglages communs, ornement et anticipation des
@@ -392,7 +407,29 @@ const ENS_STYLE: Record<string, [number, number]> = {
   "Tribe (toms)": [EV.tomsUp, 2], "Tribe roulante (toms qui se répondent)": [EV.tomsTri, 3], "Tekno mentale": [EV.noKick, 3],
   Hardtek: [EV.kickRoll, 3], "Hardtek roulante": [EV.brRoll1, 2], Acidcore: [EV.ratchet, 2],
 };
+/** 1er déc. 2026 (demande d'Henrico : « la caisse toutes les deux mesures fait tac-tac en dernière note ») : fins de phrase
+    par son, dans le style (compétence « Mélodies et rythmes électro » : relances, roulements, trous, triolets). */
+const DRUM_FINS: Record<string, Record<string, Partial<PO>>> = {
+  "Trance 4/4": { clap: FIN(8, FG.double) },
+  "Trance roulante (shaker en doubles)": { clap: FIN(4, FG.pickup) },
+  "Psytrance roulante": { kick: FIN(8, FG.drop), clap: FIN(4, FG.double) },
+  "Psy progressive (offbeat)": { clap: FIN(8, FG.triplet) },
+  "Techno hypnotique": { clap: FIN(4, FG.double) },
+  "Hard techno": { clap: FIN(4, FG.triplet) },
+  "Techno groovy (minimale)": { rim: FIN(2, FG.pickup) },
+  "Breakbeat funky": { snare: FIN(2, FG.pickup) },
+  "Nu skool breaks": { snare: FIN(4, FG.roll) },
+  "Électro 808": { clap: FIN(4, FG.double) },
+  "Two-step": { snare: FIN(4, FG.roll) },
+  "Rollers": { snare: FIN(8, FG.rollAcc) },
+  "Dubstep demi-temps": { snare: FIN(4, FG.rollTri) },
+  "Hardcore 4/4 + offbeat": { kick: FIN(4, FG.rollAcc) },
+  "Tribe (toms)": { t1: FIN(4, FG.rollTri) },
+  "Hardtek": { clap: FIN(4, FG.double) },
+};
 for (const p of DRUM_PRESETS) {
+  const f = DRUM_FINS[p.name];
+  if (f) p.o = p.o.map((o) => (typeof o.v === "string" && f[o.v] && (o.hits ?? 0) > 0 ? { ...o, ...f[o.v] } : o));
   const e = ENS_STYLE[p.name];
   if (e) p.g = { ...(p.g ?? {}), orbiensvar: e[0], orbiensphr: e[1] };
 }

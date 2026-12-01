@@ -1202,20 +1202,43 @@ step sequencer and the keyboard.
       orbits) saved before 1.4 keep their playing (accent strength at 0 %).
 - **On MPC / Force**: the **ORBI** key gives the same settings; **Init** at the top of the preset menu; chord
   voicing and accent strength sit with the harmony, play mode, ornament and anticipation with the chosen orbit,
-  and a **Composition** screen is added when there is room.
+  and a **Composition** screen is added when there is room. The **phrase end** (period, gesture, end pattern, plays)
+  is on the 3rd screen of synths and the 1st screen of drum machines; My pattern A / B are written in GOLEM (the
+  machine plays them).
 - **Orbit notes**: an orbit's **Note** is a **rank in the scale** (0 = the tonic, 1 = the 2nd note… 7 = the
   octave, with « Scale notes only »). The orbits are laid out **in scale order**: centre = 1st note, orbit 1 = 2nd…
   orbit 7 = the octave (in C major: C, D, E, F, G, A, B, C; in A minor: A, B, C…). Change the scale or the tonic:
   the orbits give the notes of the new scale, and inversions, magnet and variations act on top. The Orbitorium
   starts in **C major**, with the centre, the third, the fifth and the octave playing. A note changed by hand keeps
   its rank.
-- **Style presets** (the instrument's sound does not change): 28 for synths, **one role each** (bass, arpeggio,
+- **Phrase end** (on every orbit, synths and drum machines): **every** 1, 2, 4, 8, 16 or 32 bars (counted from the
+  start of the song), an **end gesture** and an **end pattern**.
+    - Gestures on the last hit of the bar: **push** (the hit doubled a sixteenth later: « ta-tak »), triplet,
+      thirty-seconds, pickup hit (ghost), shifted by a sixteenth, final accent, **gap** (the hit dropped: the
+      silence before the 1). On the end of the bar: last beat cut, **roll** in sixteenths, in triplets or
+      **accelerating** (eighths then sixteenths), in crescendo.
+    - Synths, also: **run up** or **run down** in sixteenths landing on the next chord, **approach** (the note just
+      below the next chord, the sixteenth before the 1), octave, end on the tonic (response) or on the fifth (call),
+      block chord, note held to the 1.
+    - **End pattern**: a rhythmic pattern (gallop, ratchet ×2 or ×3, flam, echo, triplet, stutter, drag, ghost before,
+      doubled hits) played **only on the last bar** of the phrase: a steady rhythm, then suddenly a gallop at the end.
+    - **Plays**: always, or every other bar, bars 1-2 or 3-4 of each group of 4, the 4th only, 1-4 or 5-8 of 8, the
+      8th only. Two orbits set to 1-2 and 3-4 answer each other (call / response).
+- **Melodic patterns**: 48, including 12 short **hooks** (repeated note + fifth or octave, 1-1-5-4, 5-4-3-1, 1-3-2-1,
+  1-2-3-5, sway, a question ending on the 2nd, psy, techno, song, fifths) and **My pattern A / B**: your own sequence
+  of 1 to 16 notes (ranks in the scale, with rests), written note by note under the orbit's settings, played by every
+  orbit that picks it (it follows the chords and the phrase ends).
+- **The screen** is laid out in the order you compose: presets and guided random, scale and chords, then the chosen
+  orbit (the orbit list first, its **rhythm**, its **notes**, its **phrase end**, its ornaments); phrase form,
+  borrowed chords, accent strength, evolution and random range fold under « More ».
+- **Style presets** (the instrument's sound does not change): 31 for synths, **one role each** (bass, arpeggio,
   pluck, lead, chords or pad): trance (offbeat bass, rolling bass, 1-3-5-8 arpeggio, 3-3-2 pluck, call / response
-  lead, gated chords, pad, anthem), psytrance (K-b-b-b bass, rising pedal lead, goa arpeggio, dotted-eighth lead),
-  techno (3-against-4 sequence, 1-5-8 arpeggio, dub stab, rolled bass, acid 303), house (piano chords, bass), drum
+  lead, call / response on two orbits, gated chords, pad, anthem), psytrance (K-b-b-b bass, rising pedal lead, goa arpeggio, dotted-eighth lead, 7-of-16 hook),
+  techno (3-against-4 sequence, my pattern to rewrite, 1-5-8 arpeggio, dub stab, rolled bass, acid 303), house (piano chords, bass), drum
   & bass (reese, liquid pad and arpeggio), dubstep (sub, wobble), hardcore (offbeat lead, eighth-note melody),
-  free party (hardtek bass, acid tribe). Each follows a simple progression of its style; its notes were checked bar
-  by bar. 58 for drum machines (trance, psytrance, techno, breakbeat, big beat, electro, drum & bass, dubstep,
+  free party (hardtek bass, acid tribe). Each follows a simple progression of its style, with its phrase end (approach, run-up, roll, gap…); its
+  notes were checked bar by bar. 58 for drum machines, 16 of them with a phrase end on one sound (clap push, snare
+  roll, kick gap…) (trance, psytrance, techno, breakbeat, big beat, electro, drum & bass, dubstep,
   hardcore, free party, build-ups and breaks). **Guided random** in the style (New: on a synth, a preset of the
   style with one touch-up; Vary; Cancel), **Copy / Paste** an orbit (also to another instrument), and **Print**:
   1 to 32 bars of the Orbitorium copied into the track's pattern.

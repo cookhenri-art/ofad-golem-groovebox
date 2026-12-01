@@ -3184,7 +3184,7 @@ juce::ValueTree GrooveboxProcessor::projectToTree (bool withSamples) const
     // version 4 : 20 modes d'arpège (8 avant) ; version 5 : réserve de 6 dB (poly à chorus, wave morph) ;
     // version 6 : division par pattern ; version 7 : divisions au tempo jusqu'à 16 mesures ;
     // version 8 : 64 ondes pour l'oscillateur 3 du wave morph
-    project.setProperty ("version", 25, nullptr); // 25 : Orbitorium des synthés en do majeur au départ, orbites dans l'ordre de la gamme (centre do, 1 ré… 7 do) (projets d'avant : leurs départs reviennent) ; 24 : Orbitorium des synthés (« Composition » : 11 variations ajoutées, « suit l'accord » à 4 choix, force des accents à 0 % pour les projets d'avant) et Mycélium (3 cibles ajoutées) ; 23 : 31 variations d'ensemble ajoutées à l'Orbitorium des batteries (8 avant) ; 22 : 18 gammes du monde ajoutées à l'Orbitorium (15 avant) ; 21 : 11 accents de volume ajoutés à l'Orbitorium (8 avant) ; 20 : déclin des pads de synthèse appliqué à leur échantillon ; 19 : 3 modes de LFO ajoutés (une fois, tenu, demi-cycle) ; 18 : Pieuvre 8 à 8 pistes internes (anciennes pistes Pieuvre regroupées) ; 17 : réserve commune de Pieuvre 8 (153 choix d'emplacement) ; 16 : Hopscotch à 64 pas (51 choix par pas) ; 15 : 12 algorithmes dans l'Atmosphère (5 avant) ; 12 : position W (onde choisie) dans les générateurs de l'orbiteur ; 13 : bus de groupe (canaux 21 à 24) ; 14 : « Prise de son » ajoutée aux sources des vocodeurs
+    project.setProperty ("version", 26, nullptr); // 26 : boîte à outils d'écriture de l'Orbitorium (14 motifs mélodiques ajoutés à la fin : accroches, Mon motif A et B ; fin de phrase, « Joue » et motif de fin par orbite, à la fin) ; 25 : Orbitorium des synthés en do majeur au départ, orbites dans l'ordre de la gamme (centre do, 1 ré… 7 do) (projets d'avant : leurs départs reviennent) ; 24 : Orbitorium des synthés (« Composition » : 11 variations ajoutées, « suit l'accord » à 4 choix, force des accents à 0 % pour les projets d'avant) et Mycélium (3 cibles ajoutées) ; 23 : 31 variations d'ensemble ajoutées à l'Orbitorium des batteries (8 avant) ; 22 : 18 gammes du monde ajoutées à l'Orbitorium (15 avant) ; 21 : 11 accents de volume ajoutés à l'Orbitorium (8 avant) ; 20 : déclin des pads de synthèse appliqué à leur échantillon ; 19 : 3 modes de LFO ajoutés (une fois, tenu, demi-cycle) ; 18 : Pieuvre 8 à 8 pistes internes (anciennes pistes Pieuvre regroupées) ; 17 : réserve commune de Pieuvre 8 (153 choix d'emplacement) ; 16 : Hopscotch à 64 pas (51 choix par pas) ; 15 : 12 algorithmes dans l'Atmosphère (5 avant) ; 12 : position W (onde choisie) dans les générateurs de l'orbiteur ; 13 : bus de groupe (canaux 21 à 24) ; 14 : « Prise de son » ajoutée aux sources des vocodeurs
 
     for (int t = 0; t < numTracks; ++t)
     {
@@ -3602,9 +3602,16 @@ void GrooveboxProcessor::projectFromTree (const juce::ValueTree& projectIn)
 float GrooveboxProcessor::migrateValue (int version, int g, float v) const
 {
     // Réglages rangés par une version plus ancienne du format de projet (projet, photo ou scène).
-    if (version >= 24 || g < 0) return v;
+    if (version >= 26 || g < 0) return v;
     const auto* d = engine.describe (g);
     if (d == nullptr) return v;
+    // version 26 (1er déc. 2026, boîte à outils d'écriture) : 14 motifs ajoutés à la fin des motifs mélodiques de
+    // l'Orbitorium (34 choix avant : accroches, Mon motif A et B), réglage « omNmotif » des synthés
+    if (const auto local = localOf (g); local >= instrumentBase && local < insertBase && d->id.size() > 7 && d->id[0] == 'o' && d->id[1] == 'm'
+        && d->id.compare (d->id.size() - 5, 5, "motif") == 0 && d->choices.size() == 48
+        && std::all_of (d->id.begin() + 2, d->id.end() - 5, [] (char c) { return std::isdigit ((unsigned char) c) != 0; }))
+        return d->toNorm ((float) juce::jlimit (0, 33, (int) std::floor (v * 34.0f)));
+    if (version >= 24) return v;
     if (const auto local = localOf (g); local >= instrumentBase && local < insertBase && d->id.size() >= 5)
     {
         const auto& id = d->id;

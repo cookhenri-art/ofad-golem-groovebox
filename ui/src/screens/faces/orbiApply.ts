@@ -14,7 +14,9 @@ const DRUM_FIELDS = ["len", "hits", "rot", "free", "vel", "prob", "dir", "mute",
 // pour un préréglage, les champs qu'il ne donne pas prennent des valeurs neutres (les réglages d'origine varient d'une
 // orbite à l'autre : départ à contretemps du charley, etc.)
 const NEUTRAL: Record<string, number> = { len: 2, hits: 0, rot: 0, free: 2.7, vel: 100, prob: 100, dir: 0, mute: 0, solo: 0, gate: 60, grid: 0, acc: 0, var: 0, phrase: 1, motif: 0, rmotif: 0, amb: 4, mlen: 0, follow: 1, note: 0, step: 0, shift: 0,
-  play: 0, orn: 0, ornp: 25, antic: 0 };
+  play: 0, orn: 0, ornp: 25, antic: 0, fper: 0, fges: 0, fmot: 0, when: 0 };
+// 1er déc. 2026 : boîte à outils d'écriture — fin de phrase, geste, motif de fin, mesures jouées (synthés et batteries)
+const V7_FIELDS = ["fper", "fges", "fmot", "when"];
 // 30 nov. 2026 : « Composition » (synthés) — champs des orbites et réglages communs remis au départ avec le reste
 const COMPO_FIELDS = ["play", "orn", "ornp", "antic"];
 const COMPO_GLOBALS = ["omvoice", "om7th", "ombass", "omform", "omborrow", "omaccf", "omacct"];
@@ -32,7 +34,8 @@ export function presetValues(m: OrbiModule, p: OrbPreset | null): [string, numbe
   const pads = mel ? [] : m.padNames?.length ? m.padNames : m.params.find((q) => q.id === "ob1pad")?.choices ?? [];
   const kinds = m.padKinds?.length ? m.padKinds : pads.map(() => "kick");
   const v6 = mel && has("om1play");
-  const fields = mel ? [...MEL_FIELDS, ...(v3 ? ["step", "shift"] : []), ...(v6 ? COMPO_FIELDS : [])] : DRUM_FIELDS;
+  const v7 = has(`${PX}1fper`);
+  const fields = [...(mel ? [...MEL_FIELDS, ...(v3 ? ["step", "shift"] : []), ...(v6 ? COMPO_FIELDS : [])] : DRUM_FIELDS), ...(v7 ? V7_FIELDS : [])];
   // tout revient aux réglages d'origine, puis le préréglage. 1er déc. 2026 : la note d'une orbite revient à sa
   // place dans la gamme (centre do, 1 ré… 7 do à l'octave) : une orbite que le préréglage n'utilise pas, rallumée,
   // donne sa note de la gamme (avant : toutes au do)
@@ -61,7 +64,8 @@ export function presetValues(m: OrbiModule, p: OrbPreset | null): [string, numbe
         if (o.len !== undefined) set(`${id}len`, o.len);
         for (const [f, val] of [["rot", o.rot], ["vel", o.vel], ["prob", o.prob], ["dir", o.dir], ["gate", o.gate], ["grid", o.grid], ["acc", o.acc], ["var", o.var], ["phrase", o.phrase],
           ["motif", o.motif], ["amb", o.amb], ["mlen", o.mlen], ["follow", o.follow], ...(v3 ? [["step", o.step], ["shift", o.shift]] : []),
-          ...(v6 ? [["play", o.play], ["orn", o.orn], ["ornp", o.ornp], ["antic", o.antic]] : [])] as [string, number | undefined][]) if (val !== undefined) set(`${id}${f}`, val);
+          ...(v6 ? [["play", o.play], ["orn", o.orn], ["ornp", o.ornp], ["antic", o.antic]] : []),
+          ...(v7 ? [["fper", o.fper], ["fges", o.fges], ["fmot", o.fmot], ["when", o.when]] : [])] as [string, number | undefined][]) if (val !== undefined) set(`${id}${f}`, val);
       }
     } else {
       const roles = resolveRoles(pads, kinds);
@@ -75,7 +79,8 @@ export function presetValues(m: OrbiModule, p: OrbPreset | null): [string, numbe
         if (!o) { set(`${id}pad`, rest.shift() ?? 0); set(`${id}hits`, 0); continue; }
         set(`${id}pad`, roles[o.v as string]); set(`${id}hits`, o.hits ?? 0);
         if (o.len !== undefined) set(`${id}len`, o.len);
-        for (const [f, val] of [["rot", o.rot], ["vel", o.vel], ["prob", o.prob], ["dir", o.dir], ["grid", o.grid], ["acc", o.acc ?? roleAccent(p.style, list, o)], ["var", o.var], ["phrase", o.phrase], ["rmotif", o.motif]] as [string, number | undefined][])
+        for (const [f, val] of [["rot", o.rot], ["vel", o.vel], ["prob", o.prob], ["dir", o.dir], ["grid", o.grid], ["acc", o.acc ?? roleAccent(p.style, list, o)], ["var", o.var], ["phrase", o.phrase], ["rmotif", o.motif],
+          ...(v7 ? [["fper", o.fper], ["fges", o.fges], ["fmot", o.fmot], ["when", o.when]] : [])] as [string, number | undefined][])
           if (val !== undefined) set(`${id}${f}`, val);
       }
     }
@@ -98,7 +103,8 @@ export function initValues(m: OrbiModule): [string, number][] {
   const PX = mel ? "om" : "ob", N = mel ? 8 : 16;
   const v3 = mel && has("om1step");
   const v6 = mel && has("om1play");
-  const fields = mel ? [...MEL_FIELDS, ...(v3 ? ["step", "shift"] : []), ...(v6 ? COMPO_FIELDS : [])] : DRUM_FIELDS;
+  const v7 = has(`${PX}1fper`);
+  const fields = [...(mel ? [...MEL_FIELDS, ...(v3 ? ["step", "shift"] : []), ...(v6 ? COMPO_FIELDS : [])] : DRUM_FIELDS), ...(v7 ? V7_FIELDS : [])];
   for (let k = 0; k < N; ++k)
     for (const f of fields) if (f !== "note") set(`${PX}${k + 1}${f}`, NEUTRAL[f] ?? 0);
   set(`${PX}1hits`, 1);

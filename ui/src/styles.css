@@ -5373,3 +5373,15 @@ html, body, #root { overflow: clip; }
 .mh-gestes .mh-geste { padding: 4px 2px; gap: 2px; }
 .mh-gestes .mh-geste-n { font-size: 12px; }
 .mh-pick--row select { padding: 4px 4px; }
+/* 1er déc. 2026 (Henrico : « les choses qui vont ensemble doivent être proches ») : l'orbite choisie en un bloc — la
+   liste des orbites en tête, puis rythme, notes (ou motif), fin de phrase, ornements ; « Mon motif » ; replié : le reste */
+.orbi-orbit { display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.035); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
+.orbi-sub { display: flex; flex-direction: column; gap: 4px; }
+.orbi-sub > .orbi-ens-tag { color: #ff9bf7; opacity: 0.9; }
+.orbi-sub .orbi-music-ctls { border-top: none; padding-top: 2px; }
+.orbi-mymotif { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; grid-column: 1 / -1; width: 100%; }
+.orbi-mymotif-notes { display: flex; flex-wrap: wrap; gap: 4px; }
+.orbi-mymotif-notes select { font: inherit; font-size: 11px; padding: 3px 2px; border-radius: 5px; background: rgba(0, 0, 0, 0.35); color: inherit; border: 1px solid rgba(255, 255, 255, 0.18); }
+.orbi-more { border-radius: 8px; padding: 4px 8px; background: rgba(255, 255, 255, 0.03); }
+.orbi-more summary { cursor: pointer; font-size: 11px; opacity: 0.8; padding: 4px 0; }
+.orbi-more[open] summary { margin-bottom: 6px; }

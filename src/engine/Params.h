@@ -237,6 +237,7 @@ inline bool isOrbiParamId (const std::string& id) noexcept
                                             "omevol", "omevolper", "omseed", "omkeymove", "omkeyper", "omkp1", "omkp2", "omkp3", "omkp4", "omkp5",
                                             // 30 nov. 2026 : « Composition »
                                             "omvoice", "om7th", "ombass", "omform", "omborrow", "omaccf", "omacct" };
+    if (id.rfind ("omcma", 0) == 0 || id.rfind ("omcmb", 0) == 0) return true; // 1er déc. 2026 : Mon motif A / B
     if (id.rfind ("om", 0) == 0)
         for (const auto* g : melGlobals)
             if (id == g) return true;

@@ -56,12 +56,32 @@ const SHOTS = {
   "pc-myc": { run: async (p) => { await open(p, "Nappes", "Mycélium"); await preset(p, "Gamelan", "Gamelan balinais"); await page(p, "Accueil"); } },
   "pc-myc-reseau": { run: async (p) => { await open(p, "Nappes", "Mycélium"); await preset(p, "Gamelan", "Gamelan balinais"); await page(p, "Réseau"); } },
   "pc-myc-gamelan": { run: async (p) => { await open(p, "Nappes", "Mycélium"); await preset(p, "Gamelan", "Gamelan balinais"); await page(p, "Orbitorium"); await orbiPreset(p, "Pluck 3-3-2"); } },
-  "pc-orbi": { run: async (p) => { await open(p, "Polys", "Good Doctor 2"); await page(p, "Orbitorium"); await orbiPreset(p, "Uplifting en tierces (canon)"); } },
+  "pc-orbi": { run: async (p) => { await open(p, "Polys", "Good Doctor 2"); await page(p, "Orbitorium"); await orbiPreset(p, "Question / réponse à deux orbites"); } },
   "pc-orbi-batterie": { run: async (p) => { await open(p, "Batteries", "Club 90"); await page(p, "Orbitorium"); await orbiPreset(p, "Tribe roulante (toms qui se répondent)"); } },
   // 1.4 (1er déc. 2026) : la « Composition » (voix des accords, accord en cours sur le petit clavier), orbite 1 qui joue les accords
   "pc-orbi-compo": { run: async (p) => { await open(p, "Polys", "Good Doctor 2"); await page(p, "Orbitorium"); await orbiPreset(p, "Accords piano");
       await p.locator(".orbi-chip").nth(1).evaluate((e) => e.click()); await wait(p, 400); },
     post: async (p) => { await p.locator(".orbi-compo").first().evaluate((e) => e.scrollIntoView({ block: "start" })); await wait(p, 400); } },
+  // 1er déc. 2026 (soir) : l'orbite choisie (rythme, notes, fin de phrase, ornements) et « Mon motif »
+  "pc-orbi-fin": { run: async (p) => { await open(p, "Polys", "Good Doctor 2"); await page(p, "Orbitorium"); await orbiPreset(p, "Question / réponse à deux orbites");
+      await p.locator(".orbi-chip").nth(2).evaluate((e) => e.click()); await wait(p, 400); },
+    post: async (p) => { await p.locator(".orbi-orbit .orbi-ens-tag").filter({ hasText: new RegExp(`^${rx(T("Fin de phrase"))}$`, "i") }).first().evaluate((e) => e.scrollIntoView({ block: "start" })); await wait(p, 400); } },
+  "pc-orbi-monmotif": { run: async (p) => { await open(p, "Polys", "Good Doctor 2"); await page(p, "Orbitorium"); await orbiPreset(p, "Mon motif (à réécrire)");
+      await p.locator(".orbi-chip").nth(1).evaluate((e) => e.click()); await wait(p, 400); },
+    post: async (p) => { await p.locator(".orbi-mymotif").first().evaluate((e) => e.scrollIntoView({ block: "center" })); await wait(p, 400); } },
+  // vérification : tout le panneau de droite, en tranches (le panneau défile dans la façade)
+  "verif-panneau": { run: async (p) => { await open(p, "Polys", "Good Doctor 2"); await page(p, "Orbitorium");
+      await orbiPreset(p, process.env.ORBI_PRESET || "Question / réponse à deux orbites"); await p.locator(".orbi-chip").nth(+(process.env.ORBI_CHIP || 2)).evaluate((e) => e.click()); await wait(p, 400); },
+    post: async (p) => {
+      const side = p.locator(".orbi-side").first();
+      const box = await side.evaluate((e) => { let s = e.parentElement; while (s && !(s.scrollHeight > s.clientHeight + 20 && /auto|scroll/.test(getComputedStyle(s).overflowY))) s = s.parentElement;
+        if (s) s.setAttribute("data-shot-scroll", "1"); const r = (s ?? e).getBoundingClientRect(), q = e.getBoundingClientRect(); return { h: s ? s.scrollHeight : 0, ch: s ? s.clientHeight : 0, x: q.x, y: r.y, w: q.width, hh: r.height }; });
+      console.log("panneau", JSON.stringify(box));
+      for (let k = 0, top = 0; k < 12 && top < box.h; ++k, top += box.ch - 60) {
+        await p.evaluate((t) => { const s = document.querySelector("[data-shot-scroll]"); if (s) s.scrollTop = t; }, top); await wait(p, 300);
+        await p.screenshot({ path: path.join(out, `verif-panneau-${k + 1}.png`), clip: { x: box.x, y: box.y, width: box.w, height: box.hh } });
+      }
+    } },
 };
 
 (async () => {
@@ -77,7 +97,8 @@ const SHOTS = {
       await p.evaluate(() => document.querySelectorAll(".face-body, .face, .fp-page").forEach((e) => { e.scrollTop = 0; }));
       await wait(p, 300);
       if (s.post) await s.post(p);
-      await p.screenshot({ path: path.join(out, name + ".png") });
+      if (s.el) await p.locator(s.el).first().screenshot({ path: path.join(out, name + ".png") });
+      else await p.screenshot({ path: path.join(out, name + ".png") });
       console.log("ok", name, errs.length ? "ERREURS " + errs.slice(0, 2).join(" | ") : "");
     } catch (e) { console.log("ÉCHEC", name, String(e).split("\n")[0]); if (process.env.SHOT_DEBUG) await p.screenshot({ path: path.join(out, name + "-echec.png") }); }
     await p.close();
