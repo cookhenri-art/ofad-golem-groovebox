@@ -52,7 +52,7 @@ Sur **tous les synthés** et **toutes les boîtes à rythmes** (page **Orbitoriu
 
 <table>
 <tr>
-<td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v140/pc-orbi.jpg" alt="L'Orbitorium sur un synthé : les orbites, la roue des quintes, l'orbite choisie"><br><b>Sur un synthé</b><br>orbites, roue des quintes, préréglages</td>
+<td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v140/pc-orbi.jpg" alt="L'Orbitorium sur un synthé : les orbites, les préréglages, la gamme et les accords"><br><b>Sur un synthé</b><br>orbites, préréglages, gamme et accords</td>
 <td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v140/pc-orbi-batterie.jpg" alt="L'Orbitorium sur une boîte à rythmes : 16 orbites et la variation d'ensemble"><br><b>Sur une boîte à rythmes</b><br>chaque orbite joue un son du kit</td>
 </tr>
 </table>
@@ -181,7 +181,7 @@ On **every synth** and **every drum machine** (the **Orbitorium** page of the pa
 
 <table>
 <tr>
-<td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v140/en/pc-orbi.jpg" alt="The Orbitorium on a synth: the orbits, the circle of fifths, the selected orbit"><br><b>On a synth</b><br>orbits, circle of fifths, presets</td>
+<td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v140/en/pc-orbi.jpg" alt="The Orbitorium on a synth: the orbits, the presets, the scale and chords"><br><b>On a synth</b><br>orbits, presets, scale and chords</td>
 <td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v140/en/pc-orbi-batterie.jpg" alt="The Orbitorium on a drum machine: 16 orbits and the ensemble variation"><br><b>On a drum machine</b><br>each orbit plays a sound of the kit</td>
 </tr>
 </table>

@@ -1271,9 +1271,11 @@ la lecture, avec le séquenceur à pas et le clavier.
   sans orbites (les sons d'usine, ceux d'avant) **laisse les orbites de la piste en place** : on change de son
   sans perdre son écriture.
 
-<figure><img src="img/v140/pc-orbi.jpg" alt="L'Orbitorium sur un synthé : le système d'orbites, la roue des quintes, l'orbite choisie, les préréglages par style"><figcaption>L'Orbitorium sur un synthé : les orbites, la roue des quintes, l'orbite choisie</figcaption></figure>
+<figure><img src="img/v140/pc-orbi.jpg" alt="L'Orbitorium sur un synthé : le système d'orbites, les préréglages par style, le hasard guidé, la gamme et les accords"><figcaption>L'Orbitorium sur un synthé : les orbites, les préréglages, puis la gamme et les accords (préréglage Question / réponse à deux orbites)</figcaption></figure>
 
-<figure><img src="img/v140/pc-orbi-compo.jpg" alt="La Composition de l'Orbitorium : voix des accords en conduite des voix, septièmes, basse du renversement, forme de phrase, emprunts, force des accents, l'accord en cours sur un petit clavier et la progression"><figcaption>Composition : la voix des accords, l'accord en cours et la progression (préréglage Accords piano)</figcaption></figure>
+<figure><img src="img/v140/pc-orbi-compo.jpg" alt="Gamme et accords : gamme, tonique, progression, durée de l'accord, voix des accords en conduite des voix, septièmes, basse du renversement, l'accord en cours sur un petit clavier et la progression"><figcaption>Gamme et accords : la voix des accords, l'accord en cours et la progression (préréglage Accords piano)</figcaption></figure>
+
+<figure><img src="img/v140/pc-orbi-fin.jpg" alt="La fin de phrase de l'orbite choisie : toutes les 4 mesures, geste de fin Tenue, motif de fin, Joue mesures 3-4 sur 4, phrase et variation, puis les ornements"><figcaption>La fin de phrase de l'orbite choisie : la réponse joue les mesures 3-4 sur 4 et tient sa dernière note toutes les 4 mesures</figcaption></figure>
 
 <figure><img src="img/v140/pc-orbi-batterie.jpg" alt="L'Orbitorium sur une boîte à rythmes : 16 orbites, la variation d'ensemble, le premier temps, les préréglages par style"><figcaption>Sur une boîte à rythmes : chaque orbite joue un son du kit</figcaption></figure>
 

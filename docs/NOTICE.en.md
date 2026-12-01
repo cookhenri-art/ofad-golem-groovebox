@@ -1257,9 +1257,11 @@ step sequencer and the keyboard.
   orbits (factory sounds, older ones) **leaves the track's orbits in place**: you change the sound without losing
   what you wrote.
 
-<figure><img src="img/v140/en/pc-orbi.jpg" alt="The Orbitorium on a synth: the orbit system, the circle of fifths, the selected orbit, the style presets"><figcaption>The Orbitorium on a synth: the orbits, the circle of fifths, the selected orbit</figcaption></figure>
+<figure><img src="img/v140/en/pc-orbi.jpg" alt="The Orbitorium on a synth: the orbit system, the style presets, guided random, the scale and chords"><figcaption>The Orbitorium on a synth: the orbits, the presets, then the scale and chords (Call / response on two orbits preset)</figcaption></figure>
 
-<figure><img src="img/v140/en/pc-orbi-compo.jpg" alt="The Orbitorium Composition: chord voicing with voice leading, sevenths, inversion bass, phrase form, borrowed chords, accent strength, the current chord on a small keyboard and the progression"><figcaption>Composition: chord voicing, the current chord and the progression (Piano chords preset)</figcaption></figure>
+<figure><img src="img/v140/en/pc-orbi-compo.jpg" alt="Scale and chords: scale, tonic, progression, chord length, chord voicing with voice leading, sevenths, inversion bass, the current chord on a small keyboard and the progression"><figcaption>Scale and chords: chord voicing, the current chord and the progression (Piano chords preset)</figcaption></figure>
+
+<figure><img src="img/v140/en/pc-orbi-fin.jpg" alt="The phrase end of the chosen orbit: every 4 bars, Hold end gesture, end pattern, Plays bars 3-4 of 4, phrase and variation, then the ornaments"><figcaption>The phrase end of the chosen orbit: the response plays bars 3-4 of 4 and holds its last note every 4 bars</figcaption></figure>
 
 <figure><img src="img/v140/en/pc-orbi-batterie.jpg" alt="The Orbitorium on a drum machine: 16 orbits, the ensemble variation, the downbeat, the style presets"><figcaption>On a drum machine: each orbit plays a sound of the kit</figcaption></figure>
 
