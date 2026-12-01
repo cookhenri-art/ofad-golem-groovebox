@@ -1893,6 +1893,7 @@ namespace grv::instruments::orbi
         bool mel = false;
         double freeT = 0.0;     // secondes depuis le départ de la lecture (orbites libres)
         bool wasPlaying = false;
+        double doneQ = -1.0e18; // 2 déc. 2026 : jusqu'où les coups au tempo ont été joués (en noires)
         std::array<std::atomic<float>, numOrbits> phase {};   // position sur le tour (écran), -1 : muette
         std::array<std::atomic<float>, numOrbits> flash {};   // 1 au coup, puis retombe
         std::array<std::atomic<float>, melOrbits> lastNote {}; // dernière note jouée (mélodique, écran)
@@ -2059,11 +2060,16 @@ namespace grv::instruments::orbi
             if (base < 0) return;
             const bool on = p[base] > 0.5f;
             running.store (on && playing, std::memory_order_relaxed);
-            if (playing && ! wasPlaying) freeT = 0.0;
+            if (playing && ! wasPlaying) { freeT = 0.0; doneQ = -1.0e18; }
             wasPlaying = playing;
             const auto dt = (double) n / sr;
             const auto x = context (p, ppq, bpm);
             const auto dq = dt * x.qps;
+            // 2 déc. 2026 : un coup n'est jamais joué deux fois ni sauté. Si la position donnée par l'hôte tremble d'un
+            // bloc à l'autre (Akai Force), on repart de là où le bloc précédent s'est arrêté : un petit recul ne rejoue
+            // rien, une petite avance joue tout de suite le bout manqué ; un vrai saut (plus d'une double) repart de là.
+            if (! playing || std::abs (ppq - doneQ) > 0.25) doneQ = ppq;
+            const double from = doneQ;
             const auto decay = std::exp (-dt / 0.12);
             // cycle des quintes : la tonalité du moment (au début du bloc), puis celle de chaque coup
             const int kMove = mel && keyBase >= 0 ? std::clamp ((int) p[keyBase], 0, numKeyMoves - 1) : 0;
@@ -2108,7 +2114,7 @@ namespace grv::instruments::orbi
                     const auto cLast = (long long) std::floor ((a1 + (extraAheadQ (b) + ensLookAhead (x.ensVar)) / (tempo ? 1.0 : x.qps)) / L);
                     for (auto c = cFirst; c <= cLast && c - cFirst < 512; ++c)
                         tourHits (b, x, c, [&] (const Hit& h) {
-                            if (h.t < a0 - 1.0e-12 || h.t >= a1 - 1.0e-12) return;
+                            if (h.t < (tempo ? from : a0) - 1.0e-12 || h.t >= a1 - 1.0e-12) return;
                             if (kMove != kmNone || pathOn) curKey = keyNow (tempo ? h.t : ppq);
                             curAlt = h.alt; curLen = h.len;
                             trigger (k, h.value, h.vel, h.gapSec);
@@ -2123,10 +2129,10 @@ namespace grv::instruments::orbi
             if (on && playing && ! mel && ensBase >= 0 && ! anySolo && (ensHasFill (x.ensVar) || x.ensFirst == efPad || x.ensFirst == efBoth))
             {
                 const auto* e = p + ensBase;
-                ensembleHits (x, std::clamp ((int) e[enRollPad], 0, 15), std::clamp ((int) e[enFirstPad], 0, 15), ppq, ppq + dq,
+                ensembleHits (x, std::clamp ((int) e[enRollPad], 0, 15), std::clamp ((int) e[enFirstPad], 0, 15), from, std::max (from, ppq + dq),
                               [&] (const Hit& h) { trigger (-1, h.value, h.vel, h.gapSec); });
             }
-            if (playing) freeT += dt;
+            if (playing) { freeT += dt; doneQ = std::max (doneQ, ppq + dq); }
         }
 
         /** Gravité (0..1) : part de baisse des autres sons après un coup du centre. */

@@ -168,7 +168,9 @@ PLAYING
   party...), scale, tonic, progression, circle of fifths; drum machines: 39 end-of-phrase ensemble variations
   (breaks that roll, accelerating rolls, triplets, snare build-ups, toms, kick rolls, stutter, half-time...).
   Next screen: "Orbit" chooses the orbit (Centre, Orbit 1...), the other controls set that orbit (note or
-  sound, hits, cycle, start, grid, motif, velocity...). Press ORBI again for the next screen. No "Print": a
+  sound, hits, cycle, start, grid, motif, velocity...). Press ORBI again for the next screen. Each orbit has
+  its phrase end too (every 1 to 32 bars: end gesture, end pattern, which bars it plays): 3rd ORBI screen on
+  synths, first ORBI screen on drum machines (for the chosen orbit). No "Print": a
   plugin cannot write notes into the machine's sequences (record the track's audio to freeze it).
 - Sustain pedal (CC 64) on every instrument.
 
@@ -238,7 +240,9 @@ JEU
   des quintes ; batteries : 39 variations d'ensemble de fin de phrase (breaks qui roulent, roulements
   accélérés, triolets, montées de caisse, toms, roulements de kick, stutter, demi-temps...). Écran suivant :
   « Orbite » choisit l'orbite (Centre, Orbite 1...), les autres réglages sont ceux de cette orbite (note ou
-  son, coups, cycle, départ, grille, motif, vélocité...). Rappuyer sur ORBI pour l'écran suivant. Pas
+  son, coups, cycle, départ, grille, motif, vélocité...). Rappuyer sur ORBI pour l'écran suivant. Chaque
+  orbite a aussi sa fin de phrase (toutes les 1 à 32 mesures : geste de fin, motif de fin, mesures jouées) :
+  3e écran ORBI des synthés, 1er écran ORBI des batteries (pour l'orbite choisie). Pas
   d'« Imprimer » : un greffon ne peut pas écrire de notes dans les séquences de la machine (enregistrer le son
   de la piste pour figer ce qu'il joue).
 - Pédale de maintien (CC 64) sur tous les instruments.

@@ -1685,6 +1685,31 @@ public:
         if (phraseParam >= 0) { appliedPhrase = -1; }
     }
 
+    /** 2 déc. 2026 : horloge continue de la piste (Orbitorium, arpège). La position donnée par la machine peut trembler
+        d'un bloc à l'autre et repart en arrière quand la séquence reboucle : on garde notre propre position, qui avance au
+        tempo, calée sur la machine au départ de la lecture et, ensuite, à l'intérieur de la mesure (4 noires). Le nombre
+        de mesures continue de monter quand la séquence reboucle : les phrases de 8, 16 ou 32 mesures tombent avec une
+        séquence plus courte. Un écart de plus d'une double croche dans la mesure (saut) : on se recale ; plus petit :
+        rattrapage doux (le moteur ne rejoue jamais un coup déjà joué). */
+    double hostClock (const mpc::Transport& tr, double bpm, int n) noexcept
+    {
+        if (! (tr.valid && tr.playing && tr.ppqValid)) { clkRun = false; return tr.valid && tr.ppqValid ? tr.ppqPos : 0.0; }
+        const double h = tr.ppqPos;
+        if (! clkRun) { clkRun = true; clk = h; }
+        else
+        {
+            clk = clkEnd;
+            const auto inBar = [] (double q) { return q - 4.0 * std::floor (q / 4.0); };
+            double d = inBar (h) - inBar (clk);
+            if (d > 2.0) d -= 4.0; else if (d <= -2.0) d += 4.0;
+            clk += std::abs (d) > 0.25 ? d : 0.05 * d;
+        }
+        clkEnd = clk + bpm / 60.0 * (double) n / std::max (1.0, sr);
+        return clk;
+    }
+    double clk = 0.0, clkEnd = 0.0;
+    bool clkRun = false;
+
     void reset() override { arp.clear(); arpWasOn = false; numKeys = 0; direct.fill (false); sustained.fill (false); sustainDown = false; orbiAdopt = true; module->allNotesOff(); module->reset(); }
 
     void process (mpc::ProcessContext& ctx) override
@@ -1694,13 +1719,13 @@ public:
         applyMutes();
         const auto& tr = ctx.transport;
         blockBpm = tr.tempoValid && tr.bpm > 0.0 ? tr.bpm : 120.0;
-        blockPpq = tr.valid && tr.ppqValid ? tr.ppqPos : 0.0;
+        blockPpq = hostClock (tr, blockBpm, ctx.numFrames);
         blockPlaying = tr.valid && tr.playing && tr.ppqValid;
         if (tr.tempoValid && tr.bpm > 0.0) module->setTempo (tr.bpm);
         if (tr.valid)
         {
             if (tr.playing != wasPlaying) { if (tr.playing) module->transportStarted(); else module->transportStopped(); wasPlaying = tr.playing; }
-            module->setPosition (tr.ppqValid ? tr.ppqPos : 0.0, tr.playing);
+            module->setPosition (blockPpq, tr.playing);
         }
         applyExtras();
         float* L = ctx.numOutputs > 0 ? ctx.outputs[0] : nullptr;

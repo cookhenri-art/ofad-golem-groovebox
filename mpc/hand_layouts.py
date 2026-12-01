@@ -158,11 +158,11 @@ GOODDOC2 = [
                                      ("eq_mg", "Médium"), ("eq_mq", "Largeur"), ("eq_hf", "Aigu (Hz)"),
                                      ("eq_hg", "Aigu")])],
     ]),
+    # 2 déc. 2026 (demande d'Henrico) : une seule page de matrice sur la machine (emplacements 1 à 10) : les deux
+    # écrans libérés vont à la touche ORBI (Orbitorium complet, fin de phrase comprise, comme les autres synthés) ;
+    # les emplacements 11 à 32 restent réglables dans GOLEM et joués par les sons d'usine
     ("MATRICE", [
         [_matrix(1, 2, 0), _matrix(3, 4, 1), _matrix(5, 6, 2), _matrix(7, 8, 3), _matrix(9, 10, 4)],
-        [_matrix(11, 12, 5), _matrix(13, 14, 6), _matrix(15, 16, 7), _matrix(17, 18, 0), _matrix(19, 20, 1)],
-        [_matrix(21, 22, 2), _matrix(23, 24, 3), _matrix(25, 26, 4), _matrix(27, 28, 5), _matrix(29, 30, 6),
-         _matrix(31, 32, 7)],
     ]),
     ("JEU", [
         [("Macros", 0, [("macro%d" % i, str(i)) for i in range(1, 9)], 2),

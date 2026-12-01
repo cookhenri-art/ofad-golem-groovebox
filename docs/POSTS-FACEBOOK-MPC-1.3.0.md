@@ -21,6 +21,7 @@ the Force plays. Pick a style preset (trance, psytrance, techno, drum & bass, du
 choose an orbit and set its hits, cycle, grid and motif. On synths, the orbits play chords in voice leading, add
 ornaments and anticipations, and phrase in call and response. 33 scales, gamelan included. On drum machines, 39
 end-of-phrase variations: breaks that roll, accelerating rolls, triplets, snare build-ups, toms, kick rolls, stutter…
+And on every orbit, a phrase end every 1 to 32 bars: a push on the snare, a roll, a gap, a run up to the next chord.
 🥁 **Your samples on the drum machines**: a LOAD page on Electronic kit, Boom 80, Club 90, Dragon Fist and Cut of
 the Beat (one WAV per pad), and GLOBAL + ORBI right after the KIT key.
 🔗 **Side-chain on the machine**: insert the new **Relay** on your kick and the OFAD compressors duck to it (Bus 1-4,
@@ -43,10 +44,10 @@ Tell me what you'd like next. GOLEM is built with the people who use it 🙏
 ## Post 2 — English / Français (post complet)
 
 🇬🇧 OFAD GOLEM for MPC & Force 1.3.0: free plugins for MPC and Force standalone (37 instruments and 59 effects, English and French versions).
-New: Mycelium (the invented instrument, its 16 gestures on the 16 Q-Links), Frost Fang (psy wavetables, ORB, LFO sequencer), the Orbitorium on every synth and drum machine (ORBI key: style presets, an orbit editor, chord voicing and ornaments, 33 scales, 39 end-of-phrase variations on drum machines), your own samples on the drum machines (LOAD page), side-chain for the compressors (new Relay effect, tempo pumps), the sustain pedal, and arpeggios that keep going when the loop goes back.
+New: Mycelium (the invented instrument, its 16 gestures on the 16 Q-Links), Frost Fang (psy wavetables, ORB, LFO sequencer), the Orbitorium on every synth and drum machine (ORBI key: style presets, an orbit editor, chord voicing and ornaments, 33 scales, phrase ends on every orbit, 39 end-of-phrase variations on drum machines), your own samples on the drum machines (LOAD page), side-chain for the compressors (new Relay effect, tempo pumps), the sustain pedal, and arpeggios that keep going when the loop goes back.
 
 🇫🇷 OFAD GOLEM pour MPC et Force 1.3.0 : des greffons gratuits pour MPC et Force en autonome (37 instruments et 59 effets, en français et en anglais).
-Nouveau : Mycélium (l'instrument inventé, ses 16 gestes sur les 16 Q-Links), Croc Glacé (tables d'ondes psy, ORB, séquenceur de LFO), l'Orbitorium sur tous les synthés et toutes les boîtes à rythmes (touche ORBI : préréglages par style, une page d'orbite, voix des accords et ornements, 33 gammes, 39 variations de fin de phrase sur les batteries), vos samples sur les boîtes à rythmes (page CHARGER), le side-chain des compresseurs (nouvel effet Relais, pompes au tempo), la pédale de maintien, et des arpèges qui continuent quand la boucle revient au début.
+Nouveau : Mycélium (l'instrument inventé, ses 16 gestes sur les 16 Q-Links), Croc Glacé (tables d'ondes psy, ORB, séquenceur de LFO), l'Orbitorium sur tous les synthés et toutes les boîtes à rythmes (touche ORBI : préréglages par style, une page d'orbite, voix des accords et ornements, 33 gammes, fins de phrase sur chaque orbite, 39 variations de fin de phrase sur les batteries), vos samples sur les boîtes à rythmes (page CHARGER), le side-chain des compresseurs (nouvel effet Relais, pompes au tempo), la pédale de maintien, et des arpèges qui continuent quand la boucle revient au début.
 
 👉 https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.3.0
 
@@ -68,7 +69,8 @@ jouent la gamme ou le kit pendant que la Force joue. On choisit un préréglage 
 drum & bass, dubstep, hardcore, free party…), puis une orbite, ses coups, son cycle, sa grille et son motif. Sur les synthés, les orbites jouent des accords en
 conduite des voix, des ornements et des anticipations, et phrasent en question / réponse. 33 gammes,
 dont le gamelan. Sur les batteries, 39 variations de fin de phrase : breaks qui roulent, roulements accélérés,
-triolets, montées de caisse, toms, roulements de kick, stutter…
+triolets, montées de caisse, toms, roulements de kick, stutter… Et sur chaque orbite, une fin de phrase toutes les 1 à
+32 mesures : la caisse qui se double, un roulement, un trou, une montée vers l'accord suivant.
 🥁 **Vos samples sur les boîtes à rythmes** : une page CHARGER sur Machine électronique, Boum 80, Club 90, Dragon Fist
 et Cut of the Beat (un WAV par pad), et GLOBAL + ORBI juste après la touche KIT.
 🔗 **Side-chain sur la machine** : posez le nouveau **Relais** sur la grosse caisse et les compresseurs OFAD se creusent

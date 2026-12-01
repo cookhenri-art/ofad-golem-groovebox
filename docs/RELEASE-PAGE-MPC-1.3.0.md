@@ -35,7 +35,8 @@ On the machine an effect only hears its own track: in 1.2.0, the *Track 1…16* 
 - **Drum machines**: **GLOBAL** and **ORBI** right after the KIT key (no more scrolling past the 16 sounds); **GLOBAL** holds the **pad layout** and the volume. The drawn buttons that led nowhere ("Mixage", "Bus", "Groupes", "Retard") are gone; the help line says "press KIT again: other sounds".
 - **Sustain pedal** (CC 64) on every instrument: note releases wait until the pedal goes up.
 - **Arpeggios**: the arpeggio no longer stops when the loop of the machine goes back to the start (2, 4 bars…); it carries on its pattern.
-- **Good Doctor 2**: no more click on retriggered notes; the arpeggio's steps 9-16 transpositions leave the screens to make room for the ORBI key (they stay editable in GOLEM).
+- **Good Doctor 2**: no more click on retriggered notes; the arpeggio's steps 9-16 transpositions and modulation matrix slots 11-32 leave the screens to make room for the full ORBI key, phrase end included (they stay editable in GOLEM and keep playing in the factory sounds).
+- **Orbitorium in time with the machine**: its own steady clock, set on the machine's position: no more hit played twice (an odd, louder hit now and then), and phrases of 8, 16 or 32 bars now land whatever the length of the sequence (they stopped at 4 bars).
 - Engine of GOLEM 1.4.0 (sounds and fixes).
 
 ## Upgrading from 1.2.0
@@ -89,6 +90,7 @@ On the machine an effect only hears its own track: in 1.2.0, the *Track 1…16* 
 - **Boîtes à rythmes** : **GLOBAL** et **ORBI** juste après la touche KIT (plus besoin de défiler après les 16 sons) ; **GLOBAL** réunit la **disposition des pads** et le volume. Les boutons dessinés qui ne menaient nulle part (« Mixage », « Bus », « Groupes », « Retard ») sont partis ; la ligne d'aide dit « rappuyer sur KIT : autres sons ».
 - **Pédale de maintien** (CC 64) sur tous les instruments.
 - **Arpèges** : l'arpège ne s'arrête plus quand la boucle de la machine revient au début ; il continue son motif.
-- **Good Doctor 2** : plus de claquement sur les notes rejouées ; les transpositions 9 à 16 de l'arpège quittent l'écran pour laisser la place à la touche ORBI (elles restent réglables dans GOLEM).
+- **Good Doctor 2** : plus de claquement sur les notes rejouées ; les transpositions 9 à 16 de l'arpège et les emplacements 11 à 32 de la matrice quittent l'écran pour laisser la place à la touche ORBI complète, fin de phrase comprise (ils restent réglables dans GOLEM et joués par les sons d'usine).
+- **Orbitorium calé sur la machine** : sa propre horloge régulière, calée sur la position de la machine : plus de coup joué deux fois (un coup bizarre, plus fort, de temps en temps), et les phrases de 8, 16 ou 32 mesures tombent quelle que soit la longueur de la séquence (elles s'arrêtaient à 4 mesures).
 
 **Mise à jour depuis la 1.2.0** : copier les nouveaux dossiers d'instruments `OFAD - VST - …` à la place des anciens (mêmes noms), puis **redémarrer la MPC / Force**. Remplacer aussi les effets par ceux de la 1.3.0 (side-chain) et ajouter **Relais**. Les projets s'ouvrent avec les nouvelles versions, l'Orbitorium y est à l'arrêt.

@@ -72,7 +72,9 @@ PLAYING
   party...), scale, tonic, progression, circle of fifths; drum machines: 39 end-of-phrase ensemble variations
   (breaks that roll, accelerating rolls, triplets, snare build-ups, toms, kick rolls, stutter, half-time...).
   Next screen: "Orbit" chooses the orbit (Center, Orbit 1...), the other controls set that orbit (note or
-  sound, hits, cycle, start, grid, pattern, velocity...). Press ORBI again for the next screen. No "Print": a
+  sound, hits, cycle, start, grid, pattern, velocity...). Press ORBI again for the next screen. Each orbit has
+  its phrase end too (every 1 to 32 bars: end gesture, end pattern, which bars it plays): 3rd ORBI screen on
+  synths, first ORBI screen on drum machines (for the chosen orbit). No "Print": a
   plugin cannot write notes into the machine's sequences (record the track's audio to freeze it).
 - Sustain pedal (CC 64) on every instrument.
 
