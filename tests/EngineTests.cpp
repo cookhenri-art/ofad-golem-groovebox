@@ -224,6 +224,22 @@ static void testOrbitsKeptWithSounds()
         CHECK (std::abs (dh->toPlain (e.getParam (hits)) - 3.0f) < 0.01f);
         CHECK (e.applyValues (0, -1, vals, {}, "avec orbites"));
         CHECK (std::abs (dh->toPlain (e.getParam (hits)) - 7.0f) < 0.01f);
+        if (mel)
+        {
+            // 1er déc. 2026 : un son avec ses orbites enregistré avant la « Composition » (sans « omaccf ») garde son
+            // jeu : force des accents à 0 % (60 % par défaut)
+            const auto accf = e.findParam (0, "inst", "omaccf");
+            const auto* da = e.describe (accf);
+            CHECK (accf >= 0 && da != nullptr);
+            if (accf < 0 || da == nullptr) continue;
+            CHECK (std::abs (da->toPlain (e.getParam (accf)) - 60.0f) < 0.01f);
+            auto old = vals;
+            old.erase (std::remove_if (old.begin(), old.end(), [] (const auto& v) { return v.first == "omaccf"; }), old.end());
+            CHECK (e.applyValues (0, -1, old, {}, "orbites d'avant"));
+            CHECK (std::abs (da->toPlain (e.getParam (accf))) < 0.01f);
+            CHECK (e.applyValues (0, -1, vals, {}, "avec orbites"));
+            CHECK (std::abs (da->toPlain (e.getParam (accf)) - 60.0f) < 0.01f);
+        }
     }
 }
 
