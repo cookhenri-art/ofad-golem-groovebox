@@ -5180,6 +5180,16 @@ html, body, #root { overflow: clip; }
 .orbi-dice button { font-size: 11px; padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.06); color: inherit; cursor: pointer; }
 .orbi-dice button:hover { background: rgba(255, 255, 255, 0.12); }
 .orbi-title { margin: 0; font-size: 13px; letter-spacing: 0.04em; }
+/* 30 nov. 2026 : « Composition » — bloc, accords de la progression et petit clavier, variation rangée par groupes */
+.orbi-compo { flex-wrap: wrap; }
+.orbi-chords { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; width: 100%; font-size: 11px; }
+.orbi-chord-now b { font-size: 13px; color: #ff9bf7; }
+.orbi-kbd { display: block; }
+.orbi-chord-list { display: flex; flex-wrap: wrap; gap: 4px; }
+.orbi-chord-list i { font-style: normal; padding: 1px 6px; border-radius: 4px; background: rgba(255, 255, 255, 0.07); }
+.orbi-chord-list i.on { background: rgba(255, 61, 242, 0.35); }
+.orbi-var { display: flex; flex-direction: column; gap: 4px; font-size: 11px; min-width: 150px; }
+.orbi-var select { font: inherit; font-size: 12px; padding: 5px 6px; border-radius: 6px; background: rgba(0, 0, 0, 0.35); color: inherit; border: 1px solid rgba(255, 255, 255, 0.18); }
 .orbi-pad { display: flex; align-items: center; gap: 8px; font-size: 11px; }
 .orbi-pad select { font: inherit; padding: 4px 6px; border-radius: 5px; background: rgba(0, 0, 0, 0.35); color: inherit; border: 1px solid rgba(255, 255, 255, 0.18); }
 .orbi-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }

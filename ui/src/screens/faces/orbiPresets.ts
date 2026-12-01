@@ -16,13 +16,14 @@
 //     · 21 psy i–♭II–♭III–♭II · 22 psy sombre i–iv–♭II–i · 23 goa i–♭VII–♭VI–♭II · 24 full-on i–♭III–iv–♭III · 25 montée psy
 //   durée de l'accord (omchord) : 0 1/2 mesure · 1 1 mesure · 2 2 mesures · 3 4 mesures
 
-import { A, DV, EV, M, MV, R } from "./orbiCore";
+import { A, DV, EV, FM, M, MV, ON, PL, R, VO } from "./orbiCore";
 
 /** Une orbite d'un préréglage. v : degré (synthé) ou rôle du son (batterie). */
 export type PO = {
   v?: number | string; len?: number; hits?: number; rot?: number; vel?: number; prob?: number; dir?: number; gate?: number;
   grid?: number; acc?: number; var?: number; phrase?: number; motif?: number; amb?: number; mlen?: number; follow?: number;
   step?: number; shift?: number; // v3 (synthés) : pas du motif (0 seconde, 1 tierce, 2 quarte, 3 quinte) et décalage
+  play?: number; orn?: number; ornp?: number; antic?: number; // 30 nov. 2026 (synthés) : jeu, ornement, probabilités
 };
 export type OrbPreset = { name: string; style: string; bpm: number; tip: string; g?: Record<string, number>; o: PO[] };
 
@@ -157,7 +158,58 @@ export const MEL_PRESETS: OrbPreset[] = [
   { name: "Acid tribe", style: "Free party", bpm: 175, tip: "Ligne acide sur 11 doubles sur 16, accents au hasard figé, probabilité 85 %",
     g: { omscale: 4, omoct: 3 },
     o: [{ hits: 0 }, { v: 0, len: 5, hits: 11, grid: 2, motif: M.acid, acc: A.random, gate: 55, prob: 85, vel: 95 }] },
+  // 30 nov. 2026 : vitrines de la « Composition » (voix des accords, jeu en accords, ornements, formes de phrase)
+  { name: "House piano (accords renversés)", style: "House", bpm: 124, tip: "Accords de piano en conduite des voix avec septièmes, syncopés en croches (5 sur 16), anticipations ; basse 3-3-2 qui joue la note du bas des accords",
+    g: { omscale: 1, omoct: 3, omprog: 1, omchord: 1, omvoice: VO.lead, om7th: 1, ombass: 1, omaccf: 70 },
+    o: [{ v: -7, len: 5, hits: 3, grid: 2, gate: 55, vel: 100 }, { v: 0, len: 9, hits: 5, grid: 1, play: PL.chord, acc: A.house, antic: 35, gate: 55, vel: 90 }] },
+  { name: "Dub techno (stabs en écho)", style: "Techno", bpm: 122, tip: "Un stab m7 en accord ouvert sur chaque contretemps, en écho, probabilité 85 % ; sous-basse sur le 1, i–iv",
+    g: { omscale: 1, omoct: 3, omprog: 7, omchord: 2, omvoice: VO.open, om7th: 1, omaccf: 50 },
+    o: [{ v: -7, len: 5, hits: 1, gate: 90, vel: 95 }, { v: 0, len: 2, hits: 1, rot: 50, play: PL.stab, orn: ON.echo, ornp: 60, prob: 85, vel: 85 }] },
+  { name: "Trance question / réponse", style: "Trance", bpm: 138, tip: "Lead en question / réponse sur 4 mesures (la 2e finit sur la quinte, la 4e sur la tonique), appoggiatures et anticipations ; basse offbeat, arpège ; emprunts rares",
+    g: { omscale: 2, omoct: 4, omprog: 5, omchord: 1, omvoice: VO.lead, omform: FM.qa, omborrow: 1, omaccf: 70 },
+    o: [{ v: -14, len: 2, hits: 1, rot: 50, gate: 45, vel: 100 }, { v: 0, len: 5, hits: 6, grid: 2, motif: M.answer, acc: A.trance, orn: ON.appog, ornp: 20, antic: 30, gate: 70, vel: 95 },
+      { v: 7, len: 2, hits: 4, grid: 2, motif: M.arp135, acc: A.first, gate: 30, vel: 55 }] },
+  { name: "Marche goa", style: "Psytrance", bpm: 145, tip: "Basse roulante, arpège goa en broderies et lead qui descend d'un degré à chaque mesure (marche), en écho",
+    g: { omscale: 4, omoct: 2, omform: FM.marchDown, omaccf: 75 },
+    o: [{ v: 0, len: 2, hits: 3, grid: 2, rot: 25, acc: A.goa, gate: 40, vel: 100 }, { v: 7, len: 2, hits: 4, grid: 2, motif: M.goa, orn: ON.brod, ornp: 25, gate: 35, vel: 80 },
+      { v: 11, len: 5, hits: 8, grid: 2, motif: M.seqDown, amb: 4, orn: ON.echo, ornp: 20, gate: 45, vel: 85 }] },
+  { name: "Liquid (septièmes ouvertes)", style: "Drum & bass", bpm: 174, tip: "Nappe d'accords de septième ouverts (i–VI–VII–i), arpège doux en appoggiatures et anticipations, question / réponse ; sous-basse longue",
+    g: { omscale: 1, omoct: 3, omprog: 2, omchord: 2, omvoice: VO.open, om7th: 1, omform: FM.qa, omborrow: 1, omaccf: 50 },
+    o: [{ v: -7, len: 9, hits: 2, gate: 95, vel: 100 }, { v: 0, len: 9, hits: 1, play: PL.chord, gate: 100, vel: 60 },
+      { v: 7, len: 2, hits: 4, grid: 2, motif: M.arp1358, acc: A.first, orn: ON.appog, ornp: 20, antic: 15, gate: 40, vel: 70 }] },
 ];
+
+/** 30 nov. 2026 : cadres « Composition » de chaque style — voix, forme, emprunts, force des accents (g) ; ornement et
+    anticipation des orbites qui jouent une ligne (line : les orbites autour du centre qui jouent). Appliqués quand le
+    préréglage ne donne pas lui-même ces réglages. */
+export type CompoFrame = { g?: Record<string, number>; line?: Partial<PO>; orbs?: Record<number, Partial<PO>> };
+export const STYLE_FRAMES: Record<string, CompoFrame> = {
+  Trance: { g: { omvoice: VO.lead, omform: FM.qa, omborrow: 1, omaccf: 70 }, line: { orn: ON.appog, ornp: 15, antic: 25 } },
+  Psytrance: { g: { omvoice: VO.root, omaccf: 75 }, line: { orn: ON.brod, ornp: 20 } },
+  Techno: { g: { omvoice: VO.root, omaccf: 65 }, line: { orn: ON.echo, ornp: 15 } },
+  "Drum & bass": { g: { omvoice: VO.open, om7th: 1, omform: FM.qa, omborrow: 1, omaccf: 60 }, line: { orn: ON.appog, ornp: 20, antic: 15 } },
+  Dubstep: { g: { omvoice: VO.root, omaccf: 70 }, line: { orn: ON.hold, ornp: 30 } },
+  Hardcore: { g: { omvoice: VO.lead, omform: FM.qa, omborrow: 2, omaccf: 70 }, line: { orn: ON.appog, ornp: 10, antic: 20 } },
+  "Free party": { g: { omvoice: VO.root, omaccf: 80 }, line: { orn: ON.brod, ornp: 15 } },
+};
+/** Cadres propres à un préréglage (avant celui de son style). */
+export const PRESET_FRAMES: Record<string, CompoFrame> = {
+  "Basse offbeat uplifting": { line: {} },
+  "Porte de trance (accords hachés)": { g: { omform: FM.free }, line: {} },
+  "Progressive (arpège en croches)": { g: { omvoice: VO.turn, omform: FM.aaba, omborrow: 0 }, line: { orn: ON.hold, ornp: 20, antic: 10 } },
+  "Progressive en paliers": { g: { omvoice: VO.turn, omform: FM.aaba, omborrow: 0 }, line: { orn: ON.hold, ornp: 20, antic: 10 } },
+  "Hard trance (galop)": { g: { omvoice: VO.root, omform: FM.free, omaccf: 80 }, line: {} },
+  "Basse psy roulante": { line: {} },
+  "Arpège goa": { g: { omform: FM.marchDown }, line: { orn: ON.brod, ornp: 25 } },
+  "Goa en tierces": { g: { omform: FM.marchDown }, line: { orn: ON.brod, ornp: 25 } },
+  "Squelch en triolets": { line: { orn: ON.echo, ornp: 10 } },
+  "Techno mélodique": { g: { omvoice: VO.lead, omform: FM.marchDown, omborrow: 1 }, line: { orn: ON.pass, ornp: 15, antic: 10 }, orbs: { 2: { play: PL.chord, orn: ON.none, antic: 0 } } },
+  "Stab dub en contretemps": { g: { omvoice: VO.open, om7th: 1 }, line: { orn: ON.echo, ornp: 30 } },
+  "Reese en demi-temps": { g: { omvoice: VO.root, om7th: 0, omform: FM.free, omborrow: 0 }, line: { orn: ON.hold, ornp: 20 } },
+  "Liquide (arpège doux)": { line: { orn: ON.appog, ornp: 20, antic: 15 } },
+  "Demi-temps 140": { line: { orn: ON.hold, ornp: 30 } },
+  "Basse hardtek": { line: {} },
+};
 
 // ---------------------------------------------------------------------------------------------------------
 // BATTERIES (v = rôle du son : kick, snare, clap, rim, hh, oh, t1, t2, t3, crash, ride, bass, perc, shaker)
