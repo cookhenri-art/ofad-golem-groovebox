@@ -3216,7 +3216,7 @@ def auto_skin_flow(skin, P_, mod, face, title, accent, console=None):
             # 29 nov. 2026 (soir) : touche ORBI : trois écrans s'il reste la place, deux au moins (les écrans du
             # synthé gardent alors leurs réglages principaux)
             natural = sum(len(t[1]) for t in group_tabs(_copy.deepcopy(fpanels), max_tabs=11 - fn_start, max_screens=99))
-            orbi_n = 3 if natural + 3 <= 32 - main_entries else 2
+            orbi_n = 4 if natural + 4 <= 32 - main_entries else 3 if natural + 3 <= 32 - main_entries else 2   # 30 nov. 2026 : 4e écran (Composition)
         tabs = [list(t) for t in group_tabs(fpanels, max_tabs=12 - fn_start - (1 if orbi_n else 0), max_screens=32 - main_entries - orbi_n)]
         # onglet SORTIE seul (volume global...) : rangé dans un écran qui a de la place (JEU d'abord)
         for t in [t for t in tabs if t[0] == "SORTIE"]:
@@ -3242,7 +3242,7 @@ def auto_skin_flow(skin, P_, mod, face, title, accent, console=None):
     # (façade, KIT) et après GLOBAL sur les boîtes ; s'il n'y a pas de page d'accueil, après la première touche
     if ORBI_DATA[0]:
         used_scr = sum(len(t[1]) for t in tabs) + main_entries
-        n_or = min(3, 32 - used_scr)
+        n_or = min(4, 32 - used_scr)
         if kit:
             n_or = min(n_or, 2)
         if n_or >= 1:
@@ -3692,9 +3692,11 @@ SEQ_KEEP = {"dfam"}
 # 29 nov. 2026 (soir) : Orbitorium sur la MPC / Force (sans le schéma animé de GOLEM). Ses réglages sortent des
 # écrans automatiques (sinon 200 à 270 réglages iraient sur la touche PLUS, ou sur chaque son des batteries) et
 # vont sur la touche ORBI : réglages communs, puis l'orbite choisie (« Orbite » + réglages miroirs, GolemMpc.h).
-ORBI_RE = _re.compile(r"^(om(\d|on$|swing$|scale|root$|oct$|range$|prog$|chord$|evol|seed$|key|kp\d$)|ob\d|orbi)")
+# 30 nov. 2026 : « Composition » (voix, septièmes, basse du renversement, forme, emprunts, accents)
+ORBI_RE = _re.compile(r"^(om(\d|on$|swing$|scale|root$|oct$|range$|prog$|chord$|evol|seed$|key|kp\d$|voice$|bass$|form$|borrow$|accf$|acct$)|ob\d|orbi)")
 ORBI_MEL_FIELDS = ["note", "len", "hits", "rot", "free", "vel", "prob", "dir", "mute", "solo", "lock", "gate",
-                   "grid", "acc", "var", "phrase", "motif", "amb", "mlen", "follow", "step", "shift"]
+                   "grid", "acc", "var", "phrase", "motif", "amb", "mlen", "follow", "step", "shift",
+                   "play", "orn", "ornp", "antic"]   # 30 nov. 2026 : comme GolemMpc.h (à la fin)
 ORBI_DRUM_FIELDS = ["pad", "len", "hits", "rot", "free", "vel", "prob", "dir", "mute", "solo", "lock",
                     "grid", "acc", "var", "phrase", "rmotif"]
 ORBI_LABELS = {"omon": "Marche", "omscale": "Gamme", "omroot": "Tonique", "omoct": "Octave", "omscaleonly": "Gamme seule",
@@ -3707,7 +3709,11 @@ ORBI_LABELS = {"omon": "Marche", "omscale": "Gamme", "omroot": "Tonique", "omoct
                "prob": "Probabilité", "dir": "Sens", "mute": "Muette", "solo": "Solo", "gate": "Durée", "grid": "Grille",
                "acc": "Accents", "var": "Variation", "phrase": "Phrase", "motif": "Motif", "amb": "Ambitus",
                "mlen": "Long. motif", "follow": "Suit l'accord", "step": "Pas du motif", "shift": "Décalage",
-               "pad": "Son", "rmotif": "Motif"}
+               "pad": "Son", "rmotif": "Motif",
+               # 30 nov. 2026 : « Composition »
+               "omvoice": "Voix des accords", "om7th": "Septièmes", "ombass": "Basse du renv.", "omform": "Forme de phrase",
+               "omborrow": "Emprunts", "omaccf": "Force accents", "omacct": "Accents sur",
+               "play": "Jeu", "orn": "Ornement", "ornp": "Proba ornement", "antic": "Anticip."}
 for _k in range(1, 6):
     ORBI_LABELS["omkp%d" % _k] = "Tonalité %d" % _k
 # 30 nov. 2026 : dans la version anglaise, « Accord » se traduit « Tune » (accordage) ; ici c'est la durée de l'accord
@@ -3772,12 +3778,21 @@ def orbi_screens(od, n):
         orb = ["sel", "note", "hits", "len", "rot", "grid", "motif", "vel", "gate", "prob", "acc", "var", "phrase", "follow", "mute", "solo"]
         more = ["sel", "free", "dir", "amb", "mlen", "step", "shift"]
         compact = ["omon", "pre", "omscale", "omroot", "omprog", "omchord", "omswing", "sel", "note", "hits", "len", "rot", "grid", "motif", "vel", "gate"]
+        # 30 nov. 2026 : « Composition » : la voix des accords et la force des accents avec l'harmonie (écran 1) ;
+        # jeu, ornement et anticipation de l'orbite choisie sur l'écran 3 ; le reste (septièmes, basse du renversement,
+        # forme, emprunts, accents sur) sur un 4e écran s'il reste la place
+        jeu = ["play", "orn", "ornp", "antic"]
+        compo = ["om7th", "ombass", "omform", "omborrow", "omacct"]
+        kp = ["omkp%d" % k for k in range(1, 6)]
         if n <= 1:
             return [[pan("Orbitorium · l'orbite choisie", TONES[0], compact, {"note": "big", "hits": "big"})]]
-        out = [[pan("Orbitorium · joue pendant la lecture de la machine", TONES[0], glob[:7]), pan("Harmonie et évolution", TONES[1], glob[7:])],
+        out = [[pan("Orbitorium · joue pendant la lecture de la machine", TONES[0], glob[:7]), pan("Harmonie et évolution", TONES[1], glob[7:] + ["omvoice", "omaccf"])],
                [pan("L'orbite choisie · ses réglages", TONES[2], orb, {"note": "big", "hits": "big"})]]
-        if n >= 3:
-            out.append([pan("L'orbite choisie · suite", TONES[2], more), pan("Ordre des tonalités", TONES[3], ["omkp%d" % k for k in range(1, 6)])])
+        if n >= 4:
+            out.append([pan("L'orbite choisie · suite", TONES[2], more), pan("Jeu et ornements", TONES[2], ["sel"] + jeu)])
+            out.append([pan("Composition", TONES[1], compo), pan("Ordre des tonalités", TONES[3], kp)])
+        elif n >= 3:
+            out.append([pan("L'orbite choisie · suite", TONES[2], more), pan("Jeu et ornements", TONES[2], jeu), pan("Ordre des tonalités", TONES[3], kp)])
         return out
     glob = ["orbion", "pre", "orbiswing", "orbigrav", "orbiseed"]
     ens = ["orbiensvar", "orbiensphr", "orbiensscope", "orbiensroll", "orbiensfirst", "orbiensfpad"]

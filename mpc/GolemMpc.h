@@ -1449,7 +1449,8 @@ public:
     //    (un écran pour les 8 ou 16 orbites, au lieu de 8 ou 16 écrans). Tourner un miroir règle l'orbite ; un
     //    changement de l'orbite (préréglage, automation) est recopié dans le miroir.
     static constexpr const char* orbiMelFields[] { "note", "len", "hits", "rot", "free", "vel", "prob", "dir", "mute", "solo", "lock", "gate",
-                                                    "grid", "acc", "var", "phrase", "motif", "amb", "mlen", "follow", "step", "shift" };
+                                                    "grid", "acc", "var", "phrase", "motif", "amb", "mlen", "follow", "step", "shift",
+                                                    "play", "orn", "ornp", "antic" };   // 30 nov. 2026 : « Composition » (à la fin)
     static constexpr const char* orbiDrumFields[] { "pad", "len", "hits", "rot", "free", "vel", "prob", "dir", "mute", "solo", "lock",
                                                      "grid", "acc", "var", "phrase", "rmotif" };
     int orbiPre = -1, orbiSel = -1, orbiProxy = -1, orbiCount = 0, orbiNF = 0, orbiShown = -1, orbiApplied = 0;
@@ -1498,7 +1499,8 @@ public:
             { "vel", "V\xC3\xA9locit\xC3\xA9" }, { "prob", "Probabilit\xC3\xA9" }, { "dir", "Sens" }, { "mute", "Muette" }, { "solo", "Solo" },
             { "lock", "Cadenas" }, { "gate", "Dur\xC3\xA9" "e" }, { "grid", "Grille" }, { "acc", "Accents" }, { "var", "Variation" },
             { "phrase", "Phrase" }, { "motif", "Motif" }, { "amb", "Ambitus" }, { "mlen", "Longueur du motif" }, { "follow", "Suit l'accord" },
-            { "step", "Pas du motif" }, { "shift", "D\xC3\xA9" "calage du motif" }, { "pad", "Son" }, { "rmotif", "Motif rythmique" } };
+            { "step", "Pas du motif" }, { "shift", "D\xC3\xA9" "calage du motif" }, { "pad", "Son" }, { "rmotif", "Motif rythmique" },
+            { "play", "Jeu" }, { "orn", "Ornement" }, { "ornp", "Proba ornement" }, { "antic", "Anticip." } };
         for (int f = 0; f < nf; ++f)
         {
             const int i = orbiIdx[(size_t) f];
