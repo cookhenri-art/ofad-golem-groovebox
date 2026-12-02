@@ -921,11 +921,20 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
       </div>
     );
   })();
+  // 2 déc. 2026 (Henrico) : départ en valeurs musicales aux points charnières (1 double = 6,25 % d'un tour d'une mesure…)
+  const rotMarks = (o: Orbit) => {
+    const lq = LEN_Q[o.len] ?? 1;
+    if (!(lq > 0)) return undefined;
+    const vals: [number, string][] = [[1 / 16, "1 quadruple"], [1 / 8, "1 triple"], [1 / 6, "1 triolet de doubles"], [1 / 4, "1 double"],
+      [1 / 3, "1 triolet de croches"], [1 / 2, "1 croche"], [3 / 4, "croche pointée"], [1, "1 temps"], [1.5, "noire pointée"], [2, "2 temps"],
+      [3, "3 temps"], [4, "1 mesure"], [8, "2 mesures"], [12, "3 mesures"], [16, "4 mesures"]];
+    return vals.filter(([q]) => q < lq - 1e-9).map(([q, name]) => ({ v: (100 * q) / lq, name: `+ ${name}` }));
+  };
   const ctls: Ctl[] = [
     ...(mel ? [{ id: `${PX}${s}gate`, label: "Durée", tip: "Durée de chaque note : part de l'écart jusqu'au coup suivant de l'orbite (dessinée en arc sur l'orbite). Elle s'entend sur un son qui tient (maintien de l'enveloppe au-dessus de 0 : nappes, leads, basses tenues) ; un pluck ou un son percussif s'éteint de lui-même avant la fin de la note : seules les durées très courtes le raccourcissent" } as Ctl] : []),
     { id: `${PX}${s}len`, k: "menu", label: "Cycle", tip: "Longueur d'un tour : de 1/4 de temps à 16 mesures, ou libre (en secondes, hors tempo)" },
     { id: `${PX}${s}hits`, k: "big", label: "Coups par tour", tip: "Coups par tour (0 : orbite muette) : répartis régulièrement, ou sur les pas de la grille (euclidien)" },
-    { id: `${PX}${s}rot`, label: "Départ", tip: "Fait tourner les coups sur le cercle ; avec une grille, avance d'un pas de grille (la position en musique s'écrit dessous)" },
+    { id: `${PX}${s}rot`, label: "Départ", tip: "Fait tourner les coups sur le cercle ; avec une grille, avance d'un pas de grille (la position en musique s'écrit dessous). Le bouton accroche les valeurs musicales (1 double, 1 croche, croche pointée, 1 temps…) et les nomme ; entre deux, la valeur reste en %", marks: rotMarks(cur) },
     // 2 déc. 2026 (Henrico) : le sens ne sert qu'aux synthés (ordre des notes) ; sur une batterie il ne change rien
     ...(mel ? [{ id: `${PX}${s}dir`, k: "menu", label: "Sens" } as Ctl] : []),
     { id: `${PX}${s}free`, label: "Cycle libre", dimUnless: { id: `${PX}${s}len`, eq: FREE }, tip: "Durée d'un tour en secondes : l'orbite tourne hors tempo" },

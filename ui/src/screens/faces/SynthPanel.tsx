@@ -10,7 +10,7 @@
 import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { ModuleDesc } from "../../engine/protocol";
 import { paramAddress, useParam } from "../../controls/bindings";
-import { Encoder, ParamMenuZone } from "../../controls/Encoder";
+import { Encoder, ParamMenuZone, type EncoderBinding } from "../../controls/Encoder";
 import { makeSectionMenu, SectionMenuContext, SectionMenuRow } from "../../controls/sectionMenu";
 import { useValueDrag } from "../../controls/useValueDrag";
 import { SectionVisual } from "../ModuleView";
@@ -151,6 +151,9 @@ export interface Ctl {
   vcols?: number;        // 1.0 (6 nov.) : sélecteur vertical rangé sur n colonnes en façade « en flux » (téléphone)
   tip?: string;          // 1.3 : bulle d'aide (survol) qui explique la commande
   dimUnless?: DimRule; // 1.3 : commande grisée tant que le réglage id ne vaut pas eq (ex. vitesse libre hors tempo)
+  /** 2 déc. 2026 : valeurs charnières (en unités du réglage) qui « accrochent » le bouton, avec leur nom affiché à la
+      place du nombre (ex. départ de l'Orbitorium : 6,25 % = « 1 double ») ; entre deux, la valeur s'affiche normalement. */
+  marks?: { v: number; name: string }[];
 }
 /** Condition d'un réglage (valeur affichée : indice du choix, ou valeur moins le minimum). 28 nov. 2026 : « in » (une des
     valeurs), conditions multiples (any : l'une d'elles, all : toutes) et message propre (msg). */
@@ -456,8 +459,27 @@ function ControlBody({ channel, module: m, ctl }: { channel: number; module: Mod
   }
 }
 
+/** 2 déc. 2026 : bouton qui accroche les valeurs charnières de ctl.marks et affiche leur nom. */
+function withMarks(b: EncoderBinding | null, marks?: { v: number; name: string }[]): EncoderBinding | null {
+  if (!b || !marks?.length || b.kind !== "continuous" || !b.entry) return b;
+  const e = b.entry, span = e.max - e.min;
+  if (!(span > 0)) return b;
+  const tol = span * 0.008;
+  const hit = (plain: number) => marks.find((m) => Math.abs(m.v - plain) <= tol);
+  const cur = hit(e.plain);
+  return {
+    ...b,
+    text: cur ? cur.name : b.text,
+    onChange: (v) => {
+      const plain = e.min + v * span;
+      const m = marks.find((mk) => Math.abs(mk.v - plain) <= span * 0.012);
+      if (m) e.set(m.v); else b.onChange(v);
+    },
+  };
+}
+
 function KnobCtl({ global, ctl, size, selector = false }: { global: number; ctl: Ctl; size: CtlKind; selector?: boolean }) {
-  const b = useParam(global, ctl.label);
+  const b = withMarks(useParam(global, ctl.label), ctl.marks);
   const bigText = useContext(BigTextContext);
   if (bigText) return <BigKnobView binding={b} label={ctl.label ?? b?.label} size={size === "big" ? 1.3 : size === "small" ? 0.85 : 1} className={`fc fc-bk fc-bk--${size}`} />;
   // v0.35.1 : un sélecteur à crans (liste de choix) prend le bouton à bec de l'habillage
