@@ -1645,7 +1645,7 @@ static void testOrbitoriumToutesBatteries()
         if (base < 0) continue;
         ++n;
         const auto t = d.type;
-        CHECK (d.indexOf ("orbiensfpad") + 1 == d.indexOf ("ob1fper") && d.indexOf ("ob16fmot") == (int) d.params.size() - 1 && d.params[(size_t) base].def == 0.0f
+        CHECK (d.indexOf ("orbiensfpad") + 1 == d.indexOf ("ob1fper") && (d.indexOf ("p01_sretrig") < 0 ? d.indexOf ("ob16fmot") == (int) d.params.size() - 1 : d.indexOf ("ob16fmot") + 1 == d.indexOf ("p01_sretrig") && d.indexOf ("kitcut") == (int) d.params.size() - 1) && d.params[(size_t) base].def == 0.0f
                && d.params[(size_t) d.indexOf ("ob1pad")].choices.size() >= 1, (t + " : r\xC3\xA9glages \xC3\xA0 la fin, \xC3\xA0 l'arr\xC3\xAAt").c_str());
         auto energy = [&] (bool on, int* stCount) {
             auto inst = createInstrument (t);
@@ -1725,7 +1725,7 @@ static void testOrbitorium()
            && d.indexOf ("ob1rmotif") == d.indexOf ("ob1grid") + ob::xMotif, "v2 : positions (\xC3\xA0 la fin)");
     // v3 (29 nov. 2026) : variation d'ensemble, après la v2
     CHECK (d.indexOf ("orbiensphr") == d.indexOf ("orbiensvar") + ob::enPhrase && d.indexOf ("orbiensfpad") == d.indexOf ("orbiensvar") + ob::enFirstPad
-           && d.indexOf ("orbiensfpad") + 1 == d.indexOf ("ob1fper") && d.indexOf ("ob16fmot") == (int) d.params.size() - 1, "v3 : variation d'ensemble (\xC3\xA0 la fin)");
+           && d.indexOf ("orbiensfpad") + 1 == d.indexOf ("ob1fper") && (d.indexOf ("p01_sretrig") < 0 ? d.indexOf ("ob16fmot") == (int) d.params.size() - 1 : d.indexOf ("ob16fmot") + 1 == d.indexOf ("p01_sretrig") && d.indexOf ("kitcut") == (int) d.params.size() - 1), "v3 : variation d'ensemble (\xC3\xA0 la fin)");
     CHECK (d.params[(size_t) d.indexOf ("orbiensroll")].choices.size() == 16 && d.params[(size_t) d.indexOf ("orbiensvar")].def == 0.0f
            && (int) d.params[(size_t) d.indexOf ("orbiensroll")].def >= 0, "v3 : sons du roulement et du premier temps");
     {
@@ -5333,6 +5333,54 @@ static void testFmPlayer()
 }
 
 // Après la 1.1 : piste MIDI — notes, canal d'émission, accord, gamme, écho, CC sur changement, coupure
+/** 2 déc. 2026 : échantillons des pads des boîtes à rythmes — lecture tenue, coupure au changement de
+    préréglage, superposition (fini, borné), et par défaut le comportement d'avant (joue jusqu'au bout). */
+static void testDrumSampleOptions()
+{
+    const std::string name = "lecture des \xC3\xA9" "chantillons (batteries)";
+    std::printf ("Boîtes à rythmes : lecture des échantillons\n");
+    static SampleBuffer s = [] { SampleBuffer b; b.sampleRate = 48000.0; for (int i = 0; i < 48000; ++i) b.data.push_back ((float) (0.5 * std::sin (2 * kPi * 200 * i / 48000.0))); return b; }();
+    for (const char* type : { "drumA", "drum80", "drum90", "drumImp", "drumNrv" })
+    {
+        const grv::engine::ModuleDesc* dp = nullptr;
+        for (const auto* x : instrumentCatalog()) if (x->type == type) dp = x;
+        if (dp == nullptr) { CHECK (false, type); continue; }
+        const auto& d = *dp;
+        CHECK (d.indexOf ("p16_sgate") + 1 == d.indexOf ("kitcut") && d.indexOf ("kitcut") == (int) d.params.size() - 1, (std::string (type) + " : options d'\xC3\xA9" "chantillon \xC3\xA0 la fin").c_str());
+        // mode : 0 = défaut, 1 = tant que la note dure (relâché à 0,1 s), 2 = coupe tout à 0,1 s, 3 = superpose (8 coups serrés)
+        auto run = [&] (int mode) {
+            auto inst = createInstrument (type);
+            inst->prepare (48000.0, 64);
+            auto p = defaults (d);
+            p[(size_t) d.indexOf ("p01_decay")] = 4000.0f;
+            if (mode == 1) p[(size_t) d.indexOf ("p01_sgate")] = 1.0f;
+            if (mode == 3) p[(size_t) d.indexOf ("p01_sretrig")] = 1.0f;
+            inst->setSample (0, &s);
+            std::vector<float> L (64), R (64);
+            float late = 0.0f, peak = 0.0f; bool finite = true;
+            for (int k = 0; k < 375; ++k) // 0,5 s
+            {
+                if (k == 0 || (mode == 3 && k < 8)) inst->noteOn (0, 1.0f);
+                if (k == 75 && mode == 1) inst->noteOff (0);
+                if (k == 75 && mode == 2) inst->allNotesOff();
+                std::fill (L.begin(), L.end(), 0.0f); std::fill (R.begin(), R.end(), 0.0f);
+                inst->render (L.data(), R.data(), 64, p.data());
+                for (float x : L) { finite = finite && std::isfinite (x); peak = std::max (peak, std::abs (x)); if (k > 150) late = std::max (late, std::abs (x)); }
+            }
+            return std::tuple { finite, peak, late };
+        };
+        const auto [f0, p0, l0] = run (0);
+        const auto [f1, p1, l1] = run (1);
+        const auto [f2, p2, l2] = run (2);
+        const auto [f3, p3, l3] = run (3);
+        CHECK (f0 && l0 > 0.01f, (std::string (type) + " : par d\xC3\xA9" "faut, l'\xC3\xA9" "chantillon joue jusqu'au bout").c_str());
+        CHECK (f1 && p1 > 0.01f && l1 < 0.001f, (std::string (type) + " : tant que la note dure").c_str());
+        CHECK (f2 && p2 > 0.01f && l2 < 0.001f, (std::string (type) + " : coupe tout").c_str());
+        CHECK (f3 && p3 > 0.01f && p3 < 8.0f, (std::string (type) + " : superpose").c_str());
+        std::printf ("  %s : d\xC3\xA9" "faut %.3f, tenue %.5f, coupe %.5f, superpose cr\xC3\xAA" "te %.2f\n", type, l0, l1, l2, p3);
+    }
+}
+
 static void testMidiTrack()
 {
     using namespace grv::instruments;
@@ -5499,6 +5547,7 @@ int main (int argc, char** argv)
     testDrones();
     testOcta41();
     testMidiTrack();
+    testDrumSampleOptions();
     std::printf (failures == 0 ? "OK\n" : "%d \xC3\xA9" "chec(s)\n", failures);
     return failures == 0 ? 0 : 1;
 }

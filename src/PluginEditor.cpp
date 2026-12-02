@@ -965,6 +965,8 @@ juce::WebBrowserComponent::Options GrooveboxEditor::createOptions()
     fn ("redo", [&proc, histJson] (const Args&, Completion done) { const auto ok = proc.redo(); done (histJson (ok)); });
     fn ("takePhoto", [&proc, histJson] (const Args&, Completion done) { proc.takePhoto(); done (histJson (true)); });
     fn ("recallPhoto", [&proc, histJson] (const Args&, Completion done) { const auto ok = proc.recallPhoto(); done (histJson (ok)); });
+    // 2 déc. 2026 : arrêter les sons en cours d'une piste (batteries : « Coupe tout » au changement de préréglage)
+    fn ("cutSound", [&eng] (const Args& a, Completion done) { eng.cutSound (intArg (a, 0, 0, engine::numTracks - 1, 0)); done (true); });
     // 2 déc. 2026 : réglage du rappel de la photo (Réglages) : garder les pistes et les effets ajoutés depuis la photo
     fn ("setPhotoMode", [&proc] (const Args& a, Completion done) { proc.photoKeepAdded.store (boolArg (a, 0)); done (true); });
 

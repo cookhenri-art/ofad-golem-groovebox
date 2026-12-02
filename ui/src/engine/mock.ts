@@ -744,6 +744,7 @@ export function installMockBackend() {
     setSpectrum: (on: number) => { specOn = on > 0; return null; },
     takePhoto: () => { histMock.photo = true; return [true, histMock.undo > 0, histMock.redo > 0, true]; },
     setPhotoMode: () => true,
+    cutSound: () => true,
     recallPhoto: () => { if (histMock.photo) { histMock.undo++; histMock.redo = 0; } return [histMock.photo, histMock.undo > 0, histMock.redo > 0, histMock.photo]; },
     keepRecording: (t: number, i: number) => { samples[t][i] = `Enregistrement piste ${t + 1}.wav`; return channelJson(t); },
   };

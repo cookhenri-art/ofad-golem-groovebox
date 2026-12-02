@@ -604,14 +604,35 @@ public:
 
     bool hasSample() const noexcept { return data != nullptr && length > 1; }
 
+    /** 2 déc. 2026 : redéclenchement « Superpose » (les coups précédents finissent, 4 à la fois au plus)
+        et lecture « Tant que la note dure » (la fin de la note fait un fondu de 15 ms). */
+    void setModes (bool overlapHits, bool gated) noexcept { overlap = overlapHits; gate = gated; }
+    /** Fin de la note : fondu de 15 ms (lecture « Tant que la note dure ») */
+    void release() noexcept { if (gate) for (auto& h : heads) if (h.active) h.releasing = true; }
+    /** Arrêt de tout ce qui sonne (fondu de 15 ms) */
+    void stopAll() noexcept { for (auto& h : heads) if (h.active) h.releasing = true; }
+
     void trigger (double v) override
     {
         if (! hasSample()) return;
-        heads[1] = heads[0];
-        heads[1].fading = heads[1].active;
+        if (overlap)
+        {
+            // le plus ancien des coups sonnants s'efface si les 4 places sont prises
+            for (size_t k = heads.size() - 1; k > 0; --k) heads[k] = heads[k - 1];
+            int sounding = 0;
+            for (size_t k = 1; k < heads.size(); ++k)
+                if (heads[k].active && ! heads[k].fading && ++sounding >= 4) heads[k].fading = true;
+        }
+        else
+        {
+            for (size_t k = 1; k < heads.size(); ++k) heads[k].fading = heads[k].fading || heads[k].active; // tout ce qui sonnait s'efface (3 ms)
+            heads[1] = heads[0];
+            heads[1].fading = heads[1].active;
+        }
         auto& h = heads[0];
         h.active = true;
         h.fading = false;
+        h.releasing = false;
         h.pos = 0.0;
         h.pending = true;        // départ et attaque lus au rendu, avec les réglages du coup
         h.env = 1.0;
@@ -628,6 +649,7 @@ public:
         const auto rate = fileRate / sr * semis (p.tuneSemis);
         const auto decayCoef = p.decayMs >= 3990.0 ? 1.0 : decay60Coef (p.decayMs, sr);
         const auto fadeCoef = decay60Coef (3.0, sr);
+        const auto releaseCoef = decay60Coef (15.0, sr);
         const auto riseStep = 1.0 / std::max (1.0, p.extra2 * 0.05 * sr);
         const auto startPos = std::clamp (p.snap, 0.0, 1.0) * 0.95 * (double) (length - 1);
         const auto endPos = std::max (startPos + 2.0, std::clamp (p.extra1, 0.02, 1.0) * (double) (length - 1));
@@ -646,6 +668,7 @@ public:
                 h.env *= decayCoef;
                 h.rise = std::min (1.0, h.rise + riseStep);
                 if (h.fading) h.fade *= fadeCoef;
+                else if (h.releasing) h.fade *= releaseCoef;
                 if (h.pos >= endPos || h.pos >= (double) (length - 1) || h.env < 1.0e-5 || h.fade < 1.0e-4) h.active = false;
             }
             if (filtered) x = lp.process (x).low;
@@ -654,7 +677,7 @@ public:
     }
 
 private:
-    struct Head { bool active = false, fading = false, pending = false; double pos = 0.0, env = 0.0, fade = 1.0, gain = 1.0, rise = 1.0; };
+    struct Head { bool active = false, fading = false, releasing = false, pending = false; double pos = 0.0, env = 0.0, fade = 1.0, gain = 1.0, rise = 1.0; };
 
     /** Interpolation d'Hermite à 4 points. */
     double readAt (double pos) const noexcept
@@ -673,7 +696,8 @@ private:
     double sr = 48000.0, fileRate = 44100.0;
     const float* data = nullptr;
     int length = 0;
-    std::array<Head, 2> heads {};
+    std::array<Head, 6> heads {};
+    bool overlap = false, gate = false;
     Svf lp;
     Drive drive;
 };

@@ -798,6 +798,11 @@ samples folder; set it right and you land straight on your sounds.
 - **Settings › Personal folder…**: copies every sound of a folder of the phone or computer (subfolders
   included) into **Library › Custom**; doing it again only adds the new ones.
 - **Library › My recordings**: your audio takes ("● Audio" button).
+- **Sample on a drum machine pad** (pad's **Sample** tab): **Retrigger** — "Cuts the previous one" (default) or
+  "Overlap" (earlier hits ring on, 4 at most); **Playback** — "To the end" (default) or "While the note lasts" (the
+  end of the pattern note stops the sound, 15 ms fade; Orbitorium hits play to the end). **Kit** tab: **Preset
+  change** — "Tail rings on" (default) or "Cut everything": when a kit or Orbitorium preset is applied, sounding
+  notes stop.
 
 **Sample editor (1.1)**: the same everywhere — sampler panels, drum kit pads, TRACKS screen (**long press** or
 **right-click** on a track that plays samples), a take sent into a pad. Waveform and selection; **Invert**,
@@ -1245,6 +1250,10 @@ step sequencer and the keyboard.
   kit) that random may change: the rest keeps the same base; the general undo (↶, Ctrl+Z) undoes a random draw,
   **Copy / Paste** an orbit (also to another instrument), and **Print**:
   1 to 32 bars of the Orbitorium copied into the track's pattern.
+- **M and S on the orbit list**: each row (the centre and orbits 1 to 15) has its **M** (mute) and **S** (solo,
+  several at once), to play live without scrolling down the page; recalling a preset resets them. The **Lock**
+  stays at the bottom of the selected orbit. On a drum machine, the **Direction** setting is no longer shown (it
+  changes nothing on drum hits).
 - **Arpeggio**: when the track's arpeggio is on, the orbits play through the arpeggio.
 - **Init**: all orbits silent, the centre plays one hit per beat (the tonic, or the kick); no grid, motif,
   variation or accent. On a synth, the orbits are laid out in scale order and chords are open; the song's scale,

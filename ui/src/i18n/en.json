@@ -8028,5 +8028,15 @@
 "Garder les pistes et effets ajoutés": "Keep added tracks and effects",
 "Le rappel remet GOLEM exactement comme sur la photo : les pistes et les effets ajoutés depuis disparaissent": "Recall puts GOLEM back exactly as on the photo: tracks and effects added since are removed",
 "Le rappel remet les réglages de ce qui existait sur la photo ; les pistes et les effets ajoutés depuis restent, avec leurs réglages": "Recall restores the settings of what was on the photo; tracks and effects added since stay, with their settings",
-"Photo rappelée, pistes et effets ajoutés gardés (Ctrl+Z pour revenir avant)": "Photo recalled, added tracks and effects kept (Ctrl+Z to go back)"
+"Photo rappelée, pistes et effets ajoutés gardés (Ctrl+Z pour revenir avant)": "Photo recalled, added tracks and effects kept (Ctrl+Z to go back)",
+"Coupe le précédent": "Cuts the previous one",
+"Superpose": "Overlap",
+"Tant que la note dure": "While the note lasts",
+"Changement de préréglage": "Preset change",
+"La queue continue": "Tail rings on",
+"Coupe tout": "Cut everything",
+"Lecture de l'échantillon": "Sample playback",
+"Sons en cours": "Sounding notes",
+"Coupure de l'orbite": "Mute the orbit",
+"Solo de l'orbite (plusieurs possibles)": "Solo the orbit (several allowed)"
 }

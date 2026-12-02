@@ -195,6 +195,15 @@ export function setUi(patch: Partial<UiState>) {
   // v0.42 : Pieuvre 8 — la ligne choisie est la piste interne jouée au clavier et en MIDI
   if (state.ui.lane !== before.lane) syncPlayLane();
 }
+/** 2 déc. 2026 (Henrico) : boîtes à rythmes — « Changement de préréglage : Coupe tout » arrête les sons en cours
+    de la piste quand un préréglage (du kit ou de l'Orbitorium) vient d'être appliqué. */
+export function cutIfKitAsks(channel: number) {
+  const m = state.catalog?.instruments.find((i) => i.type === state.tracks.tracks[channel]?.instrument);
+  const i = m ? m.params.findIndex((p) => p.id === "kitcut") : -1;
+  if (i < 0 || !hasNative("cutSound")) return;
+  if ((state.channels[channel]?.inst?.[i] ?? 0) > 0.5) void call("cutSound", channel);
+}
+
 /** v0.42 : piste interne de Pieuvre 8 jouée au clavier = ligne choisie (pads, séquence, façade). */
 function syncPlayLane() {
   const t = state.focus;
@@ -667,6 +676,7 @@ export const actions = {
     const c = await callJson<ChannelData>("applyPreset", channel, slot, name);
     set({ channels: { ...state.channels, [channel]: c } });
     await refreshTracks();
+    if (slot < 0) cutIfKitAsks(channel);
     showMessage(`Préréglage « ${name} »`);
   },
   /** 1.3 (Croc Glacé) : un son d'usine copié dans un coin de l'ORB (préfixe « ka_ » à « kd_ »). */
@@ -707,6 +717,7 @@ export const actions = {
     if (!c) { showMessage("Préréglage illisible"); return; }
     set({ channels: { ...state.channels, [channel]: c } });
     await refreshTracks();
+    if (scope === "inst") cutIfKitAsks(channel);
     showMessage(`Préréglage « ${name} »`);
   },
   async deletePreset(scope: PresetScope, channel: number, slot: number, pad: number, bank: string, name: string) {

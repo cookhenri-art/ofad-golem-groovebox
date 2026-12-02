@@ -369,6 +369,7 @@ public:
         pcBase = d.indexOf ("p01_pcw");
         distIndex = d.indexOf ("kitdist");
         duckPadIndex = d.indexOf ("duckpad");
+        sampleOptIndex = d.indexOf ("p01_sretrig"); // 2 déc. 2026 (absents : -1)
     }
 
     const ModuleDesc& desc() const noexcept override { return d; }
@@ -454,7 +455,17 @@ public:
                 }
     }
 
-    void noteOff (int) noexcept override {}
+    /** 2 déc. 2026 : lecture « Tant que la note dure » — la fin de la note arrête l'échantillon du pad (fondu) */
+    void noteOff (int pad) noexcept override { if (pad >= 0 && pad < 16) samples[(size_t) pad].release(); }
+    /** 2 déc. 2026 : « Coupe tout » au changement de préréglage — les sons en cours s'arrêtent (fondu court) */
+    void allNotesOff() noexcept override
+    {
+        for (int p = 0; p < 16; ++p)
+        {
+            samples[(size_t) p].stopAll();
+            if (auto* v = machineVoice (p)) v->choke();
+        }
+    }
 
     void setSample (int pad, const SampleBuffer* s) noexcept override
     {
@@ -498,6 +509,7 @@ public:
             const auto* v = p + pad * padParams;
             const auto* fx = p + padFxBase + pad * padFxParams;
             const auto* ex = p + padExtBase + pad * padExtParams;
+            if (sampleOptIndex >= 0) samples[(size_t) pad].setModes (p[sampleOptIndex + pad * 2] > 0.5f, p[sampleOptIndex + pad * 2 + 1] > 0.5f);
             velSens[(size_t) pad] = std::clamp (ex[exVel] / 100.0f, 0.0f, 1.0f);
             chokeGroup[(size_t) pad] = (int) ex[exChoke];
             const bool isSample = sampleData[(size_t) pad] != nullptr;
@@ -708,7 +720,7 @@ private:
 
     struct PrecalcState { double ph = 0.0, subPh = 0.0; dsp::DecayEnv env; dsp::AdaaTanh clip; };
     std::array<PrecalcState, 16> precalc {};
-    int pcBase = -1, distIndex = -1, duckPadIndex = -1, duckSource = -1;
+    int pcBase = -1, distIndex = -1, duckPadIndex = -1, duckSource = -1, sampleOptIndex = -1;
     double duckEnv = 0.0;
     std::uint32_t hitMask = 0;
     std::array<float, 16> duckGain {};
@@ -952,6 +964,28 @@ inline const std::array<PadDef, 16>& kit90Pads()
     return pads;
 }
 
+/** 2 déc. 2026 (Henrico) : échantillons des pads — redéclenchement (le coup coupe le précédent ou les coups se
+    superposent), lecture (jusqu'au bout ou tant que la note dure) ; pour tout le kit, ce que fait un changement de
+    préréglage (de l'Orbitorium ou du kit) sur les sons qui sonnent encore. Réglages ajoutés à la fin (positions). */
+inline void addSampleOptions (ModuleDesc& m)
+{
+    for (int p = 0; p < 16; ++p)
+    {
+        const auto prefix = "p" + std::string (p < 9 ? "0" : "") + std::to_string (p + 1) + "_";
+        m.params.push_back (C (prefix + "sretrig", "Red\xC3\xA9" "clenchement", { "Coupe le pr\xC3\xA9" "c\xC3\xA9" "dent", "Superpose" }, 0));
+        m.params.push_back (C (prefix + "sgate", "Lecture", { "Jusqu'au bout", "Tant que la note dure" }, 0));
+        SectionDesc sc;
+        sc.id = "padsplay" + std::to_string (p + 1); sc.name = "Lecture de l'\xC3\xA9" "chantillon"; sc.visual = "padsmp"; sc.tab = "padsmp";
+        sc.params = { prefix + "sretrig", prefix + "sgate" };
+        m.sections.push_back (sc);
+    }
+    m.params.push_back (C ("kitcut", "Changement de pr\xC3\xA9r\xC3\xA9glage", { "La queue continue", "Coupe tout" }, 0));
+    SectionDesc k;
+    k.id = "kitcutsec"; k.name = "Sons en cours"; k.visual = "kit"; k.tab = "kit";
+    k.params = { "kitcut" };
+    m.sections.push_back (k);
+}
+
 inline const ModuleDesc& kitAnalogDesc()
 {
     static const ModuleDesc d = []
@@ -960,6 +994,7 @@ inline const ModuleDesc& kitAnalogDesc()
             "Batterie analogique \xC3\xA0 machines : 30 mod\xC3\xA8les de voix au choix par pad, chacun avec ses r\xC3\xA9glages, \xC3\xA9" "chantillon superpos\xC3\xA9, LFO, filtre analogique et VCA par pad",
             kitAnalogPads(), true);
         orbi::addDrumAll (m); // 29 nov. 2026 : Orbitorium sur toutes les boîtes à rythmes (réglages à la fin)
+        addSampleOptions (m); // 2 déc. 2026 : lecture des échantillons des pads (à la fin)
         return m;
     }();
     return d;
@@ -971,6 +1006,7 @@ inline const ModuleDesc& kit80Desc()
         auto m = makeKitDesc ("drum80", "Boum 80",
             "Bo\xC3\xAE" "te analogique du d\xC3\xA9" "but des ann\xC3\xA9" "es 80 : circuits en T pont\xC3\xA9, 6 oscillateurs pour les m\xC3\xA9taux", kit80Pads());
         orbi::addDrumAll (m); // 29 nov. 2026 : Orbitorium sur toutes les boîtes à rythmes (réglages à la fin)
+        addSampleOptions (m); // 2 déc. 2026 : lecture des échantillons des pads (à la fin)
         return m;
     }();
     return d;
@@ -985,6 +1021,7 @@ inline const ModuleDesc& kit90Desc()
         orbi::addParamsV2 (m); // v2 (28 nov. 2026, soir) : grilles, motifs rythmiques, montées, variations (à la fin)
         orbi::addParamsV3 (m); // v3 (29 nov. 2026) : variation d'ensemble (phrase en mesures, premier temps) (à la fin)
         orbi::addParamsV4 (m); // v4 (1er déc. 2026) : fin de phrase par orbite, « Joue » (à la fin)
+        addSampleOptions (m); // 2 déc. 2026 : lecture des échantillons des pads (à la fin)
         return m;
     }();
     return d;
@@ -1040,6 +1077,7 @@ inline const ModuleDesc& kitImpactDesc()
         s.params = { "kitdist" };
         m.sections.push_back (s);
         orbi::addDrumAll (m); // 29 nov. 2026 : Orbitorium sur toutes les boîtes à rythmes (réglages à la fin)
+        addSampleOptions (m); // 2 déc. 2026 : lecture des échantillons des pads (à la fin)
         return m;
     }();
     return d;
@@ -1109,6 +1147,7 @@ inline const ModuleDesc& kitNerveDesc()
         s.params = { "duckpad", "duckamt", "duckrel" };
         m.sections.push_back (s);
         orbi::addDrumAll (m); // 29 nov. 2026 : Orbitorium sur toutes les boîtes à rythmes (réglages à la fin)
+        addSampleOptions (m); // 2 déc. 2026 : lecture des échantillons des pads (à la fin)
         return m;
     }();
     return d;

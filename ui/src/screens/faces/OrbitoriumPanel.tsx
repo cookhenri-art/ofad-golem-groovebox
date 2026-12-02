@@ -29,7 +29,7 @@
 // enregistrée seule, rappelée sur l'orbite choisie (mêmes règles que Copier / Coller).
 
 import { useEffect, useRef, useState } from "react";
-import { actions, hasNative, showMessage, useStore, type OrbiPresetKind } from "../../engine/store";
+import { actions, cutIfKitAsks, hasNative, showMessage, useStore, type OrbiPresetKind } from "../../engine/store";
 import { cleanName } from "../../controls/PresetPanel";
 import { translate } from "../../i18n";
 import { toNorm, toPlain } from "../../engine/params";
@@ -508,12 +508,16 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     showMessage("Variation : une ou deux orbites changent un peu. « ↶ » pour revenir.", 3000);
   };
 
+  // 2 déc. 2026 : boîtes à rythmes réglées sur « Coupe tout » — les sons en cours s'arrêtent au changement de préréglage
+  const kitCut = () => cutIfKitAsks(channel);
+
   // préréglages par style : tous les réglages de l'Orbitorium (le son de l'instrument ne change pas)
   const presets = mel ? MEL_PRESETS : DRUM_PRESETS;
   const applyPreset = (p: OrbPreset | null) => {
     snapshot();
     // 29 nov. 2026 (soir) : le calcul est dans orbiApply.ts (le même sert aux greffons MPC / Force)
     for (const [id, v] of presetValues(m, p)) set(id, v);
+    kitCut();
     if (!p) { setPresetName(""); showMessage("Réglages d'origine de l'Orbitorium"); return; }
     setPresetName(p.name);
     showMessage(`Préréglage « ${p.name} » (${p.style}, conseillé vers ${p.bpm} BPM). « ↶ » pour revenir.`, 4000);
@@ -523,6 +527,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
   const initAll = () => {
     snapshot();
     for (const [id, v] of initValues(m)) set(id, v);
+    kitCut();
     setPresetName("");
     showMessage(mel ? "Init : les orbites rangées sur la gamme (centre = 1re note… orbite 7 = l'octave), toutes muettes sauf le centre, qui joue la tonique sur chaque temps. « ↶ » pour revenir."
       : "Init : toutes les orbites muettes, le centre joue la grosse caisse sur chaque temps. « ↶ » pour revenir.", 4000);
@@ -577,6 +582,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     const oldMel = mel && typeof vals.omaccf !== "number";
     for (const id of ownIds) set(id, typeof vals[id] === "number" ? vals[id] : oldMel && id === "omaccf" ? 0 : def(id));
     set(ON, 1);
+    kitCut();
     setPresetName(`mine:${name}`);
     const other = !mel && r.tag && r.tag !== m.type;
     showMessage(other ? `Mes orbites : « ${name} » (faites sur un autre kit : chaque orbite a pris le son du même rôle). « ↶ » pour revenir.` : `Mes orbites : « ${name} ». « ↶ » pour revenir.`, other ? 5000 : 3500);
@@ -874,12 +880,12 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     { id: `${PX}${s}len`, k: "menu", label: "Cycle", tip: "Longueur d'un tour : de 1/4 de temps à 16 mesures, ou libre (en secondes, hors tempo)" },
     { id: `${PX}${s}hits`, k: "big", label: "Coups par tour", tip: "Coups par tour (0 : orbite muette) : répartis régulièrement, ou sur les pas de la grille (euclidien)" },
     { id: `${PX}${s}rot`, label: "Départ", tip: "Fait tourner les coups sur le cercle ; avec une grille, avance d'un pas de grille (la position en musique s'écrit dessous)" },
-    { id: `${PX}${s}dir`, k: "menu", label: "Sens" },
+    // 2 déc. 2026 (Henrico) : le sens ne sert qu'aux synthés (ordre des notes) ; sur une batterie il ne change rien
+    ...(mel ? [{ id: `${PX}${s}dir`, k: "menu", label: "Sens" } as Ctl] : []),
     { id: `${PX}${s}free`, label: "Cycle libre", dimUnless: { id: `${PX}${s}len`, eq: FREE }, tip: "Durée d'un tour en secondes : l'orbite tourne hors tempo" },
     { id: `${PX}${s}vel`, label: "Vélocité" },
     { id: `${PX}${s}prob`, label: "Probabilité", tip: "Chance de jouer chaque coup (le même tour rejoue toujours pareil)" },
-    { id: `${PX}${s}mute`, k: "toggle", label: "Coupure", on: 1 },
-    { id: `${PX}${s}solo`, k: "toggle", label: "Solo", on: 1 },
+    // 2 déc. 2026 (Henrico) : Coupure et Solo passent en M / S sur la liste des orbites (plus besoin de descendre)
     { id: `${PX}${s}lock`, k: "toggle", label: "Cadenas", on: 1, tip: "Le hasard ne touche pas cette orbite" },
   ];
   const musicCtls: Ctl[] = !v2 ? [] : [
@@ -1080,10 +1086,16 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
         <div className="orbi-orbit">
           <div className="orbi-list">
           {orbits.map((o, k) => (
-            <button key={k} type="button" className={`orbi-chip${k === sel ? " on" : ""}${o.hits === 0 || o.mute || (anySolo && !o.solo) ? " mute" : ""}`} onClick={() => setSel(k)} style={{ "--oc": colorOf(o, k) } as React.CSSProperties}>
-              <i />{k === 0 ? "Centre" : String(k)} · {mel ? noteName(melNote(o.pad)) : pads[o.pad] ?? ""}{o.lock ? " 🔒" : ""}{o.solo ? " S" : ""}
+            // 2 déc. 2026 (Henrico) : M et S sur chaque ligne, pour couper ou isoler des orbites en jouant (plusieurs solos possibles)
+            <div key={k} role="button" tabIndex={0} className={`orbi-chip${k === sel ? " on" : ""}${o.hits === 0 || o.mute || (anySolo && !o.solo) ? " mute" : ""}`}
+              onClick={() => setSel(k)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSel(k); } }} style={{ "--oc": colorOf(o, k) } as React.CSSProperties}>
+              <i /><span className="orbi-chip-name">{k === 0 ? "Centre" : String(k)} · {mel ? noteName(melNote(o.pad)) : pads[o.pad] ?? ""}{o.lock ? " 🔒" : ""}</span>
               <em>{o.hits > 0 ? `${o.hits} × ${o.len === FREE ? `${o.free.toFixed(1)} s` : LEN_SHORT[o.len]}` : "muette"}</em>
-            </button>
+              <button type="button" className={`orbi-ms${o.mute ? " is-m" : ""}`} title={tr("Coupure de l'orbite")} aria-pressed={o.mute}
+                onClick={(e) => { e.stopPropagation(); set(`${PX}${k + 1}mute`, o.mute ? 0 : 1); }}>M</button>
+              <button type="button" className={`orbi-ms${o.solo ? " is-s" : ""}`} title={tr("Solo de l'orbite (plusieurs possibles)")} aria-pressed={o.solo}
+                onClick={(e) => { e.stopPropagation(); set(`${PX}${k + 1}solo`, o.solo ? 0 : 1); }}>S</button>
+            </div>
           ))}
         </div>
         <div className="orbi-title-row">

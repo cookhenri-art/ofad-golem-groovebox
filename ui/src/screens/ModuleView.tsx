@@ -53,8 +53,14 @@ export function sectionsFor(m: ModuleDesc, tab: string, lane: number): SectionDe
     return perPad[lane] ? [perPad[lane]] : perPad.slice(0, 1);
   }
   if (PER_PAD_TABS.includes(tab)) {
-    const perPad = m.sections.filter((s) => s.tab === tab);
-    return perPad[lane] ? [perPad[lane]] : perPad.slice(0, 1);
+    // 2 déc. 2026 : un onglet par pad peut avoir plusieurs sections par pad (Échantillon + Lecture de
+    // l'échantillon) : une série par début d'identifiant (« padsmp », « padsplay »), le pad choisi dans chacune
+    const groups = new Map<string, SectionDesc[]>();
+    for (const s of m.sections) if (s.tab === tab) {
+      const k = s.id.replace(/\d+$/, "");
+      groups.set(k, [...(groups.get(k) ?? []), s]);
+    }
+    return [...groups.values()].map((g) => g[lane] ?? g[0]);
   }
   return m.sections.filter((s) => s.tab === tab && !isPerPad(s));
 }

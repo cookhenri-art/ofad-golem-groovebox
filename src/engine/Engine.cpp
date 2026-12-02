@@ -2366,6 +2366,9 @@ void Engine::process (const float* inL, const float* inR, float* outL, float* ou
     }
     if (! wasRunning && runningNow)
         for (int t = 0; t < numTracks; ++t) if (auto* inst = g->ch[(size_t) t].instrument) inst->transportStarted();
+    for (int t = 0; t < numTracks; ++t) // 2 déc. 2026 : « Coupe tout » au changement de préréglage
+        if (cutRequest[(size_t) t].exchange (false, std::memory_order_relaxed))
+            if (auto* inst = g->ch[(size_t) t].instrument) inst->allNotesOff();
     const bool wasRunningBefore = wasRunning; // (arrêt / départ d'une piste seule : après la collecte)
     wasRunning = runningNow;
     if (! seq->isRecording()) arpRecording.fill (false);

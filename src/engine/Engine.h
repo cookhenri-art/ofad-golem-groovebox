@@ -262,6 +262,8 @@ public:
     bool applyChain (int channel, const std::string& chainName, double nowMs);
 
     /** Préréglage d'un module (instrument : slot = -1 ; insert : 0..3). */
+    /** 2 déc. 2026 : arrête tout de suite (fondu court) les sons en cours de la piste — au prochain bloc audio */
+    void cutSound (int track) noexcept { if (track >= 0 && track < numTracks) cutRequest[(size_t) track].store (true, std::memory_order_relaxed); }
     bool applyPreset (int channel, int slot, const std::string& presetName);
     /** 1.3 (Croc Glacé) : copie un son d'usine de l'instrument dans les réglages préfixés (« ka_cutoff » ← « cutoff ») ;
         un réglage absent du son prend sa valeur d'origine. Les autres réglages ne bougent pas. */
@@ -808,6 +810,7 @@ private:
     std::array<float, controlBlock> scSilence {};
     std::array<std::array<std::atomic<std::uint32_t>, 16>, numTracks> hits {};
     std::array<std::atomic<int>, numTracks> playLane {}; // v0.42 : ligne jouée au clavier (Pieuvre 8)
+    std::array<std::atomic<bool>, numTracks> cutRequest {}; // 2 déc. 2026 : arrêter les sons en cours de la piste (fil audio)
     std::array<std::array<std::atomic<std::uint64_t>, 2>, numTracks> noteDown {};   // écrit par le fil audio seul
     std::array<std::array<std::atomic<std::uint32_t>, 128>, numTracks> noteHits {};
     std::array<bool, numTracks> arpRecording {};   // ENR. avec arpège : ce sont ses notes qui s'écrivent

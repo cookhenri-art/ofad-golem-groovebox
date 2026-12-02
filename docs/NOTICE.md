@@ -796,6 +796,12 @@ s'ouvre dans le dossier des échantillons ; s'il est bien réglé, vous tombez d
 - **Réglages › Dossier perso…** : copie tous les sons d'un dossier du téléphone ou de l'ordinateur
   (sous-dossiers compris) dans **Bibliothèque › Perso** ; le refaire ajoute seulement les nouveaux.
 - **Bibliothèque › Mes enregistrements** : vos prises audio (bouton « ● Audio »).
+- **Échantillon sur un pad de boîte à rythmes** (onglet **Échantillon** du pad) : **Redéclenchement** — « Coupe le
+  précédent » (réglage d'origine) ou « Superpose » (les coups précédents finissent, 4 à la fois au plus) ;
+  **Lecture** — « Jusqu'au bout » (réglage d'origine) ou « Tant que la note dure » (la fin de la note du pattern
+  arrête le son, fondu de 15 ms ; les coups de l'Orbitorium jouent jusqu'au bout). Onglet **Kit** : **Changement de
+  préréglage** — « La queue continue » (réglage d'origine) ou « Coupe tout » : quand un préréglage du kit ou de
+  l'Orbitorium est appliqué, les sons en cours s'arrêtent.
 
 **Éditeur d'échantillon (1.1)** : le même partout — façades des samplers, pads des batteries, écran PISTES
 (**appui long** ou **clic droit** sur une piste qui joue des échantillons), prise envoyée dans un pad. Forme
@@ -1257,6 +1263,10 @@ la lecture, avec le séquenceur à pas et le clavier.
   base ; le retour en arrière général (↶, Ctrl+Z) défait un hasard,
   **Copier / Coller** une orbite (aussi vers un autre instrument), et **Imprimer** : 1 à 32 mesures de
   l'Orbitorium recopiées dans le pattern de la piste.
+- **M et S sur la liste des orbites** : chaque ligne (le centre et les orbites 1 à 15) a son **M** (coupure) et son
+  **S** (solo, plusieurs à la fois), pour jouer en direct sans descendre dans la page ; rappeler un préréglage les
+  remet à zéro. Le **Cadenas** reste en bas de l'orbite choisie. Sur une batterie, le réglage **Sens** n'apparaît plus
+  (il ne change rien sur des coups de batterie).
 - **Arpège** : quand l'arpège de la piste est en marche, les orbites jouent par l'arpège.
 - **Init** : toutes les orbites muettes, le centre joue un coup par temps (la tonique, ou la grosse caisse) ; pas
   de grille, de motif, de variation ni d'accent. Sur un synthé, les orbites sont rangées dans l'ordre de la gamme
