@@ -115,7 +115,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
   const bpm = useStore((s) => s.tick.t.bpm);
   const tPos = useStore((s) => (s.tick.t.playing ? s.tick.t.ppq : -1)); // 30 nov. 2026 : accord en cours (lecture)
   const [sel, setSel] = useState(0);
-  const [bars, setBars] = useState(4);
+  const [barsSel, setBars] = useState(0); // 2 déc. 2026 : 0 = « Phrase entière » (toute la longueur réglée, breaks compris)
   const [confirm, setConfirm] = useState(false);
   const [aimOrbs, setAimOrbs] = useState<boolean[]>(() => Array.from({ length: 16 }, () => true));
   const [aimKinds, setAimKinds] = useState<Record<string, boolean>>({ note: true, rythme: true, motif: true, fin: true, accent: true, global: true });
@@ -638,9 +638,33 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     if (ens && !anySolo) ensembleHits(ctx, Math.round(get("orbiensroll")), Math.round(get("orbiensfpad")), 0, nBars * 4, (h) => out.push({ pad: h.value, k: -1, t: h.t, vel: h.vel, gapSec: h.gapSec, gate: 1 }));
     return out;
   };
+  // 2 déc. 2026 (Henrico) : la longueur qui contient toute la phrase — fins de phrase, variations, variation
+  // d'ensemble, cycles longs, accords et changements de tonalité — arrondie à 1, 2, 4, 8, 16 ou 32 mesures
+  const phraseBars = () => {
+    let need = 1;
+    const ensOn = ens && ((ctx.ensVar ?? 0) > 0 || (ctx.ensFirst ?? 0) > 0);
+    if (ensOn) need = Math.max(need, ctx.ensBars ?? 4);
+    orbits.forEach((o, k) => {
+      if (o.hits <= 0 || o.mute || (anySolo && !o.solo)) return;
+      const c = coreOrb(o, k);
+      if (c.lq > 0) need = Math.max(need, c.lq / 4);
+      if (c.lq > 0 && (c.fper ?? 0) > 0 && ((c.fges ?? 0) > 0 || (c.fmot ?? 0) > 0)) need = Math.max(need, c.fper ?? 0);
+      if (c.lq > 0 && c.vari > 0) need = Math.max(need, (c.phrase * c.lq) / 4);
+    });
+    if (mel) {
+      const pr = PROGS[ctx.prog];
+      if (pr && pr.length > 1) need = Math.max(need, (pr.length * ctx.chordQ) / 4);
+      if (ctx.evol > 0) need = Math.max(need, ctx.evolQ / 4);
+      if (Math.round(get("omkeymove")) > 0) need = Math.max(need, 2 * (KEY_PER_Q[Math.round(get("omkeyper"))] ?? 32) / 4);
+    }
+    return BARS.find((b) => b >= need - 1e-9) ?? 32;
+  };
   const print = async () => {
     setConfirm(false);
     if (!focused) { showMessage("Choisissez d'abord cette piste"); return; }
+    const want = phraseBars();
+    const bars = barsSel > 0 ? barsSel : want;
+    const short = barsSel > 0 && barsSel < want ? ` La phrase entière fait ${want} mesures (fins de phrase, breaks) : choisissez « Phrase entière » pour tout avoir.` : "";
     const hits = computeHits(bars);
     if (mel) {
       // synthé : une ligne par orbite, sa note et sa durée (en 1/8 de pas)
@@ -678,7 +702,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
         for (const [l, st, v, mi, nt, ln] of flatN) { await actions.seq("seqSetStep", l, st, v); await actions.seq("seqSetNote", l, st, nt); await actions.seq("seqSetLength8", l, st, ln); if (mi) await actions.seq("seqSetMicro", l, st, mi); }
       }
       set(ON, 0);
-      showMessage(`${flatN.length} notes imprimées sur ${bars} mesure${bars > 1 ? "s" : ""} dans le pattern (une ligne par orbite). Orbitorium mis à l'arrêt (sinon il jouerait en double).`, 5000);
+      showMessage(`${flatN.length} notes imprimées sur ${bars} mesure${bars > 1 ? "s" : ""} dans le pattern (une ligne par orbite). Orbitorium mis à l'arrêt (sinon il jouerait en double).${short}`, short ? 7000 : 5000);
       return;
     }
     const steps = new Map<string, [number, number, number, number]>();
@@ -701,7 +725,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
       for (const [l, s, v, mi] of flat) { await actions.seq("seqSetStep", l, s, v); if (mi) await actions.seq("seqSetMicro", l, s, mi); }
     }
     set(ON, 0);
-    showMessage(`${flat.length} coups imprimés sur ${bars} mesure${bars > 1 ? "s" : ""} dans le pattern${hits.length > flat.length ? " (les coups plus serrés qu'une double croche sont regroupés : roulements et flams s'entendent mieux en laissant l'Orbitorium jouer)" : ""}. Orbitorium mis à l'arrêt (sinon il jouerait en double).`, 5500);
+    showMessage(`${flat.length} coups imprimés sur ${bars} mesure${bars > 1 ? "s" : ""} dans le pattern${hits.length > flat.length ? " (les coups plus serrés qu'une double croche sont regroupés : roulements et flams s'entendent mieux en laissant l'Orbitorium jouer)" : ""}. Orbitorium mis à l'arrêt (sinon il jouerait en double).${short}`, short ? 7000 : 5500);
   };
 
   // Lire le pattern : chaque son du pattern édité devient une orbite (exacte quand ses coups sont réguliers)
@@ -1150,7 +1174,8 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
         </details>}
         <div className="orbi-print">
           <span>Imprimer</span>
-          {BARS.map((b) => <button key={b} type="button" className={bars === b ? "on" : ""} onClick={() => setBars(b)}>{b} mes.</button>)}
+          <button type="button" className={barsSel === 0 ? "on" : ""} onClick={() => setBars(0)} title={tr("Toute la longueur réglée dans l'Orbitorium : fins de phrase, breaks, variations, cycles longs (jusqu'à 32 mesures)")}>{tr("Phrase entière")} ({phraseBars()} {tr("mes.")})</button>
+          {BARS.map((b) => <button key={b} type="button" className={barsSel === b ? "on" : ""} onClick={() => setBars(b)}>{b} mes.</button>)}
           {!confirm
             ? <button type="button" className="orbi-go" onClick={() => setConfirm(true)} title="Recopie ce que jouent les orbites dans le pattern de la piste, pour le retoucher à la main">Imprimer dans le pattern</button>
             : <><button type="button" className="orbi-go warn" onClick={() => void print()}>Remplacer le pattern</button><button type="button" onClick={() => setConfirm(false)}>Annuler</button></>}

@@ -1249,7 +1249,8 @@ step sequencer and the keyboard.
   and the families of settings (notes or sounds, rhythm, pattern, phrase end, accents, scale / chords or the whole
   kit) that random may change: the rest keeps the same base; the general undo (↶, Ctrl+Z) undoes a random draw,
   **Copy / Paste** an orbit (also to another instrument), and **Print**:
-  1 to 32 bars of the Orbitorium copied into the track's pattern.
+  1 to 32 bars of the Orbitorium copied into the track's pattern; **Whole phrase** (default) takes the whole length
+  set (phrase ends, breaks, variations, long cycles, up to 32 bars).
 - **M and S on the orbit list**: each row (the centre and orbits 1 to 15) has its **M** (mute) and **S** (solo,
   several at once), to play live without scrolling down the page; recalling a preset resets them. The **Lock**
   stays at the bottom of the selected orbit. On a drum machine, the **Direction** setting is no longer shown (it

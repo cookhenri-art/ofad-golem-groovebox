@@ -8038,5 +8038,8 @@
 "Lecture de l'échantillon": "Sample playback",
 "Sons en cours": "Sounding notes",
 "Coupure de l'orbite": "Mute the orbit",
-"Solo de l'orbite (plusieurs possibles)": "Solo the orbit (several allowed)"
+"Solo de l'orbite (plusieurs possibles)": "Solo the orbit (several allowed)",
+"Phrase entière": "Whole phrase",
+"Toute la longueur réglée dans l'Orbitorium : fins de phrase, breaks, variations, cycles longs (jusqu'à 32 mesures)": "The whole length set in the Orbitorium: phrase ends, breaks, variations, long cycles (up to 32 bars)",
+"mes.": "bars"
 }
