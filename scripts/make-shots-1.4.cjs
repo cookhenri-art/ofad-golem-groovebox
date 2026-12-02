@@ -69,6 +69,12 @@ const SHOTS = {
   "pc-orbi-monmotif": { run: async (p) => { await open(p, "Polys", "Good Doctor 2"); await page(p, "Orbitorium"); await orbiPreset(p, "Mon motif (à réécrire)");
       await p.locator(".orbi-chip").nth(1).evaluate((e) => e.click()); await wait(p, 400); },
     post: async (p) => { await p.locator(".orbi-mymotif").first().evaluate((e) => e.scrollIntoView({ block: "center" })); await wait(p, 400); } },
+  // 2 déc. 2026 (release 1.4) : le séquenceur en avant : « Tout le kit » (variation d'ensemble) et la fin de phrase d'une orbite de batterie
+  "pc-orbi-kit": { run: async (p) => { await open(p, "Batteries", "Club 90"); await page(p, "Orbitorium"); await orbiPreset(p, "Tribe roulante (toms qui se répondent)"); },
+    post: async (p) => { await p.locator(".orbi-ens-tag").filter({ hasText: new RegExp(`^${rx(T("Tout le kit"))}$`, "i") }).first().evaluate((e) => e.scrollIntoView({ block: "start" })); await wait(p, 400); } },
+  "pc-orbi-fin-batterie": { run: async (p) => { await open(p, "Batteries", "Club 90"); await page(p, "Orbitorium"); await orbiPreset(p, "Trance 4/4");
+      await p.locator(".orbi-chip").nth(1).evaluate((e) => e.click()); await wait(p, 400); },
+    post: async (p) => { await p.locator(".orbi-orbit .orbi-ens-tag").filter({ hasText: new RegExp(`^${rx(T("Fin de phrase"))}$`, "i") }).first().evaluate((e) => e.scrollIntoView({ block: "center" })); await wait(p, 400); } },
   // vérification : tout le panneau de droite, en tranches (le panneau défile dans la façade)
   "verif-panneau": { run: async (p) => { await open(p, "Polys", "Good Doctor 2"); await page(p, "Orbitorium");
       await orbiPreset(p, process.env.ORBI_PRESET || "Question / réponse à deux orbites"); await p.locator(".orbi-chip").nth(+(process.env.ORBI_CHIP || 2)).evaluate((e) => e.click()); await wait(p, 400); },

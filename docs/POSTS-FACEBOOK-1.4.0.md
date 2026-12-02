@@ -1,86 +1,139 @@
 # OFAD GOLEM 1.4.0 — posts Facebook
 
 Anglais surtout (la plupart des groupes), plus **un post complet en anglais et en français** pour les groupes
-mixtes ou francophones, et **un post commun GOLEM + greffons MPC / Force** pour les groupes Akai et les groupes
-de plugins VST. Ton simple : les deux nouveautés en avant, **Mycélium** (l'instrument inventé, le son qui pousse) et
-l'**Orbitorium** (des orbites qui jouent, sur tous les synthés et toutes les boîtes à rythmes), avec les gammes du
-monde et le vrai gamelan ; jamais « mieux que » un autre logiciel, jamais de nom de marque. Les lois des
-générations de Mycélium sont nommées par leurs noms seulement (Fougère, Lichen, Racines, Orage, Sentier), sans
-dire ce qu'il y a derrière. Le côté nomade (tout le studio dans le téléphone, un clavier MIDI, on joue n'importe
-où) est rappelé dans chaque post.
+mixtes ou francophones. **Le séquenceur en avant** (choix d'Henrico, 2 déc. 2026) : l'**Orbitorium**, le séquenceur à
+orbites sur tous les synthés et toutes les boîtes à rythmes (fins de phrase, questions / réponses, préréglages par
+style, hasard guidé) ; **Mycélium** en quelques lignes. Ton simple ; jamais « mieux que » un autre logiciel, jamais de
+nom de marque. Les lois des générations de Mycélium sont nommées par leurs noms seulement (Fougère, Lichen, Racines,
+Orage, Sentier), sans dire ce qu'il y a derrière. Le côté nomade (tout le studio dans le téléphone, un clavier MIDI,
+on joue n'importe où) est rappelé dans chaque post.
+
+**Greffons Akai MPC / Force 1.3.0 : plus tard** (décision d'Henrico). Aucun post ne les annonce pour l'instant ; le
+post GOLEM + MPC / Force est rangé à la fin, à publier avec leur release.
 
 Liens :
 - **La 1.4** (nouveautés et téléchargements) : https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/v1.4.0
 - **Le projet complet** (présentation, captures, tous les instruments et effets, notices) : https://github.com/cookhenri-art/ofad-golem-groovebox
-- **Les greffons MPC / Force** : https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.3.0
 
-**MPC / Force** : dans les posts qui parlent des greffons (1, 4, 5), ajouter le texte d'installation de
-`docs/POST-INSTALLATION-MPC-FORCE.md` (dans le post ou en premier commentaire épinglé) : dossier VST2 Plugins à la
-racine, firmware 3.10.1, Enhancements / External Plugin Support, redémarrage.
+Ne publier qu'une fois la page de la 1.4.0 en ligne. **Android** : l'APK de la 1.4 s'installe par-dessus celle du
+27 novembre (même clé) ; si quelqu'un a une version plus ancienne, il doit désinstaller une fois (projets à exporter
+avant).
 
-Ne publier qu'une fois les pages de la 1.4.0 et des greffons 1.3.0 en ligne. **Android** : l'APK de la 1.4 s'installe
-par-dessus celle du 27 novembre (même clé) ; si quelqu'un a une version plus ancienne, il doit désinstaller une fois
-(projets à exporter avant).
-
-**Images** : `docs/img/v140/en/` (interface en anglais) pour les posts en anglais, `docs/img/v140/` (interface en
-français) pour le post bilingue, et pour la MPC / Force les captures des écrans ORBI et Mycélium de la release des
-greffons (`_livraisons/OFAD-GOLEM-MPC-1.3.0-visuels/`).
+**Images** (`_livraisons/OFAD-GOLEM-1.4.0-visuels/en/` pour les posts en anglais, `fr/` pour le post bilingue) :
+- `pc-orbi-batterie` : une batterie, les orbites des toms qui se répondent ;
+- `pc-orbi-kit` : « Tout le kit » (toms en triolets toutes les 8 mesures) et les 16 orbites ;
+- `pc-orbi-fin-batterie` : le clap avec sa relance doublée toutes les 8 mesures ;
+- `pc-orbi` : un synthé, préréglage « Question / réponse à deux orbites » ;
+- `pc-orbi-fin` : la réponse qui joue les mesures 3-4 sur 4 et tient sa dernière note ;
+- `pc-orbi-compo` : gamme et accords, l'accord en cours sur le petit clavier ;
+- `pc-myc`, `pc-myc-reseau`, `pc-myc-gamelan` : Mycélium.
 
 | Post | Groupes | Images à joindre |
 |---|---|---|
-| 1. Général | Grooveboxes, musique électronique, MAO, production | `pc-myc` · `pc-orbi` · `pc-myc-reseau` · `pc-orbi-batterie` |
-| 2. Mycélium | Sound design, synthés, ambient, expérimental, psytrance | `pc-myc` · `pc-myc-reseau` · `pc-myc-gamelan` |
-| 3. Orbitorium | Séquenceurs, techno, trance, psytrance, polyrythmie, musique générative | `pc-orbi` · `pc-orbi-compo` · `pc-orbi-batterie` |
-| 4. Bilingue EN / FR | Groupes français ou mixtes | `pc-myc` · `pc-orbi` · `pc-myc-gamelan` |
-| 5. GOLEM + MPC / Force | Groupes Akai (MPC, Force), groupes de plugins VST | `mpc-orbi` · `mpc-myc` · `pc-orbi` · `pc-myc` |
-| 6. Court | Partout, en commentaire ou en relance | `pc-myc` · `pc-orbi` |
-| 7. Gamelan et gammes du monde | Musiques du monde, microtonal, gamelan, ethno électro | `pc-myc-gamelan` · `pc-orbi` |
+| 1. Général (le séquenceur d'abord) | Grooveboxes, musique électronique, MAO, production | `pc-orbi-batterie` · `pc-orbi` · `pc-orbi-fin-batterie` · `pc-myc` |
+| 2. Séquenceur | Séquenceurs, techno, trance, psytrance, polyrythmie, musique générative | `pc-orbi-kit` · `pc-orbi-fin-batterie` · `pc-orbi` · `pc-orbi-fin` |
+| 3. Bilingue EN / FR | Groupes français ou mixtes | `pc-orbi-batterie` · `pc-orbi` · `pc-orbi-fin` · `pc-myc` |
+| 4. Court | Partout, en commentaire ou en relance | `pc-orbi-batterie` · `pc-orbi` |
+| 5. Mycélium | Sound design, synthés, ambient, expérimental | `pc-myc` · `pc-myc-reseau` · `pc-myc-gamelan` |
+| 6. Gamelan et gammes du monde | Musiques du monde, microtonal, gamelan, ethno électro | `pc-myc-gamelan` · `pc-orbi` |
+| Plus tard : GOLEM + MPC / Force | Groupes Akai, plugins VST (avec la release des greffons) | `mpc-orbi` · `mpc-myc` · `pc-orbi` |
 
 ---
 
 ## 🇬🇧 1. General post
 
-🍄🪐 OFAD GOLEM 1.4 is out — with an instrument that grows, and orbits that play.
+🪐 OFAD GOLEM 1.4 is out — a sequencer that writes like a producer, on every synth and every drum machine.
 
-🍄 **Mycelium** is a new kind of instrument, invented for GOLEM: not subtractive, not FM, not wavetable. A spark
-travels through three nested chambers — delays inside delays — that sing the note, resonate or echo, and the sound
-**mutates on every pass** of the loop, following a growth law: Fern, Lichen, Roots, Storm or Path. Never the same
-twice, always under control.
-✨ 12 sparks: strikes, breath, bow, crackle, bursts, spores, or a sample
-🎛️ 16 gestures that move several settings at once, mixed by an orbiting ORB
-🔁 FM between the chambers, memory, entangled voices
-🌐 A **living network**: an echo fed by every note, with its own auto-rhythm, freeze, stutter and glitch
-🎚️ Dual filter, real reverb, bite and density
-🎼 16 tunings, slendro and pelog included — 88 factory sounds, with a gamelan bank
+🪐 **The Orbitorium**: picture a solar system. A centre and up to 15 orbits turn, each at its own speed, and every time
+an orbit comes round it plays — a note of the scale, or a sound of the kit. 3 against 4, 5 against 16: polyrhythms in
+two clicks, melodies that keep moving.
+✍️ **Phrase ends on every orbit**: every 1, 2, 4, 8, 16 or 32 bars, the snare doubles its last hit, a roll comes in,
+a beat drops out, the bass runs up to the next chord, the lead jumps an octave…
+🗣️ **Orbits that answer each other**: one plays bars 1-2, the other bars 3-4 — call and response, written in seconds
+🥁 **The whole kit**: 39 end-of-phrase variations (rolling breaks, triplet toms, snare build-ups, kick rolls, stutter…)
+and a crash on the downbeat
+🎶 33 scales (18 from around the world), 25 progressions, circle of fifths, chord voicing, ornaments, your own motifs
+🎯 89 style presets, one role each (bass, arpeggio, pluck, lead, chords, pad, drums): trance, psytrance, techno,
+house, breakbeat, drum & bass, dubstep, hardcore, free party… plus guided random, and Print it into your pattern
 
-🪐 **The Orbitorium**, on every synth and every drum machine: orbits turn around a centre, each at its own speed,
-and play notes of the scale or the sounds of the kit. Polyrhythms, melodies that never repeat, phrases that evolve.
-🥁 Grids, melodic and rhythm motifs, accents, and 39 end-of-phrase variations for the whole kit (breaks that roll, build-ups, toms, kick rolls, stutter…)
-✍️ Phrase ends on every orbit: every 1 to 32 bars a fill, a roll, a gap, a run up to the next chord… and orbits that answer each other (bars 1-2, then 3-4)
-🎶 33 scales (18 world scales: gamelan, Japan, ragas, Hungarian, Persian…), 25 progressions, circle of fifths
-🎯 89 style presets (trance, psytrance, techno, house, breakbeat, drum & bass, dubstep, hardcore, free party…), guided
-random, and Print the result into your pattern
+🍄 And a new instrument, **Mycelium**: a spark travels through three nested delay chambers and the sound grows and
+mutates on every pass (Fern, Lichen, Roots, Storm, Path). 88 sounds, including a gamelan bank.
 
 Plus everything that was already there: 44 instruments, 54 effects, 2,900+ sounds, 16 tracks, step and lock
 sequencers, scenes, song mode, MIDI track, phone remote. Windows, Mac, Android, iPhone / iPad, VST3 / AU.
 
 🎒 Made for musicians on the move: the whole studio fits in your phone. No account, no subscription, no internet
-needed. Plug in a MIDI keyboard or an external sequencer and play anywhere.
-
-🎛️ Got an Akai MPC or Force? New plugin release too: Mycelium and Frost Fang arrive, the Orbitorium is on every
-synth and drum machine, and the sustain pedal works everywhere.
+needed. Plug in a MIDI keyboard and play anywhere.
 
 👉 What's new in 1.4 + downloads: https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/v1.4.0
-👉 Akai MPC / Force plugins: https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.3.0
 👉 The whole project: https://github.com/cookhenri-art/ofad-golem-groovebox
 
 Free and open source. Try it and tell me what you think 👇
 
-#groovebox #synth #sounddesign #generativemusic #psytrance #electronicmusic #mobilemusic #akaimpc #akaiforce #opensource
+#sequencer #groovebox #polyrhythm #techno #trance #psytrance #electronicmusic #mobilemusic #opensource
 
 ---
 
-## 🇬🇧 2. Mycelium post (sound design, synths, ambient, experimental)
+## 🇬🇧 2. Sequencer post (sequencers, polyrhythm, techno, trance)
+
+🪐 Fills, rolls and call-and-response, written for you — the Orbitorium sequencer of OFAD GOLEM 1.4.
+
+Every synth and every drum machine of GOLEM has it: a centre and up to 15 orbits, each turning at its own speed,
+each playing a note of the scale or a sound of the kit when it comes round. Then you shape the phrase:
+
+✍️ **Phrase end, orbit by orbit** — every 1 to 32 bars: the snare doubles its last hit (tac-tac), a triplet, a
+ratchet, a roll that builds, a hit before, an accent, a gap, the last beat cut; on synths, a run up or down to the
+next chord, an approach note, the octave, the tonic or the fifth, the chord, a held note
+🐎 **End patterns** — a gallop, a flam, a stutter… played on the last bar only, so the groove stays steady
+🗣️ **Plays** — every other bar, bars 1-2 or 3-4 of 4, 1-4 or 5-8 of 8: two orbits answer each other
+🎼 **Melodic motifs** — hooks, question, song, sequences, cascades… and **my pattern**: 16 notes with rests, yours
+🥁 **The whole kit** — 39 end-of-phrase variations and a crash on the downbeat, every 1 to 16 bars
+🎹 Scale and chords — 33 scales, 25 progressions, circle of fifths, voicing with voice leading, sevenths
+🎯 89 style presets, one role each, studied for trance, psytrance, techno, house, breakbeat, drum & bass, dubstep,
+hardcore, free party — and guided random in the style when you want a new idea
+🖨️ Print a few bars into your pattern to finish them by hand
+
+👉 https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/v1.4.0
+
+Free, open source, Windows / Mac / Android / iOS, VST3 / AU. 👇
+
+#sequencer #polyrhythm #generativemusic #techno #trance #psytrance #groovebox #opensource
+
+---
+
+## 🇬🇧🇫🇷 3. Bilingual post (EN / FR)
+
+🪐 OFAD GOLEM 1.4 is out — a sequencer that writes like a producer!
+🇫🇷 La 1.4 de OFAD GOLEM est sortie — un séquenceur qui écrit comme en studio !
+
+🪐 **The Orbitorium**, on every synth and drum machine: orbits that play the scale or the kit, each at its own speed. Phrase ends on every orbit (every 1 to 32 bars: doubled snare, roll, gap, run up to the next chord…), orbits that answer each other, 39 variations for the whole kit, 33 scales, chord voicing, your own motifs, 89 style presets and guided random.
+🇫🇷 **L'Orbitorium**, sur tous les synthés et toutes les boîtes à rythmes : des orbites qui jouent la gamme ou le kit, chacune à sa vitesse. Une fin de phrase sur chaque orbite (toutes les 1 à 32 mesures : caisse claire doublée, roulement, trou, montée vers l'accord suivant…), des orbites qui se répondent, 39 variations pour tout le kit, 33 gammes, voix des accords, vos propres motifs, 89 préréglages par style et un hasard guidé.
+
+🍄 **Mycelium** — a new instrument: the sound grows through three nested delay chambers and mutates on every pass. 88 sounds, including gamelan.
+🇫🇷 **Mycélium** — un nouvel instrument : le son pousse dans trois chambres de délais imbriquées et mute à chaque tour. 88 sons, dont du gamelan.
+
+🎒 Your studio in your pocket: a phone, a MIDI keyboard, and you can play anywhere — no account, no internet.
+🇫🇷 Tout le studio dans la poche : un téléphone, un clavier MIDI, et on joue n'importe où — sans compte ni connexion.
+
+44 instruments · 54 effects / effets · 2,900+ sounds / sons · 16 tracks / pistes · Windows, Mac, Android, iPhone / iPad, VST3 / AU.
+
+👉 1.4 + downloads / téléchargements : https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/v1.4.0
+👉 The project / le projet : https://github.com/cookhenri-art/ofad-golem-groovebox
+
+Free and open source / gratuit et libre. Tell me what you think / dites-moi ce que vous en pensez 👇
+
+#groovebox #sequencer #sequenceur #musiqueelectronique #MAO #techno #opensource
+
+---
+
+## 🇬🇧 4. Short post (comments, follow-ups)
+
+🪐 OFAD GOLEM 1.4: the Orbitorium sequencer on every synth and drum machine — orbits that play the scale or the kit, a phrase end on every orbit every 1 to 32 bars (doubled snare, rolls, gaps, runs to the next chord), orbits that answer each other, 89 style presets. And a new instrument, Mycelium, where the sound grows through three delay chambers. Your whole studio in your pocket. Free, open source, PC / Mac / Android / iOS, VST3 / AU.
+👉 https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/v1.4.0
+
+---
+
+## 🇬🇧 5. Mycelium post (sound design, synths, ambient, experimental)
 
 🍄 A free instrument where the sound grows — Mycelium, new in OFAD GOLEM 1.4.
 
@@ -109,63 +162,30 @@ Free, open source, Windows / Mac / Android / iOS, VST3 / AU. Show me the strange
 
 ---
 
-## 🇬🇧 3. Orbitorium post (sequencers, polyrhythm, generative)
+## 🇬🇧 6. Gamelan and world scales post (world music, microtonal, gamelan)
 
-🪐 Orbits that play music — the Orbitorium, new on every synth and drum machine in OFAD GOLEM 1.4.
+🎼 A real gamelan in a free groovebox — new in OFAD GOLEM 1.4.
 
-Picture a solar system: a centre and up to 15 orbits, each turning at its own speed. Every time an orbit comes round,
-it plays — a note of the scale on a synth, a sound of the kit on a drum machine. Put a 3-beat orbit against a 4-beat
-one and you get a polyrhythm; give each orbit its own melodic motif and the melody never repeats the same way.
+**Mycelium**, the new instrument of GOLEM, can be tuned to **slendro** or **pelog** (average values measured on
+gamelans), or to 14 other tunings: 12-tone equal, just, Pythagorean, meantone, Werckmeister III, quarter tones, 19, 22, 31, 7 and 5
+equal, maqam Rast, harmonic series, 13 steps of the twelfth. Its gamelan bank — bronze saron, beating gender, bonang,
+gong ageng, kempul, Balinese gamelan — uses two chambers slightly detuned against each other, so they beat like the
+paired instruments of a gamelan.
 
-🥁 Per orbit: cycle, hits, start, grid (eighths, sixteenths, triplets…), motif, accents, end-of-phrase variation
-🎶 33 scales, including 18 world scales (slendro, pelog, kumoi, iwato, ragas, Hungarian, Persian, Prometheus…)
-🔄 25 chord progressions and the circle of fifths: automatic key changes, or your own key order
-🎹 Composition: chord voicing (inversions, voice leading, open chords, sevenths), orbits that play the chord or a stab, a magnet to the chord notes, ornaments and anticipations, call-and-response and sequences, borrowed chords, accents you can hear
-🥁 Drum machines: 16 orbits, plus 39 end-of-phrase variations (breaks that roll, accelerating rolls, triplets, snare build-ups, toms, kick rolls, stutter, half-time…) and a crash on the downbeat
-✍️ Phrase ends on every orbit: every 1 to 32 bars a fill, a roll, a gap, a run up to the next chord… and orbits that answer each other (bars 1-2, then 3-4)
-🎯 89 style presets: trance, psytrance, techno, house, breakbeat, big beat, electro, drum & bass, dubstep, hardcore, free
-party, build-ups
-🎲 Guided random in the style, copy / paste an orbit, and Print a few bars into your pattern to edit them by hand
-💾 Save your own orbits (the whole Orbitorium, or a single orbit type) and recall them on any synth or drum machine; a sound saved with its orbits brings them back
+🪐 Let the **Orbitorium** play it: on a tuned Mycelium, every orbit plays a real degree of the tuning — the octave is
+one period of slendro or pelog. On the other synths, 18 world scales are there: slendro, pelog selisir, pelog 7 notes,
+kumoi, iwato, yo, ryūkyū, double harmonic (raga Bhairav), raga Todi, Hungarian minor, Persian, Neapolitan minor,
+melodic minor, Locrian, enigmatic, diminished, bebop dominant, Prometheus.
 
 👉 https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/v1.4.0
 
-Free, open source, Windows / Mac / Android / iOS, VST3 / AU — and on Akai MPC / Force too. 👇
+Free, open source, Windows / Mac / Android / iOS, VST3 / AU. Tell me which scales or tunings you'd like next 👇
 
-#sequencer #polyrhythm #generativemusic #techno #trance #psytrance #groovebox #opensource
-
----
-
-## 🇬🇧🇫🇷 4. Bilingual post (EN / FR)
-
-🍄🪐 OFAD GOLEM 1.4 is out — with Mycelium and the Orbitorium!
-🇫🇷 La 1.4 de OFAD GOLEM est sortie — avec Mycélium et l'Orbitorium !
-
-🍄 **Mycelium** — an invented instrument: a spark travels through three nested delay chambers that sing, resonate or echo, and the sound mutates on every pass (Fern, Lichen, Roots, Storm, Path). 16 gestures, an ORB, FM between the chambers, a living network echo with its auto-rhythm, 16 tunings with slendro and pelog. 88 sounds, including gamelan.
-🇫🇷 **Mycélium** — un instrument inventé : une étincelle traverse trois chambres de délais imbriquées qui chantent, résonnent ou font écho, et le son mute à chaque tour (Fougère, Lichen, Racines, Orage, Sentier). 16 gestes, un ORB, la FM entre les chambres, un réseau vivant avec son autorythme, 16 accordages dont slendro et pelog. 88 sons, dont du gamelan.
-
-🪐 **The Orbitorium** — on every synth and drum machine: orbits that play the scale or the kit, each at its own speed. 33 scales (18 from around the world), progressions, circle of fifths, chord voicing and ornaments, phrase ends on every orbit, 89 style presets.
-🇫🇷 **L'Orbitorium** — sur tous les synthés et toutes les boîtes à rythmes : des orbites qui jouent la gamme ou le kit, chacune à sa vitesse. 33 gammes (dont 18 du monde entier), progressions, cycle des quintes, voix des accords et ornements, fins de phrase sur chaque orbite, 89 préréglages par style.
-
-🎒 Your studio in your pocket: a phone, a MIDI keyboard, and you can play anywhere — no account, no internet.
-🇫🇷 Tout le studio dans la poche : un téléphone, un clavier MIDI, et on joue n'importe où — sans compte ni connexion.
-
-44 instruments · 54 effects / effets · 2,900+ sounds / sons · 16 tracks / pistes · Windows, Mac, Android, iPhone / iPad, VST3 / AU.
-
-🎛️ Also as plugins for the standalone Akai MPC and Force: Mycelium, Frost Fang and the Orbitorium arrive.
-🇫🇷 Aussi en greffons pour les Akai MPC et Force autonomes : Mycélium, Croc Glacé et l'Orbitorium arrivent.
-
-👉 1.4 + downloads / téléchargements : https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/v1.4.0
-👉 Akai MPC / Force : https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.3.0
-👉 The project / le projet : https://github.com/cookhenri-art/ofad-golem-groovebox
-
-Free and open source / gratuit et libre. Tell me what you think / dites-moi ce que vous en pensez 👇
-
-#groovebox #sounddesign #gamelan #musiqueelectronique #MAO #akaimpc #opensource
+#gamelan #microtonal #worldmusic #slendro #pelog #sounddesign #opensource
 
 ---
 
-## 🇬🇧 5. GOLEM + MPC / Force post (Akai groups, VST plugin groups)
+## 🇬🇧 Plus tard — GOLEM + MPC / Force post (à publier avec la release des greffons 1.3.0)
 
 🎛️ One free project, three ways to play: computer / phone, VST3 / AU plugin, and Akai MPC / Force.
 
@@ -190,33 +210,3 @@ orbits play while the Force plays.
 Free and open source. Tell me which instrument you'd like to see next 👇
 
 #akaimpc #akaiforce #MPC #VST3 #plugins #groovebox #sounddesign #opensource
-
----
-
-## 🇬🇧 6. Short post (comments, follow-ups)
-
-🍄🪐 OFAD GOLEM 1.4: Mycelium is a new instrument where a spark travels through three nested delay chambers and the sound mutates on every pass (16 gestures, living network echo, 16 tunings with slendro and pelog), and the Orbitorium puts orbits that play the scale or the kit on every synth and drum machine (33 scales, chord voicing, phrase ends, 89 style presets). Your whole studio in your pocket, play anywhere. Free, open source, PC / Mac / Android / iOS, VST3 / AU — and Akai MPC / Force.
-👉 https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/v1.4.0
-
----
-
-## 🇬🇧 7. Gamelan and world scales post (world music, microtonal, gamelan)
-
-🎼 A real gamelan in a free groovebox — new in OFAD GOLEM 1.4.
-
-**Mycelium**, the new instrument of GOLEM, can be tuned to **slendro** or **pelog** (average values measured on
-gamelans), or to 14 other tunings: 12-tone equal, just, Pythagorean, meantone, Werckmeister III, quarter tones, 19, 22, 31, 7 and 5
-equal, maqam Rast, harmonic series, 13 steps of the twelfth. Its gamelan bank — bronze saron, beating gender, bonang,
-gong ageng, kempul, Balinese gamelan — uses two chambers slightly detuned against each other, so they beat like the
-paired instruments of a gamelan.
-
-🪐 Let the **Orbitorium** play it: on a tuned Mycelium, every orbit plays a real degree of the tuning — the octave is
-one period of slendro or pelog. On the other synths, 18 world scales are there: slendro, pelog selisir, pelog 7 notes,
-kumoi, iwato, yo, ryūkyū, double harmonic (raga Bhairav), raga Todi, Hungarian minor, Persian, Neapolitan minor,
-melodic minor, Locrian, enigmatic, diminished, bebop dominant, Prometheus.
-
-👉 https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/v1.4.0
-
-Free, open source, Windows / Mac / Android / iOS, VST3 / AU. Tell me which scales or tunings you'd like next 👇
-
-#gamelan #microtonal #worldmusic #slendro #pelog #sounddesign #opensource

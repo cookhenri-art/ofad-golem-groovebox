@@ -6,15 +6,50 @@
 
 <h2 align="center">OFAD GOLEM — Groovebox 1.4.0</h2>
 
-<p align="center"><b>🍄 🪐 La 1.4, c'est Mycélium et l'Orbitorium</b> : un instrument inventé où le son pousse et mute à chaque tour d'une boucle de délais, et des orbites qui jouent sur tous les synthés et toutes les boîtes à rythmes — avec des gammes du monde entier, jusqu'au vrai gamelan.</p>
+<p align="center"><b>🪐 La 1.4, c'est l'Orbitorium</b> : un séquenceur à orbites sur tous les synthés et toutes les boîtes à rythmes, qui écrit comme en studio — fins de phrase sur chaque orbite, roulements, relances, questions / réponses, 89 préréglages par style. <b>🍄 Et Mycélium</b>, un instrument inventé où le son pousse et mute à chaque tour d'une boucle de délais.</p>
 
 <p align="center">🔔 <b>Suivez le projet, testez-le et partagez-le un max</b> pour que tout le monde puisse en profiter.</p>
 
 <p align="center">OFAD GOLEM, c'est une groovebox complète dans l'ordinateur, la tablette ou le téléphone, pensée pour <b>toutes les musiques électroniques</b> : techno, house, acid, psytrance, hardtek et tribe, hardcore, drum & bass, électro, ambient, beatmaking, chiptune… 44 instruments, 54 effets, les séquenceurs qu'on connaît tous (pas à pas, verrous, acide, conditions), 16 pistes, 16 pads, scènes, morceau et montage audio. Logiciel libre (AGPL-3.0).</p>
 
+<p align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v140/pc-orbi-batterie.jpg" width="820" alt="L'Orbitorium sur une boîte à rythmes : 16 orbites autour du centre, chacune joue un son du kit"></p>
+
+### 🪐 En vedette : l'Orbitorium — le séquenceur à orbites
+
+Sur **tous les synthés** et **toutes les boîtes à rythmes** (page **Orbitorium** de la façade) : des **orbites** tournent autour d'un centre, chacune à sa vitesse, et jouent des **notes de la gamme** ou les **sons du kit**. Leur rencontre fait la musique : polyrythmies, mélodies qui ne se répètent pas, phrases qui évoluent.
+
+- **Par orbite** : cycle, coups, départ, **grille** (croches, doubles, triolets…), **motifs** mélodiques (33 : arpèges, pédales, cascades, spirales…) ou **rythmiques** (roulements, flam, galop, drag…), **accents** (shaker, goa, galop, fantômes…), variation de fin de phrase.
+- **Batteries** : 16 orbites, et **39 variations d'ensemble** sur la dernière mesure de chaque phrase : de vrais breaks qui roulent, roulements accélérés, triolets, montées de caisse, toms, roulements de kick, stutter, demi-temps, à l'envers… avec le **premier temps** (accent, crash). Chaque préréglage de style a la sienne.
+- **33 gammes**, dont **18 gammes du monde** : **slendro et pelog** (gamelan), kumoi, iwato, yo, ryūkyū, raga Bhairav, raga Todi, hongroise mineure, persane, napolitaine, énigmatique, Prométhée…
+- **25 progressions** d'accords (trance, psytrance, goa, andalouse…) et le **cycle des quintes** : changement automatique de tonalité, ou **ordre des tonalités** posé à la main (5 cases), les progressions continuant à l'intérieur.
+- **Composition** (synthés) : **voix des accords** (renversements, **conduite des voix**, accord ouvert, septièmes, basse du renversement) avec l'accord en cours affiché sur un petit clavier ; chaque orbite joue une note, l'**accord** ou un **stab** ; **aimant** vers les notes de l'accord ; **ornements** (note de passage, appoggiature, broderie, écho…) et **anticipations** ; **formes de phrase** (question / réponse, marches, A A A′ A) ; **emprunts** ; **accents qui s'entendent** (vélocité et durée) ; 20 variations rangées par famille.
+- **Écrire comme en studio** : sur chaque orbite, une **fin de phrase** toutes les 1 à 32 mesures — relance « tac-tac » du dernier coup, triolet, triples croches, coup avant, trou avant le 1, roulements (doubles, triolets, qui accélère), et pour les synthés **montée** ou **descente** vers l'accord suivant, **approche**, octave, fin sur la tonique ou la quinte ; un **motif de fin** (un galop, des ratchets… seulement sur la dernière mesure) ; **Joue** (une mesure sur deux, 1-2 ou 3-4 sur 4 : deux orbites qui se répondent).
+- **Des mélodies qui chantent** : les orbites rangées **dans l'ordre de la gamme** (en do majeur : do, ré, mi, fa, sol, la, si, do — changez de gamme, elles suivent), 12 **accroches** courtes (1-1-1-5, 1-1-5-4, 5-4-3-1…) et **Mon motif A / B**, votre suite de 16 notes écrite à la main.
+- **89 préréglages par style**, refaits avec soin : 31 pour les synthés, **un rôle chacun** (basse, arpège, pluck, lead, accords, nappe) avec leur fin de phrase, dont une question / réponse à deux orbites, une accroche psy et un motif à soi à réécrire, notes vérifiées mesure par mesure, et 58 pour les batteries (trance, psytrance, techno, house, breakbeat, big beat, électro, drum & bass, dubstep, hardcore, free party, montées et breaks) ; **hasard guidé** qui part d'un préréglage du style, copier / coller une orbite, et **Imprimer** l'Orbitorium dans le pattern.
+- **Vos orbites** : **Mes orbites** (tout l'Orbitorium enregistré sous un nom, rappelé sur n'importe quel synthé ou n'importe quelle batterie), **types d'orbite** (une orbite rangée seule, « Basse roulante », « Charley goa »…), **Init**, et un **son enregistré avec ses orbites** ; les autres sons laissent vos orbites en place.
+- Sur **Mycélium accordé en slendro ou en pelog**, chaque orbite joue un **vrai degré du gamelan**.
+
+<table>
+<tr>
+<td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v140/pc-orbi.jpg" alt="L'Orbitorium sur un synthé : les orbites, les préréglages, la gamme et les accords"><br><b>Sur un synthé</b><br>orbites, préréglages, gamme et accords</td>
+</tr>
+</table>
+
+
+<table>
+<tr>
+<td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v140/pc-orbi-fin-batterie.jpg" alt="La fin de phrase du clap : relance doublée toutes les 8 mesures"><br><b>Fin de phrase</b><br>le clap double son dernier coup toutes les 8 mesures</td>
+<td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v140/pc-orbi-kit.jpg" alt="Tout le kit : toms en triolets toutes les 8 mesures, et les 16 orbites"><br><b>Tout le kit</b><br>39 variations sur la dernière mesure de la phrase</td>
+</tr>
+<tr>
+<td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v140/pc-orbi-fin.jpg" alt="La réponse joue les mesures 3-4 sur 4 et tient sa dernière note"><br><b>Question / réponse</b><br>deux orbites qui se répondent</td>
+<td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v140/pc-orbi-compo.jpg" alt="Gamme et accords : voix des accords, l'accord en cours sur un petit clavier"><br><b>Gamme et accords</b><br>l'accord en cours, la progression</td>
+</tr>
+</table>
+
 <p align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v140/pc-myc.jpg" width="820" alt="Mycélium : le schéma du réseau, les étincelles, les chambres, les gestes et la sortie sur un seul écran"></p>
 
-### 🍄 En vedette : Mycélium — l'instrument qui pousse
+### 🍄 En vedette aussi : Mycélium — l'instrument qui pousse
 
 Ni soustractif, ni FM, ni tables d'ondes : le son naît d'une **étincelle** qui traverse **trois chambres imbriquées** — des délais dans des délais. Une chambre peut **chanter la note**, **résonner** ou faire un **écho** au tempo, et le son **mute à chaque tour** de la boucle : jamais deux fois le même, toujours cadré.
 
@@ -34,32 +69,6 @@ Ni soustractif, ni FM, ni tables d'ondes : le son naît d'une **étincelle** qui
 <td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v140/pc-myc-gamelan.jpg" alt="Mycélium accordé en gamelan : l'Orbitorium joue les degrés du slendro"><br><b>Gamelan</b><br>les orbites jouent les vrais degrés</td>
 </tr>
 </table>
-
-### 🪐 En vedette aussi : l'Orbitorium — des orbites qui jouent
-
-Sur **tous les synthés** et **toutes les boîtes à rythmes** (page **Orbitorium** de la façade) : des **orbites** tournent autour d'un centre, chacune à sa vitesse, et jouent des **notes de la gamme** ou les **sons du kit**. Leur rencontre fait la musique : polyrythmies, mélodies qui ne se répètent pas, phrases qui évoluent.
-
-- **Par orbite** : cycle, coups, départ, **grille** (croches, doubles, triolets…), **motifs** mélodiques (33 : arpèges, pédales, cascades, spirales…) ou **rythmiques** (roulements, flam, galop, drag…), **accents** (shaker, goa, galop, fantômes…), variation de fin de phrase.
-- **Batteries** : 16 orbites, et **39 variations d'ensemble** sur la dernière mesure de chaque phrase : de vrais breaks qui roulent, roulements accélérés, triolets, montées de caisse, toms, roulements de kick, stutter, demi-temps, à l'envers… avec le **premier temps** (accent, crash). Chaque préréglage de style a la sienne.
-- **33 gammes**, dont **18 gammes du monde** : **slendro et pelog** (gamelan), kumoi, iwato, yo, ryūkyū, raga Bhairav, raga Todi, hongroise mineure, persane, napolitaine, énigmatique, Prométhée…
-- **25 progressions** d'accords (trance, psytrance, goa, andalouse…) et le **cycle des quintes** : changement automatique de tonalité, ou **ordre des tonalités** posé à la main (5 cases), les progressions continuant à l'intérieur.
-- **Composition** (synthés) : **voix des accords** (renversements, **conduite des voix**, accord ouvert, septièmes, basse du renversement) avec l'accord en cours affiché sur un petit clavier ; chaque orbite joue une note, l'**accord** ou un **stab** ; **aimant** vers les notes de l'accord ; **ornements** (note de passage, appoggiature, broderie, écho…) et **anticipations** ; **formes de phrase** (question / réponse, marches, A A A′ A) ; **emprunts** ; **accents qui s'entendent** (vélocité et durée) ; 20 variations rangées par famille.
-- **Écrire comme en studio** : sur chaque orbite, une **fin de phrase** toutes les 1 à 32 mesures — relance « tac-tac » du dernier coup, triolet, triples croches, coup avant, trou avant le 1, roulements (doubles, triolets, qui accélère), et pour les synthés **montée** ou **descente** vers l'accord suivant, **approche**, octave, fin sur la tonique ou la quinte ; un **motif de fin** (un galop, des ratchets… seulement sur la dernière mesure) ; **Joue** (une mesure sur deux, 1-2 ou 3-4 sur 4 : deux orbites qui se répondent).
-- **Des mélodies qui chantent** : les orbites rangées **dans l'ordre de la gamme** (en do majeur : do, ré, mi, fa, sol, la, si, do — changez de gamme, elles suivent), 12 **accroches** courtes (1-1-1-5, 1-1-5-4, 5-4-3-1…) et **Mon motif A / B**, votre suite de 16 notes écrite à la main.
-- **89 préréglages par style**, refaits avec soin : 31 pour les synthés, **un rôle chacun** (basse, arpège, pluck, lead, accords, nappe) avec leur fin de phrase, dont une question / réponse à deux orbites, une accroche psy et un motif à soi à réécrire, notes vérifiées mesure par mesure, et 58 pour les batteries (trance, psytrance, techno, house, breakbeat, big beat, électro, drum & bass, dubstep, hardcore, free party, montées et breaks) ; **hasard guidé** qui part d'un préréglage du style, copier / coller une orbite, et **Imprimer** l'Orbitorium dans le pattern.
-- **Vos orbites** : **Mes orbites** (tout l'Orbitorium enregistré sous un nom, rappelé sur n'importe quel synthé ou n'importe quelle batterie), **types d'orbite** (une orbite rangée seule, « Basse roulante », « Charley goa »…), **Init**, et un **son enregistré avec ses orbites** ; les autres sons laissent vos orbites en place.
-- Sur **Mycélium accordé en slendro ou en pelog**, chaque orbite joue un **vrai degré du gamelan**.
-
-<table>
-<tr>
-<td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v140/pc-orbi.jpg" alt="L'Orbitorium sur un synthé : les orbites, les préréglages, la gamme et les accords"><br><b>Sur un synthé</b><br>orbites, préréglages, gamme et accords</td>
-<td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v140/pc-orbi-batterie.jpg" alt="L'Orbitorium sur une boîte à rythmes : 16 orbites et la variation d'ensemble"><br><b>Sur une boîte à rythmes</b><br>chaque orbite joue un son du kit</td>
-</tr>
-</table>
-
-### 🎛️ Aussi sur Akai Force et MPC
-
-Nouvelle version des **greffons pour Akai Force et MPC autonomes** : **Mycélium** et **Croc Glacé** arrivent, l'**Orbitorium** est sur tous les synthés et toutes les boîtes à rythmes (touche **ORBI** : préréglages par style, l'orbite choisie et la composition, sans le schéma animé), les chambres 2 et 3 de Mycélium **partagées** pour ménager le processeur, le **side-chain** des compresseurs (nouvel effet **Relais**, pompes au tempo), la **pédale de maintien** marche partout et l'arpège ne s'arrête plus au retour de boucle : **[page des greffons MPC / Force 1.3.0](https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.3.0)**.
 
 ### 🔧 Aussi dans la 1.4
 - **Croc Glacé** : l'ORB bouge de nouveau en **élastique** et en **gravité** pendant la lecture au tempo.
@@ -135,15 +144,50 @@ Les nouveautés de la 1.3 (Gamer Lover, Croc Glacé) : voir la [page de la 1.3.0
 
 ## English version
 
-<p align="center"><b>🍄 🪐 OFAD GOLEM 1.4.0 is all about Mycelium and the Orbitorium</b>: an invented instrument whose sound grows and mutates on every pass of a loop of delays, and orbits that play on every synth and every drum machine — with scales from all over the world, all the way to a real gamelan.</p>
+<p align="center"><b>🪐 OFAD GOLEM 1.4.0 is all about the Orbitorium</b>: an orbit sequencer on every synth and every drum machine that writes like a producer — phrase ends on every orbit, rolls, pushes, call and response, 89 style presets. <b>🍄 And Mycelium</b>, an invented instrument whose sound grows and mutates on every pass of a loop of delays.</p>
 
 <p align="center">🔔 <b>Follow the project, try it and share it as much as you can</b> so everyone can enjoy it.</p>
 
 <p align="center">A complete groovebox in your computer, tablet or phone, made for <b>all electronic music</b>: techno, house, acid, psytrance, hardtek and tribe, hardcore, drum & bass, electro, ambient, beatmaking, chiptune… 44 instruments, 54 effects, the sequencers we all know (step, parameter locks, acid, conditions), 16 tracks, 16 pads, scenes, song mode and audio editing. Free software (AGPL-3.0).</p>
 
+<p align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v140/en/pc-orbi-batterie.jpg" width="820" alt="The Orbitorium on a drum machine: 16 orbits around the centre, each plays a sound of the kit"></p>
+
+### 🪐 Spotlight: the Orbitorium — the orbit sequencer
+
+On **every synth** and **every drum machine** (the **Orbitorium** page of the panel): **orbits** turn around a centre, each at its own speed, playing **notes of the scale** or the **sounds of the kit**. Their meeting makes the music: polyrhythms, melodies that never repeat, phrases that evolve.
+
+- **Per orbit**: cycle, hits, start, **grid** (eighths, sixteenths, triplets…), melodic **patterns** (33: arpeggios, pedals, cascades, spirals…) or **rhythm motifs** (rolls, flam, gallop, drag…), **accents** (shaker, goa, gallop, ghost notes…), end-of-phrase variation.
+- **Drum machines**: 16 orbits, and **39 ensemble variations** on the last bar of each phrase: real breaks that roll, accelerating rolls, triplets, snare build-ups, toms, kick rolls, stutter, half-time, reversed… with the **downbeat** (accent, crash). Each style preset has its own.
+- **33 scales**, including **18 world scales**: **slendro and pelog** (gamelan), kumoi, iwato, yo, ryūkyū, raga Bhairav, raga Todi, Hungarian minor, Persian, Neapolitan, enigmatic, Prometheus…
+- **25 chord progressions** (trance, psytrance, goa, Andalusian…) and the **circle of fifths**: automatic key changes, or a hand-made **key order** (5 boxes), the progressions carrying on inside each key.
+- **Composition** (synths): **chord voicing** (inversions, **voice leading**, open chord, sevenths, inversion bass) with the current chord shown on a small keyboard; each orbit plays a note, the **chord** or a **stab**; **magnet** to the chord notes; **ornaments** (passing note, appoggiatura, neighbour note, echo…) and **anticipations**; **phrase forms** (call / response, sequences, A A A′ A); **borrowed chords**; **accents you can hear** (velocity and length); 20 variations grouped by family.
+- **Write like in the studio**: on every orbit, a **phrase end** every 1 to 32 bars — « ta-tak » push of the last hit, triplet, thirty-seconds, pickup hit, gap before the 1, rolls (sixteenths, triplets, accelerating), and for synths a **run up** or **run down** to the next chord, an **approach**, octave, end on the tonic or the fifth; an **end pattern** (a gallop, ratchets… only on the last bar); **Plays** (every other bar, 1-2 or 3-4 of 4: two orbits answering each other).
+- **Melodies that sing**: the orbits laid out **in scale order** (in C major: C, D, E, F, G, A, B, C — change the scale and they follow), 12 short **hooks** (1-1-1-5, 1-1-5-4, 5-4-3-1…) and **My pattern A / B**, your own 16-note sequence written by hand.
+- **89 style presets**, carefully remade: 31 for synths, **one role each** (bass, arpeggio, pluck, lead, chords, pad) with their phrase end, including a call / response on two orbits, a psy hook and your own pattern to rewrite, notes checked bar by bar, and 58 for drum machines (trance, psytrance, techno, house, breakbeat, big beat, electro, drum & bass, dubstep, hardcore, free party, build-ups and breaks); **guided random** starting from a preset of the style, copy / paste an orbit, and **Print** the Orbitorium into the pattern.
+- **Your orbits**: **My orbits** (the whole Orbitorium saved under a name, recalled on any synth or any drum machine), **orbit types** (a single orbit stored on its own, "Rolling bass", "Goa hi-hat"…), **Init**, and a **sound saved with its orbits**; other sounds leave your orbits in place.
+- On a **Mycelium tuned to slendro or pelog**, each orbit plays a **real gamelan degree**.
+
+<table>
+<tr>
+<td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v140/en/pc-orbi.jpg" alt="The Orbitorium on a synth: the orbits, the presets, the scale and chords"><br><b>On a synth</b><br>orbits, presets, scale and chords</td>
+</tr>
+</table>
+
+
+<table>
+<tr>
+<td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v140/en/pc-orbi-fin-batterie.jpg" alt="The clap's phrase end: doubled last hit every 8 bars"><br><b>Phrase end</b><br>the clap doubles its last hit every 8 bars</td>
+<td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v140/en/pc-orbi-kit.jpg" alt="The whole kit: triplet toms every 8 bars, and the 16 orbits"><br><b>The whole kit</b><br>39 variations on the last bar of the phrase</td>
+</tr>
+<tr>
+<td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v140/en/pc-orbi-fin.jpg" alt="The response plays bars 3-4 of 4 and holds its last note"><br><b>Call and response</b><br>two orbits that answer each other</td>
+<td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v140/en/pc-orbi-compo.jpg" alt="Scale and chords: chord voicing, the current chord on a small keyboard"><br><b>Scale and chords</b><br>the current chord, the progression</td>
+</tr>
+</table>
+
 <p align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v140/en/pc-myc.jpg" width="820" alt="Mycelium: the network diagram, sparks, chambers, gestures and output on one screen"></p>
 
-### 🍄 Spotlight: Mycelium — the instrument that grows
+### 🍄 Also in the spotlight: Mycelium — the instrument that grows
 
 Not subtractive, not FM, not wavetable: the sound is born from a **spark** that travels through **three nested chambers** — delays inside delays. A chamber can **sing the note**, **resonate** or make a tempo-synced **echo**, and the sound **mutates on every pass** of the loop: never the same twice, always under control.
 
@@ -163,32 +207,6 @@ Not subtractive, not FM, not wavetable: the sound is born from a **spark** that 
 <td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v140/en/pc-myc-gamelan.jpg" alt="Mycelium tuned to gamelan: the Orbitorium plays the slendro degrees"><br><b>Gamelan</b><br>the orbits play the real degrees</td>
 </tr>
 </table>
-
-### 🪐 Also in the spotlight: the Orbitorium — orbits that play
-
-On **every synth** and **every drum machine** (the **Orbitorium** page of the panel): **orbits** turn around a centre, each at its own speed, playing **notes of the scale** or the **sounds of the kit**. Their meeting makes the music: polyrhythms, melodies that never repeat, phrases that evolve.
-
-- **Per orbit**: cycle, hits, start, **grid** (eighths, sixteenths, triplets…), melodic **patterns** (33: arpeggios, pedals, cascades, spirals…) or **rhythm motifs** (rolls, flam, gallop, drag…), **accents** (shaker, goa, gallop, ghost notes…), end-of-phrase variation.
-- **Drum machines**: 16 orbits, and **39 ensemble variations** on the last bar of each phrase: real breaks that roll, accelerating rolls, triplets, snare build-ups, toms, kick rolls, stutter, half-time, reversed… with the **downbeat** (accent, crash). Each style preset has its own.
-- **33 scales**, including **18 world scales**: **slendro and pelog** (gamelan), kumoi, iwato, yo, ryūkyū, raga Bhairav, raga Todi, Hungarian minor, Persian, Neapolitan, enigmatic, Prometheus…
-- **25 chord progressions** (trance, psytrance, goa, Andalusian…) and the **circle of fifths**: automatic key changes, or a hand-made **key order** (5 boxes), the progressions carrying on inside each key.
-- **Composition** (synths): **chord voicing** (inversions, **voice leading**, open chord, sevenths, inversion bass) with the current chord shown on a small keyboard; each orbit plays a note, the **chord** or a **stab**; **magnet** to the chord notes; **ornaments** (passing note, appoggiatura, neighbour note, echo…) and **anticipations**; **phrase forms** (call / response, sequences, A A A′ A); **borrowed chords**; **accents you can hear** (velocity and length); 20 variations grouped by family.
-- **Write like in the studio**: on every orbit, a **phrase end** every 1 to 32 bars — « ta-tak » push of the last hit, triplet, thirty-seconds, pickup hit, gap before the 1, rolls (sixteenths, triplets, accelerating), and for synths a **run up** or **run down** to the next chord, an **approach**, octave, end on the tonic or the fifth; an **end pattern** (a gallop, ratchets… only on the last bar); **Plays** (every other bar, 1-2 or 3-4 of 4: two orbits answering each other).
-- **Melodies that sing**: the orbits laid out **in scale order** (in C major: C, D, E, F, G, A, B, C — change the scale and they follow), 12 short **hooks** (1-1-1-5, 1-1-5-4, 5-4-3-1…) and **My pattern A / B**, your own 16-note sequence written by hand.
-- **89 style presets**, carefully remade: 31 for synths, **one role each** (bass, arpeggio, pluck, lead, chords, pad) with their phrase end, including a call / response on two orbits, a psy hook and your own pattern to rewrite, notes checked bar by bar, and 58 for drum machines (trance, psytrance, techno, house, breakbeat, big beat, electro, drum & bass, dubstep, hardcore, free party, build-ups and breaks); **guided random** starting from a preset of the style, copy / paste an orbit, and **Print** the Orbitorium into the pattern.
-- **Your orbits**: **My orbits** (the whole Orbitorium saved under a name, recalled on any synth or any drum machine), **orbit types** (a single orbit stored on its own, "Rolling bass", "Goa hi-hat"…), **Init**, and a **sound saved with its orbits**; other sounds leave your orbits in place.
-- On a **Mycelium tuned to slendro or pelog**, each orbit plays a **real gamelan degree**.
-
-<table>
-<tr>
-<td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v140/en/pc-orbi.jpg" alt="The Orbitorium on a synth: the orbits, the presets, the scale and chords"><br><b>On a synth</b><br>orbits, presets, scale and chords</td>
-<td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v140/en/pc-orbi-batterie.jpg" alt="The Orbitorium on a drum machine: 16 orbits and the ensemble variation"><br><b>On a drum machine</b><br>each orbit plays a sound of the kit</td>
-</tr>
-</table>
-
-### 🎛️ Also on Akai Force and MPC
-
-A new release of the **plugins for the standalone Akai Force and MPC**: **Mycelium** and **Frost Fang** arrive, the **Orbitorium** is on every synth and drum machine (**ORBI** key: style presets, the selected orbit and the composition, without the animated diagram), Mycelium's chambers 2 and 3 **shared** to spare the processor, **side-chain** for the compressors (new **Relay** effect, tempo pumps), the **sustain pedal** works everywhere and the arpeggio no longer stops when the loop goes back: **[MPC / Force plugins 1.3.0 page](https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/mpc-1.3.0)**.
 
 ### 🔧 Also in 1.4
 - **Frost Fang**: the ORB moves again in **elastic** and **gravity** during tempo-synced playback.
