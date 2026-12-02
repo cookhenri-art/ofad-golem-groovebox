@@ -895,7 +895,7 @@ static void testUserPresetValues()
     setPlain (e, 0, "inst", "p03_ftype", 2.0f);
     setPlain (e, 0, "inst", "p01_decay", 123.0f);
     const auto v = e.moduleValues (0, -1, "p03_");
-    CHECK (v.size() == 25 + 12); // v0.10 : + réglages de machine du pad
+    CHECK (v.size() == 25 + 12 + 2); // v0.10 : + réglages de machine du pad ; 2 déc. 2026 : + redéclenchement et lecture de l'échantillon
     CHECK (e.applyValues (0, -1, v, "p07_", {}));
     auto plain = [&] (const char* id) { const auto g = e.findParam (0, "inst", id); return e.describe (g)->toPlain (e.getParam (g)); };
     CHECK (std::abs (plain ("p07_decay") - 777.0f) < 1.0f && (int) plain ("p07_ftype") == 2);
