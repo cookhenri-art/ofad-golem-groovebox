@@ -81,6 +81,9 @@ static std::vector<float> defaults (const ModuleDesc& d)
 {
     std::vector<float> p ((size_t) grv::engine::instrumentSlots, 0.0f);
     for (size_t i = 0; i < d.params.size(); ++i) p[i] = d.params[i].def;
+    // 2 déc. 2026 : les essais des orbites indépendantes de l'Orbitorium mélodique se font en mode « Libre » (le cercle,
+    // réglage de départ, a son propre essai : testOrbiCircle)
+    if (const auto c = d.indexOf ("omcircle"); c >= 0) p[(size_t) c] = 0.0f;
     return p;
 }
 
@@ -1165,11 +1168,73 @@ static void testOrbitoriumV2Generateur()
 }
 
 // 1er déc. 2026 : boîte à outils d'écriture (fin de phrase par orbite, « Joue », motif de fin, Mon motif A / B)
+// 2 déc. 2026 (soir, avec Henrico) : le cercle de l'Orbitorium mélodique — la fondamentale et ses sept écarts, les
+// lignes de vie, les figures, les garde-fous ; puis un synthé qui le joue
+static void testOrbiCircle (const ModuleDesc& d)
+{
+    const std::string name = "orbitorium v8 : le cercle";
+    namespace ob = grv::instruments::orbi;
+    ob::Ctx x; x.qps = 2.0; x.scale = 0; x.scaleSize = 7; x.scaleOnly = true;
+    ob::Orb f; f.k = 0; f.mel = true; f.hits = 4; f.lq = 4.0; f.phrase = 4; f.vel = 1.0;
+    ob::CircleSet s; s.on = true; s.cycQ = 4.0;
+    for (int k = 0; k < ob::melOrbits; ++k) { s.vel[k] = 0.8; s.val[k] = 1; s.place[k] = 4; }
+    for (int i = 0; i < 8; ++i) s.life[0][i] = 1;
+    // la 3ce : arpège 3-5-8 après une double, sur le premier coup de chaque mesure
+    for (int i = 0; i < 8; ++i) s.life[2][i] = 1;
+    s.ans[2] = ob::caFirst; s.fig[2] = ob::cfArp;
+    // la 5te : se tait la 1re mesure, joue la 2e
+    s.life[4][1] = 1; s.ans[4] = ob::caLast;
+    // l'octave : variante B (à l'octave) sur la 1re case
+    s.life[7][0] = 2; s.ans[7] = ob::caFirst; s.place[7] = 6; s.varb[7] = ob::cbOctave;
+    // la 2de : trille en croches, coupé avant le coup suivant de la fondamentale
+    for (int i = 0; i < 8; ++i) s.life[1][i] = 1;
+    s.ans[1] = ob::caStrong; s.fig[1] = ob::cfTrill; s.val[1] = 0; s.place[1] = 4;
+    std::vector<std::pair<int, ob::Hit>> v;
+    for (long long y = 0; y < 2; ++y) ob::circleNotes (f, x, s, y, [&] (int k, const ob::Hit& h) { v.emplace_back (k, h); });
+    auto at = [&] (int k, double t) -> int { for (const auto& e : v) if (e.first == k && std::abs (e.second.t - t) < 1.0e-6) return e.second.value; return -999; };
+    auto count = [&] (int k, double a, double b) { int c = 0; for (const auto& e : v) if (e.first == k && e.second.t >= a - 1.0e-9 && e.second.t < b - 1.0e-9) ++c; return c; };
+    CHECK (at (0, 0.0) == 0 && at (0, 1.0) == 0 && at (0, 3.0) == 0 && count (0, 0.0, 8.0) == 8, "cercle : la fondamentale joue ses coups");
+    CHECK (at (2, 0.25) == 2 && at (2, 0.5) == 4 && at (2, 0.75) == 7 && count (2, 0.0, 4.0) == 3, "cercle : 3ce en arp\xC3\xA8ge 3-5-8 apr\xC3\xA8s une double");
+    CHECK (count (4, 0.0, 4.0) == 0 && at (4, 7.25) == 4, "cercle : la ligne de vie (5te muette, puis sur le dernier coup)");
+    CHECK (at (7, 0.5) == 14 && count (7, 4.0, 8.0) == 0, "cercle : variante B \xC3\xA0 l'octave");
+    CHECK (at (1, 0.25) == 1 && at (1, 0.75) == 2 && count (1, 0.0, 1.0) == 2, "cercle : figure coup\xC3\xA9" "e avant le coup suivant de la m\xC3\xA8re");
+    // garde-fou : au plus 3 notes sur le même pas
+    ob::CircleSet z = s;
+    for (int k = 1; k < ob::melOrbits; ++k) { z.place[k] = 0; z.fig[k] = ob::cfNote; z.ans[k] = ob::caAll; for (int i = 0; i < 8; ++i) z.life[k][i] = 1; }
+    int same = 0;
+    ob::circleNotes (f, x, z, 0, [&] (int, const ob::Hit& h) { if (std::abs (h.t) < 1.0e-6) ++same; });
+    CHECK (same == 3, "cercle : au plus 3 notes sur le m\xC3\xAAme pas");
+    // jamais deux B côte à côte (la seconde joue A)
+    ob::CircleSet b2 = s; for (int i = 0; i < 8; ++i) b2.life[7][i] = 2;
+    CHECK (ob::circCell (b2, 7, 1) == 1 && ob::circCell (s, 7, 0) == 2, "cercle : jamais deux B c\xC3\xB4te \xC3\xA0 c\xC3\xB4te");
+    // réglages à la fin, puis un synthé qui joue le cercle (le réglage de départ)
+    CHECK (d.indexOf ("omcircle") >= 0 && d.params[(size_t) d.indexOf ("omcircle")].def == 1.0f && d.indexOf ("om1cmoth") == d.indexOf ("omcircle") + ob::circGlobals
+           && d.indexOf ("om2cmoth") == d.indexOf ("om1cmoth") + ob::circFields, "cercle : r\xC3\xA9glages \xC3\xA0 la fin, en marche par d\xC3\xA9part");
+    auto inst = createInstrument (d.type);
+    inst->prepare (48000.0, 32);
+    inst->setTempo (128.0);
+    auto p = defaults (d);
+    p[(size_t) d.indexOf ("omon")] = 1.0f;
+    p[(size_t) d.indexOf ("omcircle")] = 1.0f;
+    std::vector<float> L (32), R (32);
+    double ppq = 0.0, e = 0.0; bool finite = true;
+    for (int k = 0; k < 6000; ++k)
+    {
+        inst->setPosition (ppq, true);
+        ppq += 32.0 / 48000.0 * 128.0 / 60.0;
+        std::fill (L.begin(), L.end(), 0.0f); std::fill (R.begin(), R.end(), 0.0f);
+        inst->render (L.data(), R.data(), 32, p.data());
+        for (float q : L) { finite = finite && std::isfinite (q); e += q * q; }
+    }
+    std::printf ("  cercle sur %s : \xC3\xA9nergie %.3f\n", d.type.c_str(), e);
+    CHECK (finite && e > 1.0e-3, "cercle : le synth\xC3\xA9 joue la fondamentale et la quinte");
+}
+
 static void testOrbitoriumV7 (const ModuleDesc& d)
 {
     const std::string name = "orbitorium v7 : fin de phrase, joue, motif de fin, mon motif";
     namespace ob = grv::instruments::orbi;
-    CHECK (d.indexOf ("om1fper") >= 0 && d.indexOf ("omcmb16") == (int) d.params.size() - 1 && d.indexOf ("om8fmot") == d.indexOf ("omcmalen") - 1, "r\xC3\xA9glages v7 \xC3\xA0 la fin");
+    CHECK (d.indexOf ("om1fper") >= 0 && d.indexOf ("omcmb16") + 1 == d.indexOf ("omcircle") && d.indexOf ("om8cl8") == (int) d.params.size() - 1 && d.indexOf ("om8fmot") == d.indexOf ("omcmalen") - 1, "r\xC3\xA9glages v7 \xC3\xA0 la fin");
     CHECK ((int) ob::gestureNames (true).size() == ob::numMelGestures && (int) ob::gestureNames (false).size() == ob::numDrumGestures
            && (int) ob::motifNames().size() == ob::numMotifs && ob::numMotifs == 48, "listes : gestes, motifs (14 ajout\xC3\xA9s)");
     ob::Ctx x; x.qps = 2.0; x.scale = 1; x.scaleSize = 7; x.scaleOnly = true;
@@ -1305,7 +1370,7 @@ static void testOrbitoriumComposition (const ModuleDesc& d)
     // réglages à la fin, positions figées ; à leurs valeurs de départ le jeu d'avant ne change pas
     CHECK (d.indexOf ("omvoice") == d.indexOf ("omkp5") + 1 && d.indexOf ("om1play") == d.indexOf ("omvoice") + ob::v6Globals
            && d.indexOf ("om2play") == d.indexOf ("om1play") + ob::v6Fields && d.indexOf ("om1antic") == d.indexOf ("om1play") + ob::zAntic
-           && d.indexOf ("omacct") == d.indexOf ("omvoice") + ob::zgAccT && d.indexOf ("om8antic") + 1 == d.indexOf ("om1fper") && d.indexOf ("omcmb16") == (int) d.params.size() - 1, "v6 : positions (\xC3\xA0 la fin)");
+           && d.indexOf ("omacct") == d.indexOf ("omvoice") + ob::zgAccT && d.indexOf ("om8antic") + 1 == d.indexOf ("om1fper") && d.indexOf ("omcmb16") + 1 == d.indexOf ("omcircle") && d.indexOf ("om8cl8") == (int) d.params.size() - 1, "v6 : positions (\xC3\xA0 la fin)");
     CHECK (d.params[(size_t) d.indexOf ("omaccf")].def == 60.0f && d.params[(size_t) d.indexOf ("omvoice")].def == 0.0f && d.params[(size_t) d.indexOf ("om1orn")].def == 0.0f
            && d.params[(size_t) d.indexOf ("om1follow")].choices.size() == 4 && d.params[(size_t) d.indexOf ("om1follow")].def == 1.0f
            && d.params[(size_t) d.indexOf ("om1var")].choices.size() == (size_t) ob::numMelVars && ob::numMelVars == 20, "v6 : valeurs de d\xC3\xA9part (suit l'accord : Transpose ; 11 variations ajout\xC3\xA9" "es)");
@@ -1586,6 +1651,7 @@ static void testOrbitoriumMelodique()
     testOrbitoriumV2Melodique (d);
     testOrbitoriumV7 (d);
     testOrbitoriumComposition (d);
+    testOrbiCircle (d);
 }
 
 /** 29 nov. 2026 : l'Orbitorium mélodique sur tous les synthés — réglages à la fin (projets d'avant à l'arrêt), les
@@ -1602,7 +1668,7 @@ static void testOrbitoriumTousSynthes()
         if (base < 0) continue;
         ++n;
         const auto t = d.type;
-        CHECK (d.indexOf ("om8antic") + 1 == d.indexOf ("om1fper") && d.indexOf ("omcmb16") == (int) d.params.size() - 1 && d.indexOf ("om1note") == base + ob::melGlobals
+        CHECK (d.indexOf ("om8antic") + 1 == d.indexOf ("om1fper") && d.indexOf ("omcmb16") + 1 == d.indexOf ("omcircle") && d.indexOf ("om8cl8") == (int) d.params.size() - 1 && d.indexOf ("om1note") == base + ob::melGlobals
                && d.params[(size_t) base].def == 0.0f, (t + " : r\xC3\xA9glages \xC3\xA0 la fin, \xC3\xA0 l'arr\xC3\xAAt").c_str());
         auto energy = [&] (bool on, int* stCount) {
             auto inst = createInstrument (t);

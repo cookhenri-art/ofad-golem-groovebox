@@ -1145,6 +1145,23 @@ panel). **Orbits** turn around a **centre**; each one plays at its own speed, an
 polyrhythms, melodies that never repeat, phrases that evolve. The orbits play during playback, together with the
 step sequencer and the keyboard.
 
+**Synths: the Circle** (default mode). A note holds relative to another one: in the middle the **root** (with its
+orbit rhythm: cycle, hits, start, grid, accents, phrase end), around it **one ring per interval** — 2nd, 3rd, 4th,
+5th, 6th, 7th, octave (further out = higher). Each note has its **life line**: 8 cells (one per bar, per 2 bars or per
+half bar) set to **·** (it rests), **A** (it plays its figure) or **B** (its variant); you touch them like sequencer
+steps, the current cell lights up. A ring **answers** its mother (the root, or a lower ring to chain 3 → 5 → 8): all
+its hits, the first, the last, every other or the strong beats; it is **placed** in note values (with, a 64th, 32nd,
+triplet, 16th or 8th after, on the offbeat, a 32nd or a 16th before) and plays its **figure** (the note, repeated
+3-3-3, rise 3-4-5, arpeggio 3-5-8, fall, neighbour, trill, octave bounce, appoggiatura, doubled) in its **value**
+(8th… 64th), with **glide** (notes overlap: the pitch slides on a monophonic synth) and **accent**. **Variant B**:
+higher landing, octave, inverted, as a triplet, doubled, glided, first note +1. **Motif return**: the first note rises
+to the third every other cell, the last one hangs on the fifth then resolves. One harmony for everything (scale,
+progression, chord voicing, circle of fifths). Safeguards: at most 3 notes on the same step, a figure stops before its
+mother's next hit, never two B cells side by side. Life models (Rare, Answer, Lively, Question / answer, Phrase end,
+Always, Silent), **circle presets** by style (acid, techno, trance, psy, goa, hardcore, free party, deep house,
+liquid, piano, guitar, pad), guided random (New, Vary), "Print" into the pattern. **Free** mode keeps the
+independent orbits (pads, textures).
+
 - **Synths**: the centre and **7 orbits**, each one plays a **note of the scale** (a degree) around the tonic.
   **Drum machines**: the centre and **15 orbits**, each one plays a **sound of the kit**.
 - **Each orbit**: cycle (from ¼ beat to 16 bars, or free in seconds), **hits** spread over the turn, **start**,

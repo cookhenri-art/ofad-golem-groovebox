@@ -1881,6 +1881,274 @@ namespace grv::instruments::orbi
         }
     }
 
+    //----------------------------------------------------------------------------------------------------------
+    // v8 (2 déc. 2026, soir, décidé avec Henrico) : le CERCLE — la fondamentale et ses sept écarts.
+    // Une note se tient par rapport à une autre : au centre la fondamentale (l'orbite 0, avec son rythme d'orbite
+    // rythmique), autour un anneau par écart — 2de, 3ce, 4te, 5te, 6te, 7e, octave (les orbites 1 à 7). Chaque
+    // note a sa vie : une ligne de 8 cases (une par cycle, une mesure par défaut) qui vaut « · » (se tait), A (joue
+    // sa figure) ou B (sa variante). Un anneau répond aux coups de sa mère (la fondamentale, ou un anneau plus bas
+    // pour chaîner 3 → 5 → 8) : il se place juste à côté (avec, après une quadruple, une triple, une double…) et joue
+    // sa figure (une note, répétée 3-3-3, montée 3-4-5, arpège 3-5-8, broderie, trille, rebond d'octave…) dans sa
+    // valeur (croche… quadruple croche). Une seule harmonie pour tout : la hauteur d'un anneau se compte depuis la
+    // fondamentale du moment (accords, cycle des quintes compris). Garde-fous : au plus 3 notes sur le même pas, une
+    // figure ne déborde pas sur le coup suivant de sa mère, jamais deux cases B côte à côte. Le même système pour
+    // tous les instruments : seuls les préréglages changent. Le mode « Libre » garde l'ancien fonctionnement.
+    enum CircField { cMother = 0, cAns, cPlace, cFig, cVal, cGlide, cVarB, cAcc, cLife, circFields = cLife + 8 };
+    enum CircGlobal { cgOn = 0, cgRet, cgLife, circGlobals };
+    enum CircAns { caAll = 0, caFirst, caLast, caEveryOther, caStrong, numCircAns };
+    enum CircFig { cfNote = 0, cfRepeat, cfRiseShort, cfArp, cfFall, cfBrod, cfTrill, cfOctBounce, cfAppog, cfDoubled, numCircFigs };
+    enum CircVarB { cbHigher = 0, cbOctave, cbInvert, cbTriplet, cbDoubled, cbGlide, cbFirstUp, numCircVarBs };
+    enum CircRet { crSame = 0, crFirst, crLast, crBoth };
+    inline const std::vector<std::string>& circRingNames()
+    {
+        static const std::vector<std::string> n { "Fondamentale", "2de", "3ce", "4te", "5te", "6te", "7e", "Octave" };
+        return n;
+    }
+    inline const std::vector<std::string>& circPlaceNames()
+    {
+        static const std::vector<std::string> n { "Avec", "Apr\xC3\xA8s 1 quadruple", "Apr\xC3\xA8s 1 triple", "Apr\xC3\xA8s 1 triolet de doubles", "Apr\xC3\xA8s 1 double",
+                                                  "Apr\xC3\xA8s 1 triolet de croches", "Apr\xC3\xA8s 1 croche", "Au contretemps", "Avant 1 triple", "Avant 1 double" };
+        return n;
+    }
+    constexpr int cpCounter = 7;
+    /** Décalage d'un placement en noires (le contretemps se calcule : milieu de l'écart). */
+    inline double circPlaceQ (int i) noexcept
+    {
+        static constexpr double q[] { 0.0, 1.0 / 16.0, 0.125, 1.0 / 6.0, 0.25, 1.0 / 3.0, 0.5, 0.0, -0.125, -0.25 };
+        return q[std::clamp (i, 0, 9)];
+    }
+    inline const std::vector<std::string>& circValNames()
+    {
+        static const std::vector<std::string> n { "Croche", "Double", "Triolet de doubles", "Triple", "Quadruple" };
+        return n;
+    }
+    inline double circValQ (int i) noexcept { static constexpr double q[] { 0.5, 0.25, 1.0 / 6.0, 0.125, 0.0625 }; return q[std::clamp (i, 0, 4)]; }
+    inline const std::vector<std::string>& circFigNames()
+    {
+        static const std::vector<std::string> n { "Note", "R\xC3\xA9p\xC3\xA9t\xC3\xA9" "e (3-3-3)", "Mont\xC3\xA9" "e courte (3-4-5)", "Mont\xC3\xA9" "e arp\xC3\xA8ge (3-5-8)",
+                                                  "Descente (5-4-3)", "Broderie (3-4-3)", "Trille (3-4-3-4)", "Rebond d'octave (1-8-1)", "Appoggiature (4 \xE2\x86\x92 3)", "Doubl\xC3\xA9" "e" };
+        return n;
+    }
+    inline const std::vector<std::string>& circVarBNames()
+    {
+        static const std::vector<std::string> n { "Arriv\xC3\xA9" "e plus haute (3 \xE2\x86\x92 5 \xE2\x86\x92 8)", "\xC3\x80 l'octave", "Renvers\xC3\xA9" "e", "En triolet", "Doubl\xC3\xA9" "e", "Gliss\xC3\xA9" "e",
+                                                  "Premi\xC3\xA8re note +1" };
+        return n;
+    }
+
+    /** Réglages du cercle lus d'un coup (un bloc). */
+    struct CircleSet
+    {
+        bool on = false; int ret = crSame; double cycQ = 4.0;
+        int mother[melOrbits] {}, ans[melOrbits] {}, place[melOrbits] {}, fig[melOrbits] {}, val[melOrbits] {}, varb[melOrbits] {};
+        bool glide[melOrbits] {}, acc[melOrbits] {};
+        int life[melOrbits][8] {};
+        double vel[melOrbits] {};
+    };
+    /** Case de vie effective : jamais deux B côte à côte (la seconde joue A). */
+    inline int circCell (const CircleSet& s, int k, long long cyc) noexcept
+    {
+        const int i = (int) (((cyc % 8) + 8) % 8);
+        const int v = s.life[k][i];
+        if (v == 2 && s.life[k][(i + 7) % 8] == 2) return 1;
+        return v;
+    }
+    /** Écart d'un anneau en degrés depuis la fondamentale (gamme de n notes) : 2de = 1… 7e = 6, octave = n. */
+    inline int circInterval (int k, int n) noexcept { return k >= 7 ? n : std::min (k, n); }
+    /** Les degrés d'une figure (depuis la note de l'anneau, d = son écart) ; rend le nombre de notes. */
+    inline int circFigure (int fig, int vb, int d, int n, int* out, double& stepQ) noexcept
+    {
+        const int c1 = chordOff (1, n), c2 = chordOff (2, n);
+        // notes de l'accord au-dessus de d (pour l'arpège et l'arrivée plus haute)
+        const auto chordAbove = [&] (int from) -> int
+        {
+            for (int o = 0; o < 4; ++o)
+                for (int t : { 0, c1, c2 })
+                    if (t + o * n > from) return t + o * n;
+            return from + n;
+        };
+        int m = 0;
+        switch (fig)
+        {
+            case cfRepeat: out[0] = out[1] = out[2] = 0; m = 3; break;
+            case cfRiseShort: out[0] = 0; out[1] = 1; out[2] = 2; m = 3; break;
+            case cfArp: { const int a = chordAbove (d), b = chordAbove (a); out[0] = 0; out[1] = a - d; out[2] = b - d; m = 3; break; }
+            case cfFall: out[0] = 0; out[1] = -1; out[2] = -2; m = 3; break;
+            case cfBrod: out[0] = 0; out[1] = 1; out[2] = 0; m = 3; break;
+            case cfTrill: out[0] = 0; out[1] = 1; out[2] = 0; out[3] = 1; m = 4; break;
+            case cfOctBounce: out[0] = 0; out[1] = n; out[2] = 0; m = 3; break;
+            case cfAppog: out[0] = 1; out[1] = 0; m = 2; break;
+            case cfDoubled: out[0] = out[1] = 0; m = 2; stepQ = std::min (stepQ, 0.0625); break;
+            default: out[0] = 0; m = 1; break;
+        }
+        if (vb < 0) return m;
+        switch (vb)
+        {
+            case cbHigher: out[m - 1] = chordAbove (d + out[m - 1]) - d; break;
+            case cbOctave: for (int i = 0; i < m; ++i) out[i] += n; break;
+            case cbInvert: for (int i = 0; i < m; ++i) out[i] = -out[i]; break;
+            case cbTriplet: while (m < 3) { out[m] = out[m - 1]; ++m; } stepQ = 1.0 / 6.0; break;
+            case cbDoubled:
+            {
+                const int mm = std::min (m, 4);
+                for (int i = mm - 1; i >= 0; --i) { out[2 * i] = out[i]; out[2 * i + 1] = out[i]; }
+                m = 2 * mm; stepQ *= 0.5; break;
+            }
+            case cbFirstUp: out[0] += 1; break;
+            default: break;
+        }
+        return m;
+    }
+    /** Ajoute d degrés à une valeur d'orbite (degrés avec « gamme seulement », sinon demi-tons). */
+    inline int circAdd (const Ctx& x, int value, int d) noexcept { return x.scaleOnly ? value + d : value + degreeSemis (x.scale, d); }
+
+    /** Toutes les notes du cercle dont la mère frappe pendant le cycle de vie cyc (≥ 0) : emit (k, const Hit&).
+        f : la fondamentale (orbite 0, au tempo). Les coups de la fondamentale viennent du générateur commun (son
+        rythme, sa grille, ses accents, sa fin de phrase, ses accords). */
+    template <typename Emit>
+    void circleNotes (const Orb& f, const Ctx& x, const CircleSet& s, long long cyc, Emit&& emit) noexcept
+    {
+        if (cyc < 0 || f.lq <= 0.0 || f.hits <= 0) return;
+        const double cq = s.cycQ, t0 = (double) cyc * cq, t1 = t0 + cq;
+        const int n = std::max (1, x.scaleSize);
+        // les coups de la fondamentale, du cycle et du suivant (pour savoir où tombe le prochain)
+        struct Ev { double t; float vel; int value; double gs; float len; int alt; int kind; };
+        constexpr int maxEv = 160;
+        Ev ev[maxEv];
+        int ne = 0;
+        const double L = f.lq;
+        for (auto c = std::max (0LL, (long long) std::floor ((t0 - 1.0) / L)); c <= (long long) std::floor ((t1 + cq) / L) && ne < maxEv; ++c)
+            tourHits (f, x, c, [&] (const Hit& h) {
+                if (ne >= maxEv || h.t < t0 - 1.0e-9 || h.t >= t1 + cq - 1.0e-9) return;
+                ev[ne++] = { h.t, h.vel, h.value, h.gapSec, h.len, h.alt, h.kind };
+            });
+        for (int i = 1; i < ne; ++i) { const auto e = ev[i]; int j = i - 1; while (j >= 0 && e.t < ev[j].t) { ev[j + 1] = ev[j]; --j; } ev[j + 1] = e; }
+        // les coups principaux du cycle (les mères des anneaux) ; le premier coup du cycle suivant
+        int idx[64]; int ni = 0; double nextT = t1 + cq;
+        for (int i = 0; i < ne; ++i)
+        {
+            if (ev[i].kind != 0) continue;
+            if (ev[i].t < t1 - 1.0e-9) { if (ni < 64) idx[ni++] = i; }
+            else { nextT = ev[i].t; break; }
+        }
+        // garde-fou : au plus 3 notes sur le même pas (1/48 de noire près)
+        double starts[256]; int ns = 0;
+        const auto room = [&] (double t) { int c = 0; for (int i = 0; i < ns; ++i) if (std::abs (starts[i] - t) < 1.0 / 48.0) ++c; return c < 3; };
+        const auto note = [&] (int k, double t, float vel, int value, double gsQ, float len, int alt, int j)
+        {
+            if (! room (t)) return false;
+            if (ns < 256) starts[ns++] = t;
+            emit (k, Hit { t, std::clamp (vel, 0.02f, 1.0f), value, std::max (1.0 / 64.0, gsQ) / x.qps, j, len, alt, 0, 0 });
+            return true;
+        };
+        // une figure jouée depuis t (base : la valeur de la fondamentale, d : l'écart), arrêtée avant `until`
+        struct Anchor { double t; int base; int alt; float vel; };
+        const auto figure = [&] (int k, double t, int base, int d, int cell, double until, float vel, int alt, int jBase, double* lastT) -> bool
+        {
+            int off[8]; double stepQ = circValQ (s.val[k]);
+            const int m = circFigure (s.fig[k], cell == 2 ? s.varb[k] : -1, d, n, off, stepQ);
+            const bool glide = s.glide[k] || (cell == 2 && s.varb[k] == cbGlide);
+            const bool acc = s.acc[k];
+            bool any = false;
+            int cnt = 0;
+            for (int i = 0; i < m; ++i) if (i == 0 || t + i * stepQ < until - 1.0e-9) cnt = i + 1;
+            for (int i = 0; i < cnt; ++i)
+            {
+                const double tt = t + i * stepQ;
+                const bool lastN = i == cnt - 1;
+                const double gsQ = lastN ? std::clamp (until - tt, stepQ, 4.0) : stepQ;
+                float len = glide && ! lastN ? -1.15f : 1.0f;
+                float v = vel * (i == 0 ? 1.0f : 0.85f);
+                if (acc && i == 0) { v = std::min (1.0f, v * 1.2f + 0.15f); if (len > 0.0f) len *= 1.25f; }
+                if (note (k, tt, v, circAdd (x, base, d + off[i]), gsQ, len, alt, jBase + i)) { any = true; if (lastT) *lastT = tt; }
+            }
+            return any;
+        };
+        // la fondamentale : sa vie, sa figure, le retour du motif (première note, dernière note)
+        Anchor anc[melOrbits][64] {}; int na[melOrbits] {};
+        {
+            const int cell = circCell (s, 0, cyc);
+            for (int q = 0; q < ni; ++q)
+            {
+                const auto& e = ev[idx[q]];
+                anc[0][na[0]++] = { e.t, e.value, e.alt, e.vel };
+                if (cell == 0) continue;
+                int value = e.value;
+                if ((s.ret == crFirst || s.ret == crBoth) && q == 0 && (cyc & 1) != 0) value = circAdd (x, value, chordOff (1, n));
+                if ((s.ret == crLast || s.ret == crBoth) && q == ni - 1 && ni > 1 && (cyc & 1) == 0) value = circAdd (x, value, chordOff (2, n));
+                const double until = q + 1 < ni ? ev[idx[q + 1]].t : nextT;
+                if (s.fig[0] == cfNote && cell == 1 && ! s.acc[0] && ! s.glide[0]) note (0, e.t, e.vel, value, e.gs * x.qps, e.len, e.alt, q);
+                else figure (0, e.t, value, 0, cell, until, e.vel, e.alt, q * 8, nullptr);
+            }
+            // les ornements et notes ajoutées de la fondamentale (fin de phrase…) jouent avec elle
+            if (cell != 0)
+                for (int i = 0; i < ne; ++i)
+                    if (ev[i].kind != 0 && ev[i].t >= t0 - 1.0e-9 && ev[i].t < t1 - 1.0e-9)
+                        note (0, ev[i].t, ev[i].vel, ev[i].value, ev[i].gs * x.qps, ev[i].len, ev[i].alt, 500 + i);
+        }
+        // les anneaux, du plus bas au plus haut (une mère est toujours plus bas)
+        for (int k = 1; k < melOrbits; ++k)
+        {
+            const int cell = circCell (s, k, cyc);
+            if (cell == 0) continue;
+            const int mo = s.mother[k] < k ? std::max (0, s.mother[k]) : 0;
+            const int cntM = na[mo];
+            const int d = circInterval (k, n);
+            for (int q = 0; q < cntM; ++q)
+            {
+                const auto& a = anc[mo][q];
+                bool take = true;
+                switch (s.ans[k])
+                {
+                    case caFirst: take = q == 0; break;
+                    case caLast: take = q == cntM - 1; break;
+                    case caEveryOther: take = (q & 1) == 0; break;
+                    case caStrong: take = std::abs (a.t - std::round (a.t)) < 1.0e-6; break;
+                    default: break;
+                }
+                if (! take) continue;
+                const double nextMother = q + 1 < cntM ? anc[mo][q + 1].t : (mo == 0 ? nextT : t1);
+                double t = a.t;
+                if (s.place[k] == cpCounter) t += 0.5 * (nextMother - a.t);
+                else t += circPlaceQ (s.place[k]);
+                if (t < t0 - 1.0 || t >= nextMother - 1.0e-9) continue;
+                double lastT = t;
+                const float vel = (float) (s.vel[k] * std::clamp ((double) a.vel / std::max (0.05, s.vel[0]), 0.6, 1.0));
+                if (figure (k, t, a.base, d, cell, nextMother, vel, a.alt, k * 1000 + q * 8, &lastT) && na[k] < 64)
+                    anc[k][na[k]++] = { lastT, a.base, a.alt, a.vel };
+            }
+        }
+    }
+
+    /** v8, à la FIN des synthés : le cercle (mode, retour du motif, durée d'une case de vie), puis pour chaque note
+        (la fondamentale, puis les anneaux 2de… octave) : mère, répond à, placement, figure, valeur, glissé,
+        variante B, accent, 8 cases de vie. Départ : la fondamentale joue toujours ; la quinte répond au contretemps,
+        une mesure sur deux, à l'octave sur la 8e. */
+    inline void addMelodicParamsV8 (grv::engine::ModuleDesc& m)
+    {
+        using grv::engine::C;
+        const std::vector<std::string> onOff { "Non", "Oui" };
+        m.params.push_back (C ("omcircle", "Orbitorium mode", { "Libre", "Cercle" }, 1));
+        m.params.push_back (C ("omret", "Orbitorium retour du motif", { "Identique", "Premi\xC3\xA8re note change", "Derni\xC3\xA8re note change", "Les deux" }, 0));
+        m.params.push_back (C ("omlife", "Orbitorium case de vie", { "1 mesure", "2 mesures", "1/2 mesure" }, 0));
+        static constexpr int fifth[8] { 0, 1, 0, 1, 0, 1, 0, 2 };
+        for (int k = 0; k < melOrbits; ++k)
+        {
+            const auto id = "om" + std::to_string (k + 1) + "c";
+            const auto nm = circRingNames()[(size_t) k] + " ";
+            m.params.push_back (C (id + "moth", nm + "m\xC3\xA8re", circRingNames(), 0));
+            m.params.push_back (C (id + "ans", nm + "r\xC3\xA9pond \xC3\xA0", { "Tous les coups", "Le premier", "Le dernier", "Un sur deux", "Temps forts" }, 0));
+            m.params.push_back (C (id + "place", nm + "placement", circPlaceNames(), k == 0 ? 0 : k == 4 ? cpCounter : 4));
+            m.params.push_back (C (id + "fig", nm + "figure", circFigNames(), 0));
+            m.params.push_back (C (id + "val", nm + "valeur", circValNames(), 1));
+            m.params.push_back (C (id + "glide", nm + "gliss\xC3\xA9", onOff, 0));
+            m.params.push_back (C (id + "varb", nm + "variante B", circVarBNames(), k == 4 ? cbOctave : k == 0 ? cbFirstUp : cbHigher));
+            m.params.push_back (C (id + "acc", nm + "accent", onOff, 0));
+            for (int i = 0; i < 8; ++i)
+                m.params.push_back (C (id + "l" + std::to_string (i + 1), nm + "vie " + std::to_string (i + 1), { "\xC2\xB7", "A", "B" }, k == 0 ? 1 : k == 4 ? fifth[i] : 0));
+        }
+    }
+
     /** Le générateur : appelé au début de chaque bloc (fil audio). trigger (orbite, son ou note, vélocité, écart en s). */
     struct Runner
     {
@@ -1890,6 +2158,7 @@ namespace grv::instruments::orbi
         int v3Base = -1;                                                           // v3 des synthés (-1 : absent)
         int v6Base = -1;                                                           // v6 des synthés : « Composition » (-1 : absent)
         int v7Base = -1, cmBase = -1;                                              // v7 : fin de phrase, « Joue » ; Mon motif A / B (synthés)
+        int v8Base = -1;                                                           // v8 : le cercle (synthés)
         bool mel = false;
         double freeT = 0.0;     // secondes depuis le départ de la lecture (orbites libres)
         bool wasPlaying = false;
@@ -1930,7 +2199,7 @@ namespace grv::instruments::orbi
             extBase = d.indexOf ("omprog"); extStride = extMelFields; extGlobals = extMelGlobals;
             v3Base = d.indexOf ("om1step");
             v6Base = d.indexOf ("omvoice");
-            v7Base = d.indexOf ("om1fper"); cmBase = d.indexOf ("omcmalen");
+            v7Base = d.indexOf ("om1fper"); cmBase = d.indexOf ("omcmalen"); v8Base = d.indexOf ("omcircle");
             keyBase = d.indexOf ("omkeymove");
             pathBase = d.indexOf ("omkp1");
             tunBase = d.indexOf ("tunsys");
@@ -1995,6 +2264,32 @@ namespace grv::instruments::orbi
                 b.fmot = std::clamp ((int) w[wMot], 0, (int) finMotifNames().size() - 1);
             }
             return b;
+        }
+        /** v8 : les réglages du cercle (synthés). */
+        CircleSet circleSet (const float* p) const noexcept
+        {
+            CircleSet s;
+            if (! mel || v8Base < 0) return s;
+            const auto* g = p + v8Base;
+            s.on = g[cgOn] > 0.5f;
+            s.ret = std::clamp ((int) g[cgRet], 0, 3);
+            static constexpr double cq[] { 4.0, 8.0, 2.0 };
+            s.cycQ = cq[std::clamp ((int) g[cgLife], 0, 2)];
+            for (int k = 0; k < melOrbits; ++k)
+            {
+                const auto* c = p + v8Base + circGlobals + k * circFields;
+                s.mother[k] = std::clamp ((int) std::lround (c[cMother]), 0, melOrbits - 1);
+                s.ans[k] = std::clamp ((int) std::lround (c[cAns]), 0, numCircAns - 1);
+                s.place[k] = std::clamp ((int) std::lround (c[cPlace]), 0, 9);
+                s.fig[k] = std::clamp ((int) std::lround (c[cFig]), 0, numCircFigs - 1);
+                s.val[k] = std::clamp ((int) std::lround (c[cVal]), 0, 4);
+                s.glide[k] = c[cGlide] > 0.5f;
+                s.varb[k] = std::clamp ((int) std::lround (c[cVarB]), 0, numCircVarBs - 1);
+                s.acc[k] = c[cAcc] > 0.5f;
+                for (int i = 0; i < 8; ++i) s.life[k][i] = std::clamp ((int) std::lround (c[cLife + i]), 0, 2);
+                s.vel[k] = std::clamp (p[base + globals + k * stride + oVel] / 100.0, 0.0, 1.0);
+            }
+            return s;
         }
         /** Le contexte commun (swing, gamme, accords, évolution). */
         Ctx context (const float* p, double ppq, double bpm) const noexcept
@@ -2093,6 +2388,9 @@ namespace grv::instruments::orbi
             bool anySolo = false;
             for (int k = 0; k < count; ++k) anySolo = anySolo || p[base + globals + k * stride + oSolo] > 0.5f;
             centrePad = std::clamp ((int) p[base + globals + oPad], 0, 15);
+            // v8 : le cercle (la fondamentale au tempo) remplace les orbites indépendantes
+            const auto cs = circleSet (p);
+            const bool circ = cs.on && orbit (p, 0).lq > 0.0;
             for (int k = 0; k < count; ++k)
             {
                 const auto* o = p + base + globals + k * stride;
@@ -2103,8 +2401,13 @@ namespace grv::instruments::orbi
                 const double c0 = tempo ? ppq / L : freeT / L;
                 fl[(size_t) k] *= (float) decay;
                 const auto frac = c0 - std::floor (c0);
-                phase[(size_t) k].store (on && b.hits > 0 ? (float) (b.back ? 1.0 - frac : frac) : -1.0f, std::memory_order_relaxed);
-                if (on && playing && b.hits > 0 && audible)
+                if (circ && k > 0)
+                {
+                    const double cf = ppq / cs.cycQ - std::floor (ppq / cs.cycQ);
+                    phase[(size_t) k].store (on ? (float) cf : -1.0f, std::memory_order_relaxed);
+                }
+                else phase[(size_t) k].store (on && b.hits > 0 ? (float) (b.back ? 1.0 - frac : frac) : -1.0f, std::memory_order_relaxed);
+                if (on && playing && b.hits > 0 && audible && ! circ)
                 {
                     // fenêtre du bloc, en noires (au tempo) ou en secondes (libre) ; on regarde en arrière de quoi
                     // retrouver les petits coups ajoutés et le swing
@@ -2124,6 +2427,31 @@ namespace grv::instruments::orbi
                         });
                 }
                 flash[(size_t) k].store (fl[(size_t) k], std::memory_order_relaxed);
+            }
+            // v8 : les notes du cercle (la fondamentale et ses anneaux), cycle de vie par cycle de vie
+            if (circ && on && playing)
+            {
+                const auto f = orbit (p, 0);
+                const double a1 = ppq + dq;
+                bool aud[melOrbits] {};
+                for (int k = 0; k < melOrbits && k < count; ++k)
+                {
+                    const auto* o = p + base + globals + k * stride;
+                    aud[k] = ! (o[oMute] > 0.5f) && (! anySolo || o[oSolo] > 0.5f);
+                }
+                const auto y0 = std::max (0LL, (long long) std::floor ((from - 2.0) / cs.cycQ));
+                const auto y1 = (long long) std::floor ((a1 + 0.5) / cs.cycQ);
+                for (auto y = y0; y <= y1 && y - y0 < 64; ++y)
+                    circleNotes (f, x, cs, y, [&] (int k, const Hit& h) {
+                        if (k < 0 || k >= melOrbits || ! aud[k] || h.t < from - 1.0e-12 || h.t >= a1 - 1.0e-12) return;
+                        if (kMove != kmNone || pathOn) curKey = keyNow (h.t);
+                        curAlt = h.alt; curLen = h.len;
+                        trigger (k, h.value, h.vel, h.gapSec);
+                        fl[(size_t) k] = 1.0f;
+                        flash[(size_t) k].store (1.0f, std::memory_order_relaxed);
+                        if (k == 0) centreHit = true;
+                        lastNote[(size_t) k].store ((float) noteOf (p + base, h.value), std::memory_order_relaxed);
+                    });
             }
             // variation d'ensemble : roulement final et son du premier temps (pas en solo)
             if (on && playing && ! mel && ensBase >= 0 && ! anySolo && (ensHasFill (x.ensVar) || x.ensFirst == efPad || x.ensFirst == efBoth))
@@ -2281,5 +2609,5 @@ namespace grv::instruments::orbi
     };
 
     /** Réglages de l'Orbitorium mélodique, toutes versions, à la FIN d'une description (synthés). */
-    inline void addMelodicAll (grv::engine::ModuleDesc& m) { addMelodicParams (m); addMelodicParamsV2 (m); addMelodicParamsV3 (m); addMelodicParamsV4 (m); addMelodicParamsV5 (m); addMelodicParamsV6 (m); addMelodicParamsV7 (m); }
+    inline void addMelodicAll (grv::engine::ModuleDesc& m) { addMelodicParams (m); addMelodicParamsV2 (m); addMelodicParamsV3 (m); addMelodicParamsV4 (m); addMelodicParamsV5 (m); addMelodicParamsV6 (m); addMelodicParamsV7 (m); addMelodicParamsV8 (m); }
 }

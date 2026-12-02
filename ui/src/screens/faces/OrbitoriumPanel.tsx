@@ -40,6 +40,7 @@ import { CHORD_Q, CM_MAX, CM_REST, ENS_BARS, EVOL_Q, FIN_BARS, FREE, GRID_SPQ, K
 import { OrbiFifths } from "./OrbiFifths";
 import { DRUM_PRESETS, MEL_PRESETS, STYLES, STYLE_DRUM, STYLE_MEL, resolveRoles, roleAccent, type OrbPreset } from "./orbiPresets";
 import { initValues, presetValues } from "./orbiApply";
+import { CIRCLE_PRESETS, RING_NAMES, circCell, circleNotes, circleSpan, circlePresetValues, readCircle, type CirclePreset } from "./orbiCircle";
 
 /** 29 nov. 2026 (soir) : nombre de degrés de chaque accordage de Mycélium (src/synth/Tuning.h, même ordre). */
 const TUN_COUNT = [12, 12, 12, 12, 12, 24, 19, 22, 31, 7, 5, 5, 7, 7, 8, 13];
@@ -203,6 +204,11 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     play: o.play, orn: o.orn, ornp: o.ornp, antic: o.antic,
     fper: o.fper, fges: o.fges, when: o.when, fmot: o.fmot,
   });
+  // 2 déc. 2026 (soir) : le cercle — la fondamentale (orbite 0) et ses sept écarts (orbites 1 à 7), comme le moteur
+  const cs = mel ? readCircle(get, has) : null;
+  const circ = !!cs && cs.on && (LEN_Q[orbits[0]?.len ?? 2] ?? 1) > 0;
+  const cycNow = circ && cs && tPos >= 0 ? Math.floor(tPos / cs.cycQ) : 0;
+  const cycNotes = (cyc: number) => { const out: [number, { t: number; value: number }][] = []; if (circ && cs) circleNotes(coreOrb(orbits[0], 0), ctx, cs, cyc, (k, h) => out.push([k, h])); return out; };
   /** Places des coups du premier tour (0..1), pour les marques de l'écran ; synthés : part du tour où la note est
       tenue (Durée : part de l'écart jusqu'au coup suivant). */
   const tourMarks = (o: Orbit, k: number) => {
@@ -237,6 +243,57 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     if (!c || !g) return;
     const W = c.width, H = c.height, cx = W / 2, cy = H / 2;
     g.fillStyle = "#0b0b12"; g.fillRect(0, 0, W, H);
+    if (circ && cs) {
+      // le cercle : la fondamentale au centre, un anneau par écart (plus loin = plus haut), les notes du cycle de vie en
+      // cours placées sur le tour, l'aiguille qui tourne ; une note de variante B en blanc
+      const ringR = (k: number) => (k === 0 ? W * 0.06 : W * (0.13 + (k - 1) * 0.055));
+      const t0 = cycNow * cs.cycQ;
+      for (let k = 1; k < 8; ++k) {
+        const used = cs.life[k].some((v) => v > 0);
+        const o = orbits[k], silent = o.mute || (anySolo && !o.solo);
+        g.strokeStyle = sel === k ? "rgba(255,255,255,0.8)" : used && !silent ? COLORS[k] + "88" : "rgba(255,255,255,0.08)";
+        g.lineWidth = sel === k ? 2 : 1; g.setLineDash(used ? [] : [3, 5]);
+        g.beginPath(); g.arc(cx, cy, ringR(k), 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+      }
+      // graduations des temps
+      g.strokeStyle = "rgba(255,255,255,0.18)"; g.lineWidth = 1;
+      for (let b = 0; b < cs.cycQ; ++b) { const a = (b / cs.cycQ) * Math.PI * 2 - Math.PI / 2; g.beginPath(); g.moveTo(cx + Math.cos(a) * W * 0.47, cy + Math.sin(a) * W * 0.47); g.lineTo(cx + Math.cos(a) * W * 0.49, cy + Math.sin(a) * W * 0.49); g.stroke(); }
+      const notes = cycNotes(cycNow);
+      for (const [k, h] of notes) {
+        const ph = (h.t - t0) / cs.cycQ, a = ph * Math.PI * 2 - Math.PI / 2, r = k === 0 ? W * 0.1 : ringR(k);
+        const o = orbits[k], silent = o.mute || (anySolo && !o.solo);
+        const lit = tPos >= h.t - 0.01 && tPos < h.t + 0.12;
+        const b = circCell(cs, k, cycNow) === 2;
+        g.globalAlpha = silent ? 0.3 : 1;
+        g.fillStyle = b ? "#ffffff" : COLORS[k]; g.shadowColor = COLORS[k]; g.shadowBlur = lit ? 18 : 0;
+        g.beginPath(); g.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, lit ? 6 : 3.5, 0, Math.PI * 2); g.fill();
+        if (b) { g.strokeStyle = COLORS[k]; g.lineWidth = 1.5; g.stroke(); }
+        g.shadowBlur = 0; g.globalAlpha = 1;
+      }
+      // la fondamentale
+      const flash = status[so + 17] ?? 0;
+      g.fillStyle = COLORS[0]; g.shadowColor = COLORS[0]; g.shadowBlur = 8 + 24 * flash;
+      g.beginPath(); g.arc(cx, cy, ringR(0) * (1 + 0.3 * flash), 0, Math.PI * 2); g.fill(); g.shadowBlur = 0;
+      if (sel === 0) { g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, ringR(0) + 6, 0, Math.PI * 2); g.stroke(); }
+      const cn = running && (status[so + 33] ?? -1) >= 0 ? status[so + 33] : melNote(0);
+      g.fillStyle = "#0b0b12"; g.font = "700 12px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(tc(noteName(cn)), cx, cy + 1);
+      // l'aiguille
+      if (tPos >= 0) {
+        const a = ((tPos - t0) / cs.cycQ) * Math.PI * 2 - Math.PI / 2;
+        g.strokeStyle = "rgba(255,255,255,0.55)"; g.lineWidth = 1.2;
+        g.beginPath(); g.moveTo(cx + Math.cos(a) * ringR(0) * 1.3, cy + Math.sin(a) * ringR(0) * 1.3); g.lineTo(cx + Math.cos(a) * W * 0.48, cy + Math.sin(a) * W * 0.48); g.stroke();
+      }
+      // les noms des anneaux, à gauche de l'axe
+      g.font = "10px ui-monospace, monospace"; g.textAlign = "right";
+      for (let k = 1; k < 8; ++k) {
+        const used = cs.life[k].some((v) => v > 0);
+        g.fillStyle = used ? COLORS[k] : "rgba(255,255,255,0.3)";
+        g.fillText(tc(RING_NAMES[k]), cx - 6, cy - ringR(k) + 0.5);
+      }
+      g.textBaseline = "alphabetic"; g.textAlign = "center"; g.fillStyle = "rgba(255,255,255,0.75)"; g.font = "11px ui-monospace, monospace";
+      g.fillText(tc(on ? (running ? `Case ${(((cycNow % 8) + 8) % 8) + 1} / 8` : "Lancez la lecture : le cercle tourne avec le morceau.") : "Orbitorium à l'arrêt"), cx, H - 10);
+      return;
+    }
     g.strokeStyle = "rgba(255,255,255,0.06)"; g.lineWidth = 1;
     g.beginPath(); g.moveTo(cx, 8); g.lineTo(cx, H - 8); g.moveTo(8, cy); g.lineTo(W - 8, cy); g.stroke();
     const rMin = W * 0.1, rMax = W * 0.47;
@@ -332,6 +389,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     const c = e.currentTarget, r = c.getBoundingClientRect();
     const x = ((e.clientX - r.left) / r.width - 0.5) * c.width, y = ((e.clientY - r.top) / r.height - 0.5) * c.height;
     const d = Math.hypot(x, y), W = c.width, rMin = W * 0.1, rMax = W * 0.47;
+    if (circ) { setSel(d < W * 0.1 ? 0 : Math.max(1, Math.min(7, Math.round((d / W - 0.13) / 0.055) + 1))); return; }
     if (d < rMin * 0.8) { setSel(0); return; }
     setSel(Math.max(1, Math.min(N - 1, Math.round(((d - rMin) / (rMax - rMin)) * (N - 2)) + 1)));
   };
@@ -398,7 +456,29 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     return Math.round((rnd(Math.max(1, steps)) / Math.max(1, steps)) * 1000) / 10;
   };
   // hasard guidé : de nouvelles idées dans le style choisi (cadenas respectés, le centre ne bouge pas)
+  // 2 déc. 2026 (soir) : hasard du cercle — un préréglage du style (des lignes vérifiées), puis une ou deux notes qui
+  // changent de vie ou de figure ; les notes sous cadenas ne bougent pas
+  const circVary = (count: number) => {
+    if (!cs) return;
+    const ks = [1, 2, 3, 4, 5, 6, 7].filter((k) => !orbits[k].lock && cs.life[k].some((v) => v > 0));
+    const pool = ks.length ? ks : [1, 2, 3, 4, 5, 6, 7].filter((k) => !orbits[k].lock);
+    for (let i = 0; i < count && pool.length; ++i) {
+      const k = pick(pool), id = `om${k + 1}c`;
+      switch (rnd(4)) {
+        case 0: lifeModel(k, pick(LIFE_MODELS.slice(0, 5))[1]); break;
+        case 1: set(`${id}fig`, pick([0, 1, 2, 3, 5, 7, 8])); break;
+        case 2: set(`${id}place`, pick([0, 2, 4, 6, 7])); break;
+        default: set(`${id}varb`, pick([0, 1, 2, 3, 5])); break;
+      }
+    }
+  };
+  const guidedCircle = () => {
+    const pool = CIRCLE_PRESETS.filter((x) => x.style === style);
+    applyCircle(pick(pool.length ? pool : CIRCLE_PRESETS));
+    circVary(1 + rnd(2));
+  };
   const guidedNew = () => {
+    if (circ) { guidedCircle(); return; }
     // 29 nov. 2026 : batteries — un rythme du style (un des préréglages du style, au hasard), puis deux ou trois
     // retouches dans le style (motif rythmique, variation de fin de phrase, probabilité) ; centre et cadenas
     // respectés (le centre change seulement s'il n'est pas sous cadenas : un breakbeat n'a pas de kick 4/4)
@@ -492,6 +572,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     showMessage(`Hasard guidé (${style}) : un rythme du style (« ${p.name} ») retouché. « ↶ » pour revenir.`, 3500);
   };
   const guidedVary = () => {
+    if (circ) { circVary(1 + rnd(2)); showMessage("Une ou deux notes changent de vie, de figure, de place ou de variante. « ↶ » pour revenir.", 3000); return; }
     const ks = orbits.map((_, k) => k).filter((k) => free[k] && orbits[k].hits > 0);
     if (ks.length === 0) { showMessage("Aucune orbite libre qui joue (cadenas ?)"); return; }
     snapshot();
@@ -525,9 +606,22 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     showMessage(`Préréglage « ${p.name} » (${p.style}, conseillé vers ${p.bpm} BPM). « ↶ » pour revenir.`, 4000);
   };
 
+  // 2 déc. 2026 (soir) : préréglages du cercle (le même système pour tous les instruments : seuls les réglages changent)
+  const applyCircle = (p: CirclePreset) => {
+    for (const [id, v] of circlePresetValues(p)) set(id, v);
+    kitCut();
+    setPresetName(p.name);
+    showMessage(`Cercle « ${p.name} » (${p.style}, conseillé vers ${p.bpm} BPM). « ↶ » pour revenir.`, 4000);
+  };
   // 30 nov. 2026 : « Init » — tout muet sauf le centre, un coup par temps
   const initAll = () => {
     snapshot();
+    if (circ) {
+      for (const [id, v] of circlePresetValues({ name: "", style: "", bpm: 120, tip: "", f: { len: 2, hits: 1, life: "AAAAAAAA" }, r: {} })) set(id, v);
+      kitCut(); setPresetName("");
+      showMessage("Init : la fondamentale seule, un coup par temps ; les sept anneaux se taisent (cases « · »). « ↶ » pour revenir.", 4000);
+      return;
+    }
     for (const [id, v] of initValues(m)) set(id, v);
     kitCut();
     setPresetName("");
@@ -632,6 +726,14 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
   // Imprimer : N mesures de l'Orbitorium recopiées dans le pattern édité de la piste (le pattern est remplacé)
   const computeHits = (nBars: number) => {
     const out: { pad: number; k: number; t: number; vel: number; gapSec: number; gate: number; len?: number; alt?: number; ci?: number }[] = [];
+    if (circ && cs) {
+      for (const [k, h] of circleSpan(coreOrb(orbits[0], 0), ctx, cs, 0, nBars * 4)) {
+        const o = orbits[k];
+        if (o.mute || (anySolo && !o.solo)) continue;
+        out.push({ pad: h.value, k, t: h.t, vel: h.vel, gapSec: h.gapSec, gate: o.gate, len: h.len, alt: h.alt, ci: 0 });
+      }
+      return out;
+    }
     orbits.forEach((o, k) => {
       if (o.hits <= 0 || o.mute || (anySolo && !o.solo)) return;
       for (const h of orbitHitsQ(coreOrb(o, k), ctx, nBars * 4)) out.push({ pad: h.value, k, t: h.t, vel: h.vel, gapSec: h.gapSec, gate: o.gate, len: h.len, alt: h.alt, ci: h.ci });
@@ -647,12 +749,17 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     const ensOn = ens && ((ctx.ensVar ?? 0) > 0 || (ctx.ensFirst ?? 0) > 0);
     if (ensOn) need = Math.max(need, ctx.ensBars ?? 4);
     orbits.forEach((o, k) => {
-      if (o.hits <= 0 || o.mute || (anySolo && !o.solo)) return;
+      if (o.hits <= 0 || o.mute || (anySolo && !o.solo) || (circ && k > 0)) return;
       const c = coreOrb(o, k);
       if (c.lq > 0) need = Math.max(need, c.lq / 4);
       if (c.lq > 0 && (c.fper ?? 0) > 0 && ((c.fges ?? 0) > 0 || (c.fmot ?? 0) > 0)) need = Math.max(need, c.fper ?? 0);
       if (c.lq > 0 && c.vari > 0) need = Math.max(need, (c.phrase * c.lq) / 4);
     });
+    if (circ && cs) {
+      need = Math.max(need, (8 * cs.cycQ) / 4); // les 8 cases de vie
+      const f = coreOrb(orbits[0], 0);
+      if ((f.fper ?? 0) > 0 && ((f.fges ?? 0) > 0 || (f.fmot ?? 0) > 0)) need = Math.max(need, f.fper ?? 0);
+    }
     if (mel) {
       const pr = PROGS[ctx.prog];
       if (pr && pr.length > 1) need = Math.max(need, (pr.length * ctx.chordQ) / 4);
@@ -1050,6 +1157,81 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     </div>
   );
 
+  // 2 déc. 2026 (soir) : le cercle — une ligne par note (la fondamentale, puis 2de… octave) avec ses 8 cases de vie, puis
+  // les réglages de la note choisie
+  const LIFE_MODELS: [string, string, string][] = [["Rare", "···A···B", "Une fois de temps en temps, la variante en fin de phrase"], ["Réponse", "A·A·A·AB", "Une mesure sur deux, la variante à la fin"],
+    ["Vivant", "·A···A·B", "Irrégulier : on ne sait pas quand elle revient"], ["Question / réponse", "AAABAAAB", "Trois fois la même, la quatrième change"],
+    ["Fin de phrase", "·······B", "Un événement sur la 8e case"], ["Toujours", "AAAAAAAA", "À chaque case"], ["Muette", "········", "Elle se tait"]];
+  const lifeSet = (k: number, i: number) => { if (!cs) return; set(`om${k + 1}cl${i + 1}`, (cs.life[k][i] + 1) % 3); };
+  const lifeModel = (k: number, model: string) => { for (let i = 0; i < 8; ++i) set(`om${k + 1}cl${i + 1}`, model[i] === "A" ? 1 : model[i] === "B" ? 2 : 0); };
+  const cellNow = tPos >= 0 ? ((cycNow % 8) + 8) % 8 : -1;
+  const circleRows = circ && cs ? RING_NAMES.map((nm, k) => {
+    const o = orbits[k], used = cs.life[k].some((v) => v > 0);
+    return (
+      <div key={k} role="button" tabIndex={0} className={`orbi-chip orbi-ring${k === sel ? " on" : ""}${!used || o.mute || (anySolo && !o.solo) ? " mute" : ""}`}
+        onClick={() => setSel(k)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSel(k); } }} style={{ "--oc": COLORS[k] } as React.CSSProperties}>
+        <i /><span className="orbi-chip-name">{tr(nm)}</span>
+        <span className="orbi-life" aria-label={tr("Ligne de vie")}>
+          {cs.life[k].map((v, i) => (
+            <button key={i} type="button" className={`orbi-cell c${v}${cellNow === i ? " now" : ""}${v === 2 && cs.life[k][(i + 7) % 8] === 2 ? " warn" : ""}`}
+              onClick={(e) => { e.stopPropagation(); lifeSet(k, i); }}
+              title={`${tr("Case")} ${i + 1} : ${v === 0 ? tr("se tait") : v === 1 ? tr("joue sa figure (A)") : tr("joue sa variante (B)")}${v === 2 && cs.life[k][(i + 7) % 8] === 2 ? tr(" — jamais deux B côte à côte : elle joue A") : ""}`}>{v === 0 ? "·" : v === 1 ? "A" : "B"}</button>
+          ))}
+        </span>
+        <button type="button" className={`orbi-ms${o.mute ? " is-m" : ""}`} title={tr("Coupure de la note")} aria-pressed={o.mute}
+          onClick={(e) => { e.stopPropagation(); set(`om${k + 1}mute`, o.mute ? 0 : 1); }}>M</button>
+        <button type="button" className={`orbi-ms${o.solo ? " is-s" : ""}`} title={tr("Solo de la note (plusieurs possibles)")} aria-pressed={o.solo}
+          onClick={(e) => { e.stopPropagation(); set(`om${k + 1}solo`, o.solo ? 0 : 1); }}>S</button>
+      </div>
+    );
+  }) : null;
+  const cName = (f: string) => { const id = `om${s}c${f}`; const q = m.params.find((x) => x.id === id); return q?.choices?.[Math.round(get(id))] ?? ""; };
+  const ringNote = (k: number) => { const n = SCALES[Math.max(0, Math.min(SCALES.length - 1, scale))].length; return noteName(melNote(k >= 7 ? n : Math.min(k, n))); };
+  const circCtls: Ctl[] = sel === 0
+    ? [{ id: `om${s}cfig`, k: "menu", label: "Figure", tip: "Ce que joue la fondamentale à chaque coup : la note seule, ou une petite figure (répétée, montée, rebond d'octave…)" },
+       { id: `om${s}cval`, k: "menu", label: "Valeur", tip: "Vitesse des notes de la figure" },
+       { id: `om${s}cvarb`, k: "menu", label: "Variante B", tip: "Ce qui change sur une case B : première note +1, arrivée plus haute, octave, renversée, en triolet, doublée, glissée" }]
+    : [{ id: `om${s}cmoth`, k: "menu", label: "Mère", tip: "La note à laquelle elle répond : la fondamentale, ou un anneau plus bas (pour chaîner 3 → 5 → 8). Une mère plus haute compte comme la fondamentale" },
+       { id: `om${s}cans`, k: "menu", label: "Répond à", tip: "Quels coups de la mère, dans la case : tous, le premier, le dernier, un sur deux, ceux des temps forts" },
+       { id: `om${s}cplace`, k: "menu", label: "Placement", tip: "Où elle se place par rapport au coup de la mère, en valeurs de notes : avec (accord), après une quadruple… une croche, au contretemps (milieu de l'écart), avant une triple ou une double (appoggiature)" },
+       { id: `om${s}cfig`, k: "menu", label: "Figure", tip: "La note seule, répétée 3-3-3, montée courte 3-4-5, arpège 3-5-8 (notes de l'accord), descente 5-4-3, broderie 3-4-3, trille, rebond d'octave, appoggiature, doublée. Une figure s'arrête avant le coup suivant de la mère" },
+       { id: `om${s}cval`, k: "menu", label: "Valeur", tip: "Vitesse des notes de la figure : croche, double, triolet de doubles, triple, quadruple" },
+       { id: `om${s}cvarb`, k: "menu", label: "Variante B", tip: "Ce qui change sur une case B : arrivée plus haute (3 → 5 → 8), octave, renversée (montée ↔ descente), en triolet, doublée, glissée, première note +1" },
+       { id: `om${s}gate`, label: "Durée", tip: "Durée de la dernière note de la figure : part de l'écart jusqu'au coup suivant de la mère" },
+       { id: `om${s}vel`, label: "Vélocité" }];
+  const circToggles: Ctl[] = [
+    { id: `om${s}cglide`, k: "toggle", label: "Glissé", on: 1, tip: "Les notes de la figure se chevauchent : sur un synthé monophonique à glissé (acid, basses), la hauteur glisse" },
+    { id: `om${s}cacc`, k: "toggle", label: "Accent", on: 1, tip: "La première note plus forte et plus longue (sur une 303, l'accent ouvre aussi le filtre). Rare : 1 à 3 par mesure" },
+  ];
+  const circLine = !cs ? "" : (() => {
+    const used = cs.life[sel].some((v) => v > 0);
+    if (!used) return tr("Elle se tait (toutes les cases à « · ») : touchez une case pour la faire vivre.");
+    const fig = cName("fig"), val = cName("val").toLowerCase(), vb = cName("varb").toLowerCase();
+    if (sel === 0) return `${tr("La fondamentale joue sur son rythme d'orbite")} · ${tr(fig)}${cs.fig[0] > 0 ? ` ${tr("en")} ${tr(val)}` : ""} · ${tr("case B")} : ${tr(vb)}`;
+    const mo = cs.mother[sel] < sel ? cs.mother[sel] : 0;
+    return `${tr(RING_NAMES[sel])} (${ringNote(sel)}) ${tr("répond à")} ${tr(RING_NAMES[mo]).toLowerCase()} — ${tr(cName("ans")).toLowerCase()}, ${tr(cName("place")).toLowerCase()} : ${tr(fig).toLowerCase()}${cs.fig[sel] > 0 ? ` ${tr("en")} ${tr(val)}` : ""} · ${tr("case B")} : ${tr(vb)}`;
+  })();
+  const circleSettings = circ && cs ? (
+    <>
+      <div className="orbi-title-row">
+        <h4 className="orbi-title" style={{ color: COLORS[sel] }}>{tr(RING_NAMES[sel])}{sel > 0 ? ` · ${ringNote(sel)}` : ""}</h4>
+      </div>
+      <div className="orbi-lifemodels">
+        <span className="orbi-ens-tag">{tr("Vie")}</span>
+        {LIFE_MODELS.map(([nm, model, tip]) => (
+          <button key={nm} type="button" onClick={() => lifeModel(sel, model)} title={`${tr(tip)} (${model.split("").join(" ")})`}>{tr(nm)}</button>
+        ))}
+      </div>
+      <p className="orbi-music">{circLine}</p>
+      {sel === 0 && ctlGroup("Rythme de la fondamentale", rhythmGroup)}
+      {ctlGroup(sel === 0 ? "Figure et variante" : "Comment elle répond", circCtls)}
+      <div className="orbi-toggles">
+        {circToggles.map((c) => <Control key={c.id} channel={channel} module={m} ctl={c} />)}
+      </div>
+      {sel === 0 && v7 && ctlGroup("Fin de phrase", finGroup.filter((c) => !c.id.endsWith("var") && !c.id.endsWith("phrase")))}
+    </>
+  ) : null;
+
   return (
     <div className={`orbi${phone ? " orbi--phone" : ""}`}>
       <div className="orbi-sky" ref={skyRef} style={skyMax ? { maxWidth: Math.min(520, skyMax) } : undefined}>
@@ -1060,6 +1242,9 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
           <Control channel={channel} module={m} ctl={{ id: ON, k: "toggle", label: "Orbitorium", on: 1, tip: mel ? "Les orbites jouent leurs notes pendant la lecture (le séquenceur à pas et le clavier jouent aussi)" : "Les orbites jouent la batterie pendant la lecture (le séquenceur à pas joue aussi)" }} />
           <Control channel={channel} module={m} ctl={{ id: SW, k: "small", label: "Swing", tip: "Retarde la deuxième double croche de chaque croche (50 % : droit, 66 % : ternaire)" }} />
           {!mel && pads.length > 1 && <Control channel={channel} module={m} ctl={{ id: "orbigrav", k: "small", label: "Gravité", tip: "À chaque coup du centre, les autres sons sont un instant baissés" }} />}
+          {mel && has("omcircle") && <Control channel={channel} module={m} ctl={{ id: "omcircle", k: "menu", label: "Mode", tip: "Cercle : la fondamentale au centre et ses sept écarts (2de… octave) ; chaque note répond à une autre et a sa ligne de vie. Libre : les orbites indépendantes d'avant (nappes, textures)" }} />}
+          {circ && <Control channel={channel} module={m} ctl={{ id: "omret", k: "menu", label: "Retour du motif", tip: "Le motif revient, mais pas à l'identique : la première note monte à la tierce une case sur deux, la dernière reste en suspens sur la quinte (question) puis se résout (réponse), ou les deux" }} />}
+          {circ && <Control channel={channel} module={m} ctl={{ id: "omlife", k: "menu", label: "Case de vie", tip: "Durée d'une case de la ligne de vie : une mesure (8 cases = 8 mesures), deux mesures ou une demi-mesure" }} />}
         </div>
         {v2 && <div className="orbi-presets">
           <div className="orbi-presets-row">
@@ -1067,13 +1252,18 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
             <select value={presetName} onChange={(e) => {
               const v = e.target.value;
               if (v.startsWith("mine:")) { void loadMine(v.slice(5)); return; }
+              if (circ) { const cp = CIRCLE_PRESETS.find((x) => x.name === v); if (cp) applyCircle(cp); else initAll(); return; }
               const p = presets.find((x) => x.name === v); applyPreset(p ?? null);
             }} title="Réglages de l'Orbitorium : les vôtres (« Mes orbites »), puis par style (le son de l'instrument ne change pas)">
               <option value="">— Réglages d'origine —</option>
               {mine.length > 0 && <optgroup label={tr("Mes orbites")}>{mine.map((n) => <option key={n} value={`mine:${n}`}>{n}</option>)}</optgroup>}
-              {[...new Set(presets.map((p) => p.style))].map((st) => (
-                <optgroup key={st} label={st}>{presets.filter((p) => p.style === st).map((p) => <option key={p.name} value={p.name} title={p.tip}>{p.name} · {p.bpm} BPM</option>)}</optgroup>
-              ))}
+              {circ
+                ? [...new Set(CIRCLE_PRESETS.map((p) => p.style))].map((st) => (
+                  <optgroup key={st} label={tr(`Cercle · ${st}`)}>{CIRCLE_PRESETS.filter((p) => p.style === st).map((p) => <option key={p.name} value={p.name} title={p.tip}>{p.name} · {p.bpm} BPM</option>)}</optgroup>
+                ))
+                : [...new Set(presets.map((p) => p.style))].map((st) => (
+                  <optgroup key={st} label={st}>{presets.filter((p) => p.style === st).map((p) => <option key={p.name} value={p.name} title={p.tip}>{p.name} · {p.bpm} BPM</option>)}</optgroup>
+                ))}
             </select>
           </label>
           {/* 30 nov. 2026 : Init, enregistrer l'Orbitorium (« Mes orbites »), mettre à la corbeille */}
@@ -1082,7 +1272,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
             title={`Range tous les réglages de l'Orbitorium sous un nom (pas le son) : ils reviennent en tête du menu, sur ${mel ? "n'importe quel synthé" : "n'importe quelle batterie"}`}>Enregistrer</button>}
           {userPresets && presetName.startsWith("mine:") && <button type="button" className="orbi-trash" onClick={() => { setSaving(null); setTrash({ what: "orbs", name: presetName.slice(5) }); }} title="Mettre ce préréglage à la corbeille">×</button>}
           </div>
-          {presetName && !presetName.startsWith("mine:") && <em>{presets.find((p) => p.name === presetName)?.tip}</em>}
+          {presetName && !presetName.startsWith("mine:") && <em>{(circ ? CIRCLE_PRESETS : presets).find((p) => p.name === presetName)?.tip}</em>}
         </div>}
         {saving?.what === "orbs" && orbiSaveForm}
         {trash?.what === "orbs" && orbiTrashConfirm}
@@ -1092,10 +1282,12 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
             <button type="button" onClick={scoped(guidedNew)} title={mel ? "De nouvelles notes, motifs et rythmes dans le style choisi (le centre et les cadenas restent)" : "De nouveaux rythmes dans le style choisi (le centre et les cadenas restent)"}>Nouveau</button>
             <button type="button" onClick={scoped(guidedVary)} title="Change un peu une ou deux orbites (départ, coups, motif, variation…)">Varier</button>
           </>}
+          {!circ && <>
           <button type="button" onClick={scoped(shufflePlaces)} title={mel ? "Mélange les notes des orbites (le centre et les orbites sous cadenas restent)" : "Mélange les sons des orbites (le centre et les orbites sous cadenas restent)"}>Hasard : places</button>
           {mel && <button type="button" onClick={scoped(shuffleNotes)} title="De nouvelles notes pour les orbites (seulement celles de la gamme quand « Gamme seulement » est en marche ; cadenas respectés)">Hasard : notes</button>}
           <button type="button" onClick={scoped(shuffleCycles)} title="Garde les sons à leur place, tire de nouveaux temps de cycle">Hasard : cycles</button>
           <button type="button" onClick={scoped(shuffleHits)} title="Tire de nouveaux nombres de coups">Hasard : coups</button>
+          </>}
         </div>
         {v2 && <div className="orbi-aim">
           <span className="orbi-ens-tag" title="Ce que Nouveau, Varier et les hasards ont le droit de changer ; le reste ne bouge pas">{tr("Le hasard touche")}</span>
@@ -1140,7 +1332,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
         {arpOn && <p className="orbi-arp" title="Les notes des orbites sont tenues le temps de leur durée ; l'arpège (mêmes réglages que celui de la piste) joue les notes tenues. Coupez l'arpège de la piste pour les entendre telles quelles.">Arpège en marche : les orbites jouent par l'arpège</p>}
         <div className="orbi-orbit">
           <div className="orbi-list">
-          {orbits.map((o, k) => (
+          {circ && cs ? circleRows : orbits.map((o, k) => (
             // 2 déc. 2026 (Henrico) : M et S sur chaque ligne, pour couper ou isoler des orbites en jouant (plusieurs solos possibles)
             <div key={k} role="button" tabIndex={0} className={`orbi-chip${k === sel ? " on" : ""}${o.hits === 0 || o.mute || (anySolo && !o.solo) ? " mute" : ""}`}
               onClick={() => setSel(k)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSel(k); } }} style={{ "--oc": colorOf(o, k) } as React.CSSProperties}>
@@ -1153,6 +1345,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
             </div>
           ))}
         </div>
+        {circ ? circleSettings : <>
         <div className="orbi-title-row">
           <h4 className="orbi-title" style={{ color: colorOf(cur, sel) }}>{sel === 0 ? "Centre" : `Orbite ${sel}`} · {label(cur.pad)}</h4>
           <span className="orbi-clip">
@@ -1190,6 +1383,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
         <div className="orbi-toggles">
           {ctls.filter((c) => c.k === "toggle").map((c) => <Control key={c.id} channel={channel} module={m} ctl={c} />)}
         </div>
+        </>}
         </div>
         {mel && v2 && <details className="orbi-more">
           <summary>{tr("Plus : forme de phrase, emprunts, force des accents, évolution, étendue du hasard")}</summary>

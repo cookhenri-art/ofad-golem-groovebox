@@ -6,7 +6,9 @@
 const MEL_GLOBALS = new Set(["omon", "omswing", "omscale", "omroot", "omoct", "omscaleonly", "omrange", "omprog", "omchord",
   "omevol", "omevolper", "omseed", "omkeymove", "omkeyper", "omkp1", "omkp2", "omkp3", "omkp4", "omkp5",
   // 30 nov. 2026 : « Composition » (comme le moteur)
-  "omvoice", "om7th", "ombass", "omform", "omborrow", "omaccf", "omacct"]);
+  "omvoice", "om7th", "ombass", "omform", "omborrow", "omaccf", "omacct",
+  // 2 déc. 2026 : le cercle (v8)
+  "omcircle", "omret", "omlife"]);
 
 export function isOrbiParamId(id: string): boolean {
   return id.startsWith("orbi") || /^o[mb]\d/.test(id) || MEL_GLOBALS.has(id);

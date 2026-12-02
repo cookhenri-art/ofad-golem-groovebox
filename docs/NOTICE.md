@@ -1152,6 +1152,25 @@ façade). Des **orbites** tournent autour d'un **centre** ; chacune joue à sa v
 fait la musique : polyrythmies, mélodies qui ne se répètent pas, phrases qui évoluent. Les orbites jouent pendant
 la lecture, avec le séquenceur à pas et le clavier.
 
+**Synthés : le Cercle** (mode de départ). Une note se tient par rapport à une autre : au centre la
+**fondamentale** (avec son rythme d'orbite : cycle, coups, départ, grille, accents, fin de phrase), autour un
+**anneau par écart** — 2de, 3ce, 4te, 5te, 6te, 7e, octave (plus loin = plus haut). Chaque note a sa **ligne de vie** :
+8 cases (une par mesure, ou par 2 mesures, ou par demi-mesure) qui valent **·** (elle se tait), **A** (elle joue sa
+figure) ou **B** (sa variante) ; on les touche comme les pas d'un séquenceur, la case en cours s'allume. Un anneau
+**répond** à sa mère (la fondamentale, ou un anneau plus bas pour chaîner 3 → 5 → 8) : à tous ses coups, au premier,
+au dernier, un sur deux ou aux temps forts ; il se **place** en valeurs de notes (avec, après une quadruple, une triple,
+un triolet, une double, une croche, au contretemps, avant une triple ou une double) et joue sa **figure** (la note,
+répétée 3-3-3, montée 3-4-5, arpège 3-5-8, descente, broderie, trille, rebond d'octave, appoggiature, doublée) dans sa
+**valeur** (croche… quadruple croche), avec **glissé** (les notes se chevauchent : la hauteur glisse sur un synthé
+monophonique) et **accent**. **Variante B** : arrivée plus haute, octave, renversée, en triolet, doublée, glissée,
+première note +1. **Retour du motif** : la première note monte à la tierce une case sur deux, la dernière reste en
+suspens sur la quinte puis se résout. Une seule harmonie pour tout (gamme, progression, voix des accords, cycle des
+quintes). Garde-fous : au plus 3 notes sur le même pas, une figure s'arrête avant le coup suivant de sa mère, jamais
+deux cases B côte à côte. Modèles de vie (Rare, Réponse, Vivant, Question / réponse, Fin de phrase, Toujours, Muette),
+**préréglages du cercle** par style (acid, techno, trance, psy, goa, hardcore, free party, deep house, liquid, piano,
+guitare, nappe), hasard guidé (Nouveau, Varier), « Imprimer » dans le pattern. Le mode **Libre** garde les orbites
+indépendantes (nappes, textures).
+
 - **Synthés** : le centre et **7 orbites**, chacune joue une **note de la gamme** (un degré) autour de la tonique.
   **Batteries** : le centre et **15 orbites**, chacune joue un **son du kit**.
 - **Chaque orbite** : cycle (de ¼ de temps à 16 mesures, ou libre en secondes), **coups** répartis sur le tour,

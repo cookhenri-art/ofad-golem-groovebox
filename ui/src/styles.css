@@ -5208,6 +5208,20 @@ html, body, #root { overflow: clip; }
 .orbi-ms.is-m { background: #e0503c; border-color: #e0503c; color: #fff; }
 .orbi-ms.is-s { background: #f2c230; border-color: #f2c230; color: #1a1622; }
 .orbi-chip.mute .orbi-ms { opacity: 1; }
+/* 2 déc. 2026 (soir) : le cercle — une ligne par note, ses 8 cases de vie (· A B), la case en cours allumée */
+.orbi-ring { grid-column: 1 / -1; }
+.orbi-ring .orbi-chip-name { width: 84px; flex: none; }
+.orbi-life { display: flex; gap: 2px; margin-left: auto; }
+.orbi-cell { width: 20px; height: 18px; padding: 0; font-size: 10px; font-weight: 700; line-height: 1; border-radius: 3px; border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.03); color: rgba(255, 255, 255, 0.4); cursor: pointer; }
+.orbi-cell.c1 { background: color-mix(in srgb, var(--oc) 38%, transparent); border-color: var(--oc); color: #fff; }
+.orbi-cell.c2 { background: #fff; border-color: var(--oc); color: #1a1622; }
+.orbi-cell.warn { outline: 1px dashed #e0503c; }
+.orbi-cell.now { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85); }
+.orbi-chip.mute .orbi-cell { opacity: 1; }
+.orbi-lifemodels { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 4px 0; }
+.orbi-lifemodels button { font-size: 11px; padding: 3px 7px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.04); color: inherit; cursor: pointer; }
+.orbi-lifemodels button:hover { border-color: rgba(255, 255, 255, 0.45); }
 .myc-pattern { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 4px; padding: 6px 4px; }
 .myc-pattern.is-off { opacity: 0.45; }
 .myc-step { height: 26px; border-radius: 4px; border: 1px solid rgba(255, 176, 46, 0.35); background: #171233; cursor: pointer; padding: 0; }
