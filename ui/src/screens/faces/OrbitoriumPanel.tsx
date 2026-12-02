@@ -50,6 +50,8 @@ const COLORS = ["#ffd166", "#ef476f", "#06d6a0", "#118ab2", "#f78c6b", "#9b6bff"
 const LEN_SHORT = ["1/4 t", "1/2 t", "1 t", "2 t", "3 t", "1 mes.", "5 t", "6 t", "7 t", "2 mes.", "3 mes.", "4 mes.", "8 mes.", "16 mes.", "libre"];
 const GRID_NAMES = ["", "croches", "doubles croches", "triples croches", "triolets de croches", "triolets de doubles"];
 const BARS = [1, 2, 4, 8, 16, 32];
+/** 2 déc. 2026 : grilles du pattern pour « Imprimer » : [division du pattern, pas par mesure] (de la plus simple à la plus fine) */
+const GRIDS: [number, number][] = [[2, 16], [3, 24], [4, 32], [6, 48], [7, 64]];
 /** 30 nov. 2026 : variations des synthés rangées par groupes (mêmes numéros que le moteur). */
 const MEL_VAR_GROUPS: [string, number[]][] = [
   ["Mélodie", [1, 2, 3, 4, 5, 8]],
@@ -659,6 +661,17 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     }
     return BARS.find((b) => b >= need - 1e-9) ?? 32;
   };
+  // 2 déc. 2026 (Henrico) : le pattern a des grilles en triolets et en triples croches — l'impression prend la
+  // plus simple qui tombe juste (doubles, triolets de doubles, triples croches, triolets de triples, quadruples),
+  // dans la limite de 512 pas ; sinon la plus simple où deux coups d'une ligne ne tombent jamais dans le même pas
+  // (le reste du décalage en micro-décalage) ; sinon la plus fine, et les coups serrés en répétitions dans le pas.
+  const pickGrid = (hs: { t: number; lane: number }[], nBars: number) => {
+    const fits = GRIDS.filter(([, spb]) => nBars * spb <= 512);
+    const onGrid = (spb: number) => hs.every((h) => { const x = (h.t * spb) / 4; return Math.abs(x - Math.round(x)) < 0.02; });
+    const noClash = (spb: number) => { const seen = new Set<string>(); for (const h of hs) { const k = `${h.lane}:${Math.round((h.t * spb) / 4)}`; if (seen.has(k)) return false; seen.add(k); } return true; };
+    return fits.find(([, spb]) => onGrid(spb)) ?? fits.find(([, spb]) => noClash(spb)) ?? fits[fits.length - 1];
+  };
+  const gridName = (spb: number) => (spb === 16 ? "doubles croches" : spb === 24 ? "triolets de doubles" : spb === 32 ? "triples croches" : spb === 48 ? "triolets de triples (doubles et triolets mêlés)" : "quadruples croches");
   const print = async () => {
     setConfirm(false);
     if (!focused) { showMessage("Choisissez d'abord cette piste"); return; }
@@ -666,6 +679,8 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     const bars = barsSel > 0 ? barsSel : want;
     const short = barsSel > 0 && barsSel < want ? ` La phrase entière fait ${want} mesures (fins de phrase, breaks) : choisissez « Phrase entière » pour tout avoir.` : "";
     const hits = computeHits(bars);
+    const [div, spb] = pickGrid(hits.map((h) => ({ t: h.t, lane: mel ? h.k * 64 + (h.ci ?? 0) : h.pad })), bars);
+    const sq = spb / 4; // pas par noire
     if (mel) {
       // synthé : une ligne par orbite, sa note et sa durée (en 1/8 de pas)
       const notes = new Map<string, [number, number, number, number, number, number]>();
@@ -679,11 +694,11 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
         return extraLane.get(key)!;
       };
       for (const h of hits) {
-        const s16 = h.t * 4, st = Math.round(s16);
-        if (st >= bars * 16) continue;
+        const s16 = h.t * sq, st = Math.round(s16);
+        if (st >= bars * spb) continue;
         const micro = Math.max(-32, Math.min(32, Math.round((s16 - st) * 64)));
         const vel = Math.max(1, Math.min(127, Math.round(h.vel * 127)));
-        const len8 = Math.max(1, Math.min(128, Math.round(hitLenSec(h, h.gate * 100) * qps * 4 * 8)));
+        const len8 = Math.max(1, Math.min(128, Math.round(hitLenSec(h, h.gate * 100) * qps * sq * 8)));
         const lane = laneOf(h.k, h.ci ?? 0);
         if (lane < 0) continue;
         // 29 nov. 2026 : dans la tonalité du moment (cycle des quintes)
@@ -693,8 +708,8 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
         notes.set(`${lane}:${st}`, [lane, st, vel, micro, tuned ? tunKey(h.pad, ky.add) : Math.max(0, Math.min(127, rootNote + ky.add + (scaleOnly ? degreeSemis(ky.scale, h.pad) : h.pad) + (h.alt ?? 0))), len8]);
       }
       await actions.seq("seqClearTrack");
-      await actions.seq("seqDivision", 2);
-      await actions.seq("seqTrackLength", bars * 16);
+      await actions.seq("seqDivision", div);
+      await actions.seq("seqTrackLength", bars * spb);
       const flatN = [...notes.values()];
       if (hasNative("seqSetNotes")) {
         for (let i = 0; i < flatN.length; i += 170) await actions.seq("seqSetNotes", ...flatN.slice(i, i + 170).flat());
@@ -702,30 +717,37 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
         for (const [l, st, v, mi, nt, ln] of flatN) { await actions.seq("seqSetStep", l, st, v); await actions.seq("seqSetNote", l, st, nt); await actions.seq("seqSetLength8", l, st, ln); if (mi) await actions.seq("seqSetMicro", l, st, mi); }
       }
       set(ON, 0);
-      showMessage(`${flatN.length} notes imprimées sur ${bars} mesure${bars > 1 ? "s" : ""} dans le pattern (une ligne par orbite). Orbitorium mis à l'arrêt (sinon il jouerait en double).${short}`, short ? 7000 : 5000);
+      showMessage(`${flatN.length} notes imprimées sur ${bars} mesure${bars > 1 ? "s" : ""} dans le pattern, en ${gridName(spb)} (une ligne par orbite). Orbitorium mis à l'arrêt (sinon il jouerait en double).${short}`, short ? 7000 : 5000);
       return;
     }
     const steps = new Map<string, [number, number, number, number]>();
+    const count = new Map<string, number>(); // coups d'un même son dans un même pas : répétitions dans le pas
     for (const h of hits) {
-      const s16 = h.t * 4, s = Math.round(s16);
-      if (s >= bars * 16) continue;
+      const s16 = h.t * sq, s = Math.round(s16);
+      if (s >= bars * spb) continue;
       const micro = Math.max(-32, Math.min(32, Math.round((s16 - s) * 64)));
       const vel = Math.max(1, Math.min(127, Math.round(h.vel * 127)));
       const key = `${h.pad}:${s}`;
+      count.set(key, (count.get(key) ?? 0) + 1);
       const prev = steps.get(key);
-      if (!prev || prev[2] < vel) steps.set(key, [h.pad, s, vel, micro]);
+      if (!prev || prev[2] < vel) steps.set(key, [h.pad, s, vel, prev ? Math.min(prev[3], micro) : micro]);
     }
     await actions.seq("seqClearTrack");
-    await actions.seq("seqDivision", 2); // double croche
-    await actions.seq("seqTrackLength", bars * 16);
+    await actions.seq("seqDivision", div);
+    await actions.seq("seqTrackLength", bars * spb);
     const flat = [...steps.values()];
     if (hasNative("seqSetSteps")) {
       for (let i = 0; i < flat.length; i += 256) await actions.seq("seqSetSteps", ...flat.slice(i, i + 256).flat());
     } else {
       for (const [l, s, v, mi] of flat) { await actions.seq("seqSetStep", l, s, v); if (mi) await actions.seq("seqSetMicro", l, s, mi); }
     }
+    // coups plus serrés que la grille : répétitions dans le pas (2 à 8), groupées par nombre
+    const byN = new Map<number, [number, number][]>();
+    for (const [key, n] of count) if (n > 1) { const [l, st] = key.split(":").map(Number); byN.set(Math.min(8, n), [...(byN.get(Math.min(8, n)) ?? []), [l, st]]); }
+    for (const [n, cells] of byN) await actions.extras("stepsRatchet", JSON.stringify(cells), n, 0);
+    const ratcheted = [...byN.values()].reduce((a, c) => a + c.length, 0);
     set(ON, 0);
-    showMessage(`${flat.length} coups imprimés sur ${bars} mesure${bars > 1 ? "s" : ""} dans le pattern${hits.length > flat.length ? " (les coups plus serrés qu'une double croche sont regroupés : roulements et flams s'entendent mieux en laissant l'Orbitorium jouer)" : ""}. Orbitorium mis à l'arrêt (sinon il jouerait en double).${short}`, short ? 7000 : 5500);
+    showMessage(`${flat.length} coups imprimés sur ${bars} mesure${bars > 1 ? "s" : ""} dans le pattern, en ${gridName(spb)}${ratcheted ? ` (${ratcheted} pas avec répétitions pour les roulements plus serrés que la grille)` : ""}. Orbitorium mis à l'arrêt (sinon il jouerait en double).${short}`, short ? 7000 : 5500);
   };
 
   // Lire le pattern : chaque son du pattern édité devient une orbite (exacte quand ses coups sont réguliers)

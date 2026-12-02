@@ -1263,7 +1263,9 @@ la lecture, avec le séquenceur à pas et le clavier.
   base ; le retour en arrière général (↶, Ctrl+Z) défait un hasard,
   **Copier / Coller** une orbite (aussi vers un autre instrument), et **Imprimer** : 1 à 32 mesures de
   l'Orbitorium recopiées dans le pattern de la piste ; **Phrase entière** (choix d'origine) prend toute la longueur
-  réglée (fins de phrase, breaks, variations, cycles longs, jusqu'à 32 mesures).
+  réglée (fins de phrase, breaks, variations, cycles longs, jusqu'à 32 mesures). L'impression choisit la grille du
+  pattern qui tombe juste : doubles croches, triolets de doubles, triples croches, ou la grille fine qui mêle doubles
+  et triolets (dans la limite de 512 pas) ; un roulement plus serré que la grille s'écrit en répétitions dans le pas.
 - **M et S sur la liste des orbites** : chaque ligne (le centre et les orbites 1 à 15) a son **M** (coupure) et son
   **S** (solo, plusieurs à la fois), pour jouer en direct sans descendre dans la page ; rappeler un préréglage les
   remet à zéro. Le **Cadenas** reste en bas de l'orbite choisie. Sur une batterie, le réglage **Sens** n'apparaît plus
