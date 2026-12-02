@@ -1144,8 +1144,9 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
   const allCtls: Ctl[] = [...ctls, ...musicCtls, ...finCtls];
   const ctlsOf = (set: string[]) => set.flatMap((f) => allCtls.filter((c) => c.k !== "toggle" && sfx(c) === f)); // dans l'ordre donné
   const rhythmGroup = ctlsOf(["len", "hits", "rot", "grid", "dir", "free", "gate", "vel", "prob", "acc"]);
-  const notesGroup = ctlsOf(["motif", "amb", "mlen", "step", "shift", "follow", "play", "rmotif"]);
-  const finGroup = ctlsOf(["fper", "fges", "fmot", "when", "var", "phrase"]);
+  // 2 déc. 2026 (Henrico) : « Joue » (quelles mesures) à côté du motif, car elle change la façon dont le motif est joué
+  const notesGroup = ctlsOf(["motif", "amb", "mlen", "step", "shift", "follow", "play", "rmotif", "when"]);
+  const finGroup = ctlsOf(["fper", "fges", "fmot", "var", "phrase"]);
   const ornGroup = ctlsOf(["orn", "ornp", "antic"]);
   const ctlGroup = (title: string, list: Ctl[], extra?: React.ReactNode) => (list.length > 0 || extra) && (
     <div className="orbi-sub">
@@ -1228,7 +1229,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
       <div className="orbi-toggles">
         {circToggles.map((c) => <Control key={c.id} channel={channel} module={m} ctl={c} />)}
       </div>
-      {sel === 0 && v7 && ctlGroup("Fin de phrase", finGroup.filter((c) => !c.id.endsWith("var") && !c.id.endsWith("phrase")))}
+      {sel === 0 && v7 && ctlGroup("Fin de phrase", [...finGroup.filter((c) => !c.id.endsWith("var") && !c.id.endsWith("phrase")), ...ctlsOf(["when"])])}
     </>
   ) : null;
 
