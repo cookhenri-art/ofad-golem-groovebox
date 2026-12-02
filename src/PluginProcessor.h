@@ -127,6 +127,9 @@ public:
     bool canRedo() const { return ! redoStack.empty(); }
     void takePhoto();
     bool recallPhoto();
+    /** 2 déc. 2026 (Henrico) : rappel de la photo qui garde les pistes et les effets ajoutés depuis la photo
+        (réglage « Photo : garder les ajouts » ; sinon le rappel remet tout comme sur la photo). */
+    std::atomic<bool> photoKeepAdded { false };
     bool hasPhoto() const { return photo.isValid(); }
     /** Garde le tampon de l'enregistreur d'une piste « sampler de performance » dans un emplacement d'échantillon. */
     juce::String keepRecording (int track, int lane, int index); // v0.42 : enregistreur de la piste interne « lane »
@@ -543,6 +546,7 @@ private:
         échantillons gardés. */
     void restoreSnapshot (const juce::ValueTree& snapshot);
     juce::ValueTree snapshotForHistory() const;
+    void keepAdditions (juce::ValueTree& photoCopy) const; // 2 déc. 2026 : rappel qui garde les ajouts
     /** Range l'état courant dans l'historique s'il a changé depuis la dernière étape. */
     bool commitHistory();
     /** Oublie les étapes les plus anciennes quand les échantillons gardés dépassent le budget mémoire. */

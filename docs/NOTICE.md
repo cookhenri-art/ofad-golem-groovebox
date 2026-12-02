@@ -25,7 +25,7 @@ Cette notice donne les bases ; le détail des instruments et des effets est dans
 <figure class="wide"><img src="img/appareil-reperes.jpg" alt="Les commandes générales, numérotées"><figcaption>Où sont les commandes générales</figcaption></figure>
 
 1. **Ouvrir le synthé** : la façade de l'instrument de la piste, en grand.
-2. **Annuler / Rétablir** (Ctrl + Z / Ctrl + Y), **Photo** et **Rappel** de tous les réglages, **Mod. boutons**.
+2. **Annuler / Rétablir** (Ctrl + Z / Ctrl + Y), **Photo** et **Rappel** de tous les réglages (Réglages › Rappel de la photo : **tout remettre** comme sur la photo, ou **garder les pistes et effets ajoutés** depuis), **Mod. boutons**.
 3. **Audio** : l'écran AUDIO — enregistrer le master, des pistes, des retours ou l'entrée, avec une chaîne d'effets (appui long : démarrer tout de suite).
 4. **Plein écran** (F11).
 5. Le **rail** : les **8 écrans** (Piste, Clips, Séq., Son, FX, Mix., Scène, ⚙ Réglages).
@@ -1251,7 +1251,10 @@ la lecture, avec le séquenceur à pas et le clavier.
   mesure. 58 pour les batteries, dont 16 avec une fin de phrase sur un son (relance du clap, roulement de caisse,
   trou du kick…) (trance, psytrance, techno,
   breakbeat, big beat, électro, drum & bass, dubstep, hardcore, free party, montées et breaks). **Hasard guidé**
-  dans le style (Nouveau : sur un synthé, un préréglage du style avec une retouche ; Varier ; Annuler),
+  dans le style (Nouveau : sur un synthé, un préréglage du style avec une retouche ; Varier ; les hasards) ; la ligne
+  **Le hasard touche** choisit les orbites (C, 1, 2…) et les familles de réglages (notes ou sons, rythme, motif, fin
+  de phrase, accents, gamme / accords ou tout le kit) que le hasard a le droit de changer : le reste garde la même
+  base ; le retour en arrière général (↶, Ctrl+Z) défait un hasard,
   **Copier / Coller** une orbite (aussi vers un autre instrument), et **Imprimer** : 1 à 32 mesures de
   l'Orbitorium recopiées dans le pattern de la piste.
 - **Arpège** : quand l'arpège de la piste est en marche, les orbites jouent par l'arpège.

@@ -75,6 +75,13 @@ const SHOTS = {
   "pc-orbi-fin-batterie": { run: async (p) => { await open(p, "Batteries", "Club 90"); await page(p, "Orbitorium"); await orbiPreset(p, "Trance 4/4");
       await p.locator(".orbi-chip").nth(1).evaluate((e) => e.click()); await wait(p, 400); },
     post: async (p) => { await p.locator(".orbi-orbit .orbi-ens-tag").filter({ hasText: new RegExp(`^${rx(T("Fin de phrase"))}$`, "i") }).first().evaluate((e) => e.scrollIntoView({ block: "center" })); await wait(p, 400); } },
+  // 2 déc. 2026 : la ligne « Le hasard touche » (orbites 1 et 2, rythme et motif seulement)
+  "pc-orbi-aim": { run: async (p) => { await open(p, "Polys", "Good Doctor 2"); await page(p, "Orbitorium"); await orbiPreset(p, "Question / réponse à deux orbites");
+      const b = p.locator(".orbi-aim button");
+      for (const i of [1, 4, 5, 6, 7, 8, 9]) await b.nth(i).evaluate((e) => e.click());
+      for (const t of [T("Notes"), T("Fin de phrase"), T("Accents"), T("Gamme / accords")]) await p.locator(".orbi-aim button").filter({ hasText: new RegExp(`^${rx(t)}$`) }).first().evaluate((e) => e.click());
+      await wait(p, 300); },
+    post: async (p) => { await p.locator(".orbi-aim").first().evaluate((e) => e.scrollIntoView({ block: "center" })); await wait(p, 300); } },
   // vérification : tout le panneau de droite, en tranches (le panneau défile dans la façade)
   "verif-panneau": { run: async (p) => { await open(p, "Polys", "Good Doctor 2"); await page(p, "Orbitorium");
       await orbiPreset(p, process.env.ORBI_PRESET || "Question / réponse à deux orbites"); await p.locator(".orbi-chip").nth(+(process.env.ORBI_CHIP || 2)).evaluate((e) => e.click()); await wait(p, 400); },

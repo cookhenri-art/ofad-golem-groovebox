@@ -965,6 +965,8 @@ juce::WebBrowserComponent::Options GrooveboxEditor::createOptions()
     fn ("redo", [&proc, histJson] (const Args&, Completion done) { const auto ok = proc.redo(); done (histJson (ok)); });
     fn ("takePhoto", [&proc, histJson] (const Args&, Completion done) { proc.takePhoto(); done (histJson (true)); });
     fn ("recallPhoto", [&proc, histJson] (const Args&, Completion done) { const auto ok = proc.recallPhoto(); done (histJson (ok)); });
+    // 2 déc. 2026 : réglage du rappel de la photo (Réglages) : garder les pistes et les effets ajoutés depuis la photo
+    fn ("setPhotoMode", [&proc] (const Args& a, Completion done) { proc.photoKeepAdded.store (boolArg (a, 0)); done (true); });
 
     // Plein écran (application autonome) : la fenêtre prend tout l'écran, ou revient en fenêtre.
     // Réponse : "on", "off", ou "host" (dans un logiciel hôte, la fenêtre appartient à l'hôte).

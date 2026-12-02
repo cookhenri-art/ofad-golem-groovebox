@@ -70,6 +70,7 @@ export interface UiState {
   remote: boolean;              // 1.1 : mode télécommande (le téléphone pilote GOLEM sur le PC ou un appareil MIDI)
   muteTarget: "pads" | "tracks"; // v0.31 : rôle Couper sur une batterie — ses pads (sons) ou les 16 pistes
   faceBig: boolean;            // façades jamais réduites sous leur taille normale (sinon défilement vertical)
+  photoKeep: boolean;          // 2 déc. 2026 : le rappel de la photo garde les pistes et les effets ajoutés depuis
   sampleEdit?: { track: number; index: number } | null; // 1.1 : éditeur d'échantillon unique ouvert (plein écran)
   audioScreen?: boolean;       // 1.1 : écran AUDIO (enregistrement et traitement) ouvert
   vecFull?: boolean;           // v0.46 fix22 : pavé vectoriel en grand (tout l'écran)
@@ -163,7 +164,7 @@ let state: AppState = {
     screen: "sequence", page: 0, lane: 0, step: null, stepEdit: false, editSlot: null, editBreak: false,
     soundTab: "", soundSection: 0, fxSlot: 0, fxTab: "", fxSection: 0, modSlot: 0, mixerBank: 0, mixerFirst: 0,
     padMode: "play", octave: 0, scale: 0, root: 0, padLevels: false, rollBase: 36, rollOne: readPref("rollOne", false), shift: false, browserFamily: "Batteries", browserIndex: 0, sceneBank: 0, message: null, trackClip: null,
-    selection: [], selectMode: false, paint: false, copyDrag: false, modAssign: null, macroAssign: null, knobAssign: null, modPanel: null, knobLfoAssign: null, face: false, pedals: false, fullscreen: false, launchView: "grid", rowPage: 0, seqView: "notes", launchAll: readPref("launchAll", true), curveAnim: readPref("curveAnim", true), curveAutoOff: null, remote: false, muteTarget: readPref("muteTracks", false) ? "tracks" : "pads", faceBig: readPref("faceBig", true),
+    selection: [], selectMode: false, paint: false, copyDrag: false, modAssign: null, macroAssign: null, knobAssign: null, modPanel: null, knobLfoAssign: null, face: false, pedals: false, fullscreen: false, launchView: "grid", rowPage: 0, seqView: "notes", launchAll: readPref("launchAll", true), curveAnim: readPref("curveAnim", true), curveAutoOff: null, remote: false, muteTarget: readPref("muteTracks", false) ? "tracks" : "pads", faceBig: readPref("faceBig", true), photoKeep: readPref("photoKeep", false),
   },
 };
 
@@ -398,7 +399,7 @@ async function refreshLaunch() { set({ launch: await callJson<LaunchData>("getLa
 export const tickHooks: { uc?: (list: [number, number][]) => void } = {};
 async function refreshMidi() { set({ midi: await callJson<MidiData>("getMidi") }); }
 async function refreshMacros() { set({ macros: (await callJson<MacroData[]>("getMacros")) ?? [] }); }
-async function refreshEverything() { await refreshTracks(); await refreshAllChannels(); await refreshPattern(); await refreshScenes(); await refreshLaunch(); await refreshMidi(); await refreshMacros(); }
+async function refreshEverything() { void call("setPhotoMode", state.ui.photoKeep); await refreshTracks(); await refreshAllChannels(); await refreshPattern(); await refreshScenes(); await refreshLaunch(); await refreshMidi(); await refreshMacros(); }
 
 /** Vrai si le moteur propose cette fonction native (le faux moteur du navigateur en propose moins). */
 /** 1.1 : messages de la télécommande reçus du PC (src/remote). */
@@ -1158,7 +1159,9 @@ export const actions = {
   async redo() { await history("redo", "Rétabli", "Rien à rétablir"); },
   /** Photo de tous les réglages, rappelée d'un bouton (le rappel s'annule avec Ctrl+Z). */
   async takePhoto() { await history("takePhoto", "Photo prise : « Rappel » y revient à tout moment", ""); },
-  async recallPhoto() { await history("recallPhoto", "Photo rappelée (Ctrl+Z pour revenir avant)", "Aucune photo prise"); },
+  async recallPhoto() { await call("setPhotoMode", state.ui.photoKeep); await history("recallPhoto", state.ui.photoKeep ? "Photo rappelée, pistes et effets ajoutés gardés (Ctrl+Z pour revenir avant)" : "Photo rappelée (Ctrl+Z pour revenir avant)", "Aucune photo prise"); },
+  /** 2 déc. 2026 : rappel de la photo — tout remettre (false) ou garder les pistes et effets ajoutés depuis (true). */
+  async setPhotoMode(keep: boolean) { set({ ui: { ...state.ui, photoKeep: keep } }); writePref("photoKeep", keep); await call("setPhotoMode", keep); },
   /** Enregistreur de la piste (sampler de performance) : 0 = départ / arrêt (ou cycle de la boucle), 1 = arrêter, 2 = effacer. */
   recordAction(track: number, action: 0 | 1 | 2) { void call("recordAction", track, action); },
   async keepRecording(track: number, lane: number, index: number) {

@@ -70,7 +70,7 @@ export function SettingsScreen() {
   const route = midi.route ?? { note: 0, ctrl: 0, ctrlOn: true, tracks: [] };
   const recQuant = useStore((s) => s.pattern?.recQuant ?? 100);
   const launch = useStore((s) => s.launch);
-  const ui = { launchAll: useStore((s) => s.ui.launchAll), curveAnim: useStore((s) => s.ui.curveAnim), curveAutoOff: useStore((s) => s.ui.curveAutoOff) };
+  const ui = { launchAll: useStore((s) => s.ui.launchAll), curveAnim: useStore((s) => s.ui.curveAnim), curveAutoOff: useStore((s) => s.ui.curveAutoOff), photoKeep: useStore((s) => s.ui.photoKeep) };
   const files = hasNative("saveProject");
   // v0.46 fix27 : retour visuel des boutons du projet
   const [lit, setLit] = useState<string | null>(null);
@@ -232,6 +232,13 @@ export function SettingsScreen() {
             <span className="settings-label">Coupure et solo des pistes</span>
             <button type="button" className={`touch touch--small${!launch?.muteTails ? " touch--on" : ""}`} onClick={() => void actions.setMuteTails(false)}>Coupe le son tout de suite</button>
             <button type="button" className={`touch touch--small${launch?.muteTails ? " touch--on" : ""}`} onClick={() => void actions.setMuteTails(true)}>Laisse finir les sons et les traînes</button>
+          </div>
+          <div className="settings-row">
+            <span className="settings-label">Rappel de la photo</span>
+            <button type="button" className={`touch touch--small${!ui.photoKeep ? " touch--on" : ""}`} onClick={() => void actions.setPhotoMode(false)}
+              title="Le rappel remet GOLEM exactement comme sur la photo : les pistes et les effets ajoutés depuis disparaissent">Tout remettre comme sur la photo</button>
+            <button type="button" className={`touch touch--small${ui.photoKeep ? " touch--on" : ""}`} onClick={() => void actions.setPhotoMode(true)}
+              title="Le rappel remet les réglages de ce qui existait sur la photo ; les pistes et les effets ajoutés depuis restent, avec leurs réglages">Garder les pistes et effets ajoutés</button>
           </div>
           <div className="settings-row">
             <span className="settings-label">Grille de lancement</span>

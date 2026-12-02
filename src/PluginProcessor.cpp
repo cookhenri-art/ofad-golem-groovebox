@@ -4517,6 +4517,81 @@ void GrooveboxProcessor::takePhoto()
     photo = committed;
 }
 
+// 2 déc. 2026 (Henrico) : « garder les ajouts ». Ce qui a été ajouté depuis la photo (une piste qui était vide
+// sur la photo, un effet sur un emplacement vide, un effet de pad) est recopié de l'état actuel dans la copie de la
+// photo avant le rappel : ses réglages, modulations, séquences et échantillons restent ; tout le reste revient comme
+// sur la photo.
+void GrooveboxProcessor::keepAdditions (juce::ValueTree& snap) const
+{
+    const auto cur = snapshotForHistory();
+    auto intOf = [] (const juce::ValueTree& v, const char* k) { return (int) v.getProperty (k, -1); };
+    auto find = [&] (const juce::ValueTree& tree, const char* type, auto match)
+    {
+        for (const auto& c : tree) if (c.hasType (type) && match (c)) return c;
+        return juce::ValueTree();
+    };
+    auto dropAll = [] (juce::ValueTree& tree, const char* type, auto match)
+    {
+        for (int k = tree.getNumChildren(); --k >= 0;)
+            if (tree.getChild (k).hasType (type) && match (tree.getChild (k))) tree.removeChild (k, nullptr);
+    };
+    auto params = snap.getChildWithName ("PARAMS");
+    if (! params.isValid()) { params = juce::ValueTree ("PARAMS"); snap.appendChild (params, nullptr); }
+    const auto curParams = cur.getChildWithName ("PARAMS");
+    auto moveParams = [&] (auto match)
+    {
+        dropAll (params, "P", match);
+        for (const auto& p : curParams) if (match (p)) params.appendChild (p.createCopy(), nullptr);
+    };
+    // 1. pistes ajoutées : toute la piste (instrument, mixage, effets, modulations, séquence, échantillons)
+    auto seqSnap = snap.getChildWithName ("SEQ");
+    const auto seqCur = cur.getChildWithName ("SEQ");
+    for (int tr = 0; tr < numTracks; ++tr)
+    {
+        auto onTr = [tr, intOf] (const juce::ValueTree& c) { return intOf (c, "i") == tr; };
+        const auto was = find (snap, "TRACK", onTr), now = find (cur, "TRACK", onTr);
+        const bool wasEmpty = ! was.isValid() || was.getProperty ("instrument").toString().isEmpty();
+        if (! wasEmpty || ! now.isValid() || now.getProperty ("instrument").toString().isEmpty()) continue;
+        dropAll (snap, "TRACK", onTr); snap.appendChild (now.createCopy(), nullptr);
+        auto onCh = [tr, intOf] (const juce::ValueTree& c) { return intOf (c, "c") == tr; };
+        auto onT = [tr, intOf] (const juce::ValueTree& c) { return intOf (c, "t") == tr; };
+        moveParams (onCh);
+        for (const char* type : { "MOD", "INSERT" }) { dropAll (snap, type, onCh); for (const auto& c : cur) if (c.hasType (type) && onCh (c)) snap.appendChild (c.createCopy(), nullptr); }
+        for (const char* type : { "PADFX", "SAMPLE" }) { dropAll (snap, type, onT); for (const auto& c : cur) if (c.hasType (type) && onT (c)) snap.appendChild (c.createCopy(), nullptr); }
+        if (seqSnap.isValid() && seqCur.isValid())
+        {
+            dropAll (seqSnap, "T", onTr);
+            for (const auto& c : seqCur) if (c.hasType ("T") && onTr (c)) seqSnap.appendChild (c.createCopy(), nullptr);
+        }
+    }
+    // 2. effets ajoutés sur un emplacement vide de la photo (pistes, groupes, sortie)
+    for (const auto& c : cur)
+    {
+        if (! c.hasType ("INSERT") || c.getProperty ("type").toString().isEmpty()) continue;
+        const int ch = intOf (c, "c"), sl = intOf (c, "s");
+        auto same = [ch, sl, intOf] (const juce::ValueTree& x) { return intOf (x, "c") == ch && intOf (x, "s") == sl; };
+        const auto was = find (snap, "INSERT", same);
+        if (was.isValid() && was.getProperty ("type").toString().isNotEmpty()) continue;
+        dropAll (snap, "INSERT", same); snap.appendChild (c.createCopy(), nullptr);
+        const auto area = "fx" + juce::String (sl + 1);
+        moveParams ([ch, area, intOf] (const juce::ValueTree& p) { return intOf (p, "c") == ch && p.getProperty ("a").toString() == area; });
+    }
+    // 3. effets de pad ajoutés
+    for (const auto& c : cur)
+    {
+        if (! c.hasType ("PADFX") || c.getProperty ("type").toString().isEmpty()) continue;
+        const int tr = intOf (c, "t"), pad = intOf (c, "p"), sl = intOf (c, "s");
+        auto same = [tr, pad, sl, intOf] (const juce::ValueTree& x) { return intOf (x, "t") == tr && intOf (x, "p") == pad && intOf (x, "s") == sl; };
+        const auto was = find (snap, "PADFX", same);
+        if (was.isValid() && was.getProperty ("type").toString().isNotEmpty()) continue;
+        dropAll (snap, "PADFX", same); snap.appendChild (c.createCopy(), nullptr);
+        const auto area = "pfx" + juce::String (pad + 1) + "_" + juce::String (sl + 1);
+        const auto byp = "b" + juce::String (pad + 1) + "_" + juce::String (sl + 1);
+        moveParams ([tr, area, byp, intOf] (const juce::ValueTree& p) { return intOf (p, "c") == tr
+            && (p.getProperty ("a").toString() == area || (p.getProperty ("a").toString() == "padbyp" && p.getProperty ("i").toString() == byp)); });
+    }
+}
+
 bool GrooveboxProcessor::recallPhoto()
 {
     if (! photo.isValid()) return false;
@@ -4525,6 +4600,7 @@ bool GrooveboxProcessor::recallPhoto()
     // en cours restent tels quels (avant, le morceau de la photo remplaçait celui qu'on enregistrait
     // et la lecture repartait à 0)
     auto snap = photo.createCopy();
+    if (photoKeepAdded.load()) keepAdditions (snap);
     if (const auto old = snap.getChildWithName ("SONG"); old.isValid()) snap.removeChild (old, nullptr);
     if (const auto songNow = songToTree(); songNow.isValid()) snap.appendChild (songNow.createCopy(), nullptr);
     // enregistrement des mouvements : le rappel s'enregistre comme un geste (rejoué au même endroit)

@@ -5385,3 +5385,8 @@ html, body, #root { overflow: clip; }
 .orbi-more { border-radius: 8px; padding: 4px 8px; background: rgba(255, 255, 255, 0.03); }
 .orbi-more summary { cursor: pointer; font-size: 11px; opacity: 0.8; padding: 4px 0; }
 .orbi-more[open] summary { margin-bottom: 6px; }
+/* 2 déc. 2026 : ligne « Touche » sous le hasard (orbites et familles de réglages que le hasard peut changer) */
+.orbi-aim { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+.orbi-aim button { font-size: 11px; min-width: 26px; padding: 4px 7px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.03); color: rgba(255, 255, 255, 0.45); cursor: pointer; }
+.orbi-aim button.on { background: rgba(120, 190, 255, 0.18); border-color: rgba(120, 190, 255, 0.55); color: #fff; }
+.orbi-aim-sep { width: 1px; height: 18px; background: rgba(255, 255, 255, 0.15); margin: 0 4px; }

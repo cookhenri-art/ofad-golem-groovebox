@@ -44,7 +44,7 @@ This manual covers the basics; the instruments and effects are described in deta
 <figure class="wide"><img src="img/appareil-reperes.jpg" alt="The main controls, numbered"><figcaption>Where the main controls are</figcaption></figure>
 
 1. **Open the synth**: the track's instrument panel, full size.
-2. **Undo / Redo** (Ctrl + Z / Ctrl + Y), **Photo** and **Recall** of all settings, **Knob mods**.
+2. **Undo / Redo** (Ctrl + Z / Ctrl + Y), **Photo** and **Recall** of all settings (Settings › Photo recall: **put everything back** as on the photo, or **keep added tracks and effects**), **Knob mods**.
 3. **Audio**: the AUDIO screen — record the master, tracks, returns or the input, with an effects chain (long press: start right away).
 4. **Full screen** (F11).
 5. The **rail**: the **8 screens** (Track, Clips, Seq., Sound, FX, Mix., Scene, ⚙ Settings).
@@ -1240,7 +1240,10 @@ step sequencer and the keyboard.
   notes were checked bar by bar. 58 for drum machines, 16 of them with a phrase end on one sound (clap push, snare
   roll, kick gap…) (trance, psytrance, techno, breakbeat, big beat, electro, drum & bass, dubstep,
   hardcore, free party, build-ups and breaks). **Guided random** in the style (New: on a synth, a preset of the
-  style with one touch-up; Vary; Cancel), **Copy / Paste** an orbit (also to another instrument), and **Print**:
+  style with one touch-up; Vary; the random buttons); the **Random affects** row picks the orbits (C, 1, 2…)
+  and the families of settings (notes or sounds, rhythm, pattern, phrase end, accents, scale / chords or the whole
+  kit) that random may change: the rest keeps the same base; the general undo (↶, Ctrl+Z) undoes a random draw,
+  **Copy / Paste** an orbit (also to another instrument), and **Print**:
   1 to 32 bars of the Orbitorium copied into the track's pattern.
 - **Arpeggio**: when the track's arpeggio is on, the orbits play through the arpeggio.
 - **Init**: all orbits silent, the centre plays one hit per beat (the tonic, or the kick); no grid, motif,

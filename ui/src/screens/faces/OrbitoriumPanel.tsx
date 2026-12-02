@@ -94,9 +94,12 @@ function useInst(channel: number, m: ModuleDesc) {
   const idx = (id: string) => m.params.findIndex((p) => p.id === id);
   const has = (id: string) => idx(id) >= 0;
   const get = (id: string) => { const i = idx(id); return i < 0 || !values ? 0 : toPlain(m.params[i], values[i] ?? 0); };
-  const set = (id: string, plain: number) => { const i = idx(id); if (i >= 0) actions.setParam(paramAddress(channel, "inst", 0, i), toNorm(m.params[i], plain)); };
+  // 2 déc. 2026 (Henrico) : pendant un hasard ou une variation, seuls les réglages choisis sur la ligne « Touche »
+  // (orbites et familles de réglages) changent ; le reste garde la même base
+  const scopeRef = useRef<((id: string) => boolean) | null>(null);
+  const set = (id: string, plain: number) => { if (scopeRef.current && !scopeRef.current(id)) return; const i = idx(id); if (i >= 0) actions.setParam(paramAddress(channel, "inst", 0, i), toNorm(m.params[i], plain)); };
   const def = (id: string) => { const i = idx(id); return i < 0 ? 0 : m.params[i].def; };
-  return { get, set, has, def };
+  return { get, set, has, def, scopeRef };
 }
 
 const rnd = (n: number) => Math.floor(Math.random() * n);
@@ -104,7 +107,7 @@ const pick = <T,>(a: T[]): T => a[rnd(a.length)];
 
 /** La page Orbitorium : le système d'orbites à gauche, l'orbite choisie, le hasard et l'impression à droite. */
 export function OrbitoriumPanel({ channel, module: m }: { channel: number; module: ModuleDesc }) {
-  const { get, set, has, def } = useInst(channel, m);
+  const { get, set, has, def, scopeRef } = useInst(channel, m);
   const status = useStore((s) => (s.focus === channel ? s.tick.inst : undefined)) ?? [];
   const phone = useStore((s) => !!s.ui.phone);
   const focused = useStore((s) => s.focus === channel);
@@ -114,7 +117,8 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
   const [sel, setSel] = useState(0);
   const [bars, setBars] = useState(4);
   const [confirm, setConfirm] = useState(false);
-  const [undo, setUndo] = useState<[string, number][] | null>(null);
+  const [aimOrbs, setAimOrbs] = useState<boolean[]>(() => Array.from({ length: 16 }, () => true));
+  const [aimKinds, setAimKinds] = useState<Record<string, boolean>>({ note: true, rythme: true, motif: true, fin: true, accent: true, global: true });
   const [style, setStyle] = useState("Trance");
   const [presetName, setPresetName] = useState("");
   // 30 nov. 2026 : préréglages de l'utilisateur (« Mes orbites » et types d'orbite), nom en cours d'enregistrement
@@ -338,16 +342,29 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     if (other >= 0 && !mel) set(`${PX}${other + 1}${VAL}`, old);
   };
 
-  // « Annuler » : tous les réglages de l'Orbitorium d'avant le dernier changement (hasard ou préréglage)
+  // 2 déc. 2026 : plus de bouton « Annuler » ici (Henrico) : le retour en arrière général (↶, Ctrl+Z) défait aussi
+  // les hasards et les préréglages
   const ownIds = m.params.filter((p) => p.id.startsWith(PX) || p.id.startsWith("orbi")).map((p) => p.id);
-  const snapshot = () => setUndo(ownIds.map((id) => [id, get(id)]));
-  const restore = () => {
-    if (!undo) return;
-    for (const [id, v] of undo) set(id, v);
-    setUndo(null);
-    showMessage("Retour à l'état d'avant");
-  };
+  const snapshot = () => undefined;
   const free = orbits.map((o, k) => k > 0 && !o.lock);
+  // familles de réglages d'une orbite (ligne « Touche ») ; les réglages communs (gamme, accords, tout le kit) : « global »
+  const AIM_FIELD: Record<string, string> = { note: "note", pad: "note", len: "rythme", hits: "rythme", rot: "rythme", grid: "rythme", dir: "rythme",
+    free: "rythme", prob: "rythme", gate: "rythme", mute: "rythme", solo: "rythme", motif: "motif", rmotif: "motif", amb: "motif", mlen: "motif",
+    step: "motif", shift: "motif", follow: "motif", play: "motif", fper: "fin", fges: "fin", fmot: "fin", when: "fin", var: "fin", phrase: "fin",
+    acc: "accent", vel: "accent", orn: "accent", ornp: "accent", antic: "accent" };
+  const aimAll = aimOrbs.slice(0, orbits.length).every(Boolean) && Object.values(aimKinds).every(Boolean);
+  const aimAllows = (id: string) => {
+    const r = /^o[mb](\d+)([a-z]+)$/.exec(id);
+    if (!r) return id === ON || aimKinds.global; // gamme, accords, tout le kit…
+    const k = Number(r[1]) - 1;
+    if (!aimOrbs[k]) return false;
+    const fam = AIM_FIELD[r[2]];
+    return fam ? aimKinds[fam] : true;
+  };
+  const scoped = (fn: () => void) => () => {
+    scopeRef.current = aimAll ? null : aimAllows;
+    try { fn(); } finally { scopeRef.current = null; }
+  };
   const shufflePlaces = () => {
     snapshot();
     const ks = orbits.map((_, k) => k).filter((k) => free[k]);
@@ -425,7 +442,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
         set(`${id}acc`, acc); set(`${id}prob`, prob); set(`${id}rmotif`, mo); set(`${id}var`, 0); set(`${id}dir`, 0);
       }
     });
-    showMessage(`Hasard guidé (${style}) : ${mel ? "notes, motifs et rythmes" : "rythmes"} dans le style. « Annuler » pour revenir.`, 3500);
+    showMessage(`Hasard guidé (${style}) : ${mel ? "notes, motifs et rythmes" : "rythmes"} dans le style. « ↶ » pour revenir.`, 3500);
   };
   const guidedMel = (p: OrbPreset) => {
     snapshot();
@@ -444,7 +461,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
       else { set(`${id}prob`, pick([85, 90, 95])); what = ", quelques notes qui sautent"; }
     }
     setPresetName(p.name);
-    showMessage(`Hasard guidé (${style}) : « ${p.name} »${what}. « Annuler » pour revenir.`, 3500);
+    showMessage(`Hasard guidé (${style}) : « ${p.name} »${what}. « ↶ » pour revenir.`, 3500);
   };
   const guidedDrums = (p: OrbPreset) => {
     snapshot();
@@ -470,7 +487,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
       else set(`${id}prob`, pick([70, 80, 90]));
     }
     set(ON, 1);
-    showMessage(`Hasard guidé (${style}) : un rythme du style (« ${p.name} ») retouché. « Annuler » pour revenir.`, 3500);
+    showMessage(`Hasard guidé (${style}) : un rythme du style (« ${p.name} ») retouché. « ↶ » pour revenir.`, 3500);
   };
   const guidedVary = () => {
     const ks = orbits.map((_, k) => k).filter((k) => free[k] && orbits[k].hits > 0);
@@ -488,7 +505,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
       else if (v3 && Math.random() < 0.5) Math.random() < 0.5 ? set(`${id}shift`, (o.shift + pick([1, 2, 3])) % 16) : set(`${id}step`, motifScalable(o.motif) ? pick(st.steps ?? [0, 1]) : 0);
       else set(`${id}note`, o.pad + pick([-2, -1, 1, 2]));
     }
-    showMessage("Variation : une ou deux orbites changent un peu. « Annuler » pour revenir.", 3000);
+    showMessage("Variation : une ou deux orbites changent un peu. « ↶ » pour revenir.", 3000);
   };
 
   // préréglages par style : tous les réglages de l'Orbitorium (le son de l'instrument ne change pas)
@@ -499,7 +516,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     for (const [id, v] of presetValues(m, p)) set(id, v);
     if (!p) { setPresetName(""); showMessage("Réglages d'origine de l'Orbitorium"); return; }
     setPresetName(p.name);
-    showMessage(`Préréglage « ${p.name} » (${p.style}, conseillé vers ${p.bpm} BPM). « Annuler » pour revenir.`, 4000);
+    showMessage(`Préréglage « ${p.name} » (${p.style}, conseillé vers ${p.bpm} BPM). « ↶ » pour revenir.`, 4000);
   };
 
   // 30 nov. 2026 : « Init » — tout muet sauf le centre, un coup par temps
@@ -507,8 +524,8 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     snapshot();
     for (const [id, v] of initValues(m)) set(id, v);
     setPresetName("");
-    showMessage(mel ? "Init : les orbites rangées sur la gamme (centre = 1re note… orbite 7 = l'octave), toutes muettes sauf le centre, qui joue la tonique sur chaque temps. « Annuler » pour revenir."
-      : "Init : toutes les orbites muettes, le centre joue la grosse caisse sur chaque temps. « Annuler » pour revenir.", 4000);
+    showMessage(mel ? "Init : les orbites rangées sur la gamme (centre = 1re note… orbite 7 = l'octave), toutes muettes sauf le centre, qui joue la tonique sur chaque temps. « ↶ » pour revenir."
+      : "Init : toutes les orbites muettes, le centre joue la grosse caisse sur chaque temps. « ↶ » pour revenir.", 4000);
   };
 
   // 30 nov. 2026 : « Mes orbites » (tout l'Orbitorium, sans le son) et types d'orbite (une orbite seule)
@@ -562,7 +579,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     set(ON, 1);
     setPresetName(`mine:${name}`);
     const other = !mel && r.tag && r.tag !== m.type;
-    showMessage(other ? `Mes orbites : « ${name} » (faites sur un autre kit : chaque orbite a pris le son du même rôle). « Annuler » pour revenir.` : `Mes orbites : « ${name} ». « Annuler » pour revenir.`, other ? 5000 : 3500);
+    showMessage(other ? `Mes orbites : « ${name} » (faites sur un autre kit : chaque orbite a pris le son du même rôle). « ↶ » pour revenir.` : `Mes orbites : « ${name} ». « ↶ » pour revenir.`, other ? 5000 : 3500);
   };
   const loadOrb = async (name: string) => {
     const r = await actions.loadOrbiPreset(ORB, name);
@@ -571,7 +588,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     let n = 0;
     for (const f of fieldsOf(sel)) if (typeof r.values[f] === "number") { set(`${PX}${s}${f}`, r.values[f]); ++n; }
     setLastOrb(name);
-    showMessage(`« ${name} » sur ${orbitName(sel)} : ${n} réglages (${mel ? "la note" : "le son"}, la coupure, le solo et le cadenas restent). « Annuler » pour revenir.`, 4000);
+    showMessage(`« ${name} » sur ${orbitName(sel)} : ${n} réglages (${mel ? "la note" : "le son"}, la coupure, le solo et le cadenas restent). « ↶ » pour revenir.`, 4000);
   };
   const saveMine = async (overwrite: boolean) => {
     if (!saving) return;
@@ -760,12 +777,12 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     snapshot();
     let n = 0;
     for (const f of fieldsOf(sel)) if (f in c.values) { set(`${PX}${s}${f}`, c.values[f]); ++n; }
-    showMessage(`Collé sur ${orbitName(sel)} : ${n} réglages de ${c.from} (${mel ? "la note" : "le son"}, la coupure, le solo et le cadenas restent). « Annuler » pour revenir.`, 4000);
+    showMessage(`Collé sur ${orbitName(sel)} : ${n} réglages de ${c.from} (${mel ? "la note" : "le son"}, la coupure, le solo et le cadenas restent). « ↶ » pour revenir.`, 4000);
   };
   const resetOrbit = () => {
     snapshot();
     for (const f of fieldsOf(sel)) set(`${PX}${s}${f}`, def(`${PX}${s}${f}`));
-    showMessage(`${orbitName(sel) === "le centre" ? "Le centre" : `L'orbite ${sel}`} revient aux réglages d'origine (${mel ? "la note" : "le son"} reste). « Annuler » pour revenir.`);
+    showMessage(`${orbitName(sel) === "le centre" ? "Le centre" : `L'orbite ${sel}`} revient aux réglages d'origine (${mel ? "la note" : "le son"} reste). « ↶ » pour revenir.`);
   };
   // 30 nov. 2026 : nom d'un préréglage de l'utilisateur (Mes orbites ou type d'orbite), puis confirmation de la corbeille
   const orbiSaveForm = saving && (
@@ -999,7 +1016,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
             </select>
           </label>
           {/* 30 nov. 2026 : Init, enregistrer l'Orbitorium (« Mes orbites »), mettre à la corbeille */}
-          <button type="button" onClick={initAll} title={`Toutes les orbites muettes, le centre joue ${mel ? "la tonique" : "la grosse caisse"} sur chaque temps ; pas de grille, de motif, de variation ni d'accent (« Annuler » revient en arrière)`}>Init</button>
+          <button type="button" onClick={initAll} title={`Toutes les orbites muettes, le centre joue ${mel ? "la tonique" : "la grosse caisse"} sur chaque temps ; pas de grille, de motif, de variation ni d'accent (« ↶ » revient en arrière)`}>Init</button>
           {userPresets && <button type="button" onClick={() => { setTrash(null); setSaving({ what: "orbs", name: presetName.startsWith("mine:") ? presetName.slice(5) : "" }); }}
             title={`Range tous les réglages de l'Orbitorium sous un nom (pas le son) : ils reviennent en tête du menu, sur ${mel ? "n'importe quel synthé" : "n'importe quelle batterie"}`}>Enregistrer</button>}
           {userPresets && presetName.startsWith("mine:") && <button type="button" className="orbi-trash" onClick={() => { setSaving(null); setTrash({ what: "orbs", name: presetName.slice(5) }); }} title="Mettre ce préréglage à la corbeille">×</button>}
@@ -1011,15 +1028,24 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
         <div className="orbi-dice">
           {v2 && <>
             <select className="orbi-style" value={style} onChange={(e) => setStyle(e.target.value)} title="Style du hasard guidé">{STYLES.map((st) => <option key={st} value={st}>{st}</option>)}</select>
-            <button type="button" onClick={guidedNew} title={mel ? "De nouvelles notes, motifs et rythmes dans le style choisi (le centre et les cadenas restent)" : "De nouveaux rythmes dans le style choisi (le centre et les cadenas restent)"}>Nouveau</button>
-            <button type="button" onClick={guidedVary} title="Change un peu une ou deux orbites (départ, coups, motif, variation…)">Varier</button>
+            <button type="button" onClick={scoped(guidedNew)} title={mel ? "De nouvelles notes, motifs et rythmes dans le style choisi (le centre et les cadenas restent)" : "De nouveaux rythmes dans le style choisi (le centre et les cadenas restent)"}>Nouveau</button>
+            <button type="button" onClick={scoped(guidedVary)} title="Change un peu une ou deux orbites (départ, coups, motif, variation…)">Varier</button>
           </>}
-          <button type="button" onClick={shufflePlaces} title={mel ? "Mélange les notes des orbites (le centre et les orbites sous cadenas restent)" : "Mélange les sons des orbites (le centre et les orbites sous cadenas restent)"}>Hasard : places</button>
-          {mel && <button type="button" onClick={shuffleNotes} title="De nouvelles notes pour les orbites (seulement celles de la gamme quand « Gamme seulement » est en marche ; cadenas respectés)">Hasard : notes</button>}
-          <button type="button" onClick={shuffleCycles} title="Garde les sons à leur place, tire de nouveaux temps de cycle">Hasard : cycles</button>
-          <button type="button" onClick={shuffleHits} title="Tire de nouveaux nombres de coups">Hasard : coups</button>
-          <button type="button" onClick={restore} disabled={!undo} title="Revient à l'état d'avant le dernier hasard, préréglage ou lecture du pattern">Annuler</button>
+          <button type="button" onClick={scoped(shufflePlaces)} title={mel ? "Mélange les notes des orbites (le centre et les orbites sous cadenas restent)" : "Mélange les sons des orbites (le centre et les orbites sous cadenas restent)"}>Hasard : places</button>
+          {mel && <button type="button" onClick={scoped(shuffleNotes)} title="De nouvelles notes pour les orbites (seulement celles de la gamme quand « Gamme seulement » est en marche ; cadenas respectés)">Hasard : notes</button>}
+          <button type="button" onClick={scoped(shuffleCycles)} title="Garde les sons à leur place, tire de nouveaux temps de cycle">Hasard : cycles</button>
+          <button type="button" onClick={scoped(shuffleHits)} title="Tire de nouveaux nombres de coups">Hasard : coups</button>
         </div>
+        {v2 && <div className="orbi-aim">
+          <span className="orbi-ens-tag" title="Ce que Nouveau, Varier et les hasards ont le droit de changer ; le reste ne bouge pas">{tr("Le hasard touche")}</span>
+          <button type="button" className={aimOrbs.slice(0, orbits.length).every(Boolean) ? "on" : ""} onClick={() => setAimOrbs(aimOrbs.map(() => !aimOrbs.slice(0, orbits.length).every(Boolean)))} title="Toutes les orbites (ou aucune)">{tr("Toutes")}</button>
+          {orbits.map((_, k) => <button type="button" key={k} className={aimOrbs[k] ? "on" : ""} onClick={() => setAimOrbs(aimOrbs.map((v, j) => (j === k ? !v : v)))} title={k === 0 ? "Le centre" : `L'orbite ${k}`}>{k === 0 ? "C" : String(k)}</button>)}
+          <i className="orbi-aim-sep" />
+          {([["note", mel ? "Notes" : "Sons", mel ? "La note de chaque orbite" : "Le son de chaque orbite"], ["rythme", "Rythme", "Cycle, coups, départ, grille, sens, probabilité, durée"],
+            ["motif", "Motif", mel ? "Motif, ambitus, pas, décalage, suit l'accord, jeu" : "Motif rythmique"], ["fin", "Fin de phrase", "Fin de phrase, geste, motif de fin, joue, variation"],
+            ["accent", "Accents", "Accents, vélocité, ornements, anticipation"], ["global", mel ? "Gamme / accords" : "Tout le kit", mel ? "Gamme, progression, accords (préréglages de Nouveau)" : "Variation d'ensemble, premier temps"]] as const).map(([key, label, tip]) =>
+            <button type="button" key={key} className={aimKinds[key] ? "on" : ""} onClick={() => setAimKinds({ ...aimKinds, [key]: !aimKinds[key] })} title={tip}>{tr(label)}</button>)}
+        </div>}
         {mel && <div className="orbi-head orbi-compo">
           <span className="orbi-ens-tag" title="Pour toutes les orbites">{tr("Gamme et accords")}</span>
             <Control channel={channel} module={m} ctl={{ id: "omscale", k: "menu", label: "Gamme", tip: "Les notes des orbites sont des degrés de cette gamme (à la fin de la liste : gammes du monde — gamelan slendro et pelog, Japon, Inde, Hongrie, Perse…)" }} />
