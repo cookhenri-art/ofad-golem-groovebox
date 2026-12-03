@@ -40,7 +40,7 @@ import { CHORD_Q, RHYTHM_PATS, chordIndexAt, chordPatOf, chordsQ, keysQ, CM_MAX,
 import { OrbiFifths } from "./OrbiFifths";
 import { DRUM_PRESETS, MEL_PRESETS, STYLES, STYLE_DRUM, STYLE_MEL, resolveRoles, roleAccent, type OrbPreset } from "./orbiPresets";
 import { initValues, presetValues } from "./orbiApply";
-import { CIRCLE_PRESETS, N_FIGS, N_TRANS, RING_NAMES, circCell, circleNotes, circleSpan, circlePresetValues, readCircle, type CirclePreset } from "./orbiCircle";
+import { CIRCLE_PRESETS, ROLES, N_FIGS, N_TRANS, RING_NAMES, circCell, circleNotes, circleSpan, circlePresetValues, readCircle, type CirclePreset } from "./orbiCircle";
 
 /** 29 nov. 2026 (soir) : nombre de degrés de chaque accordage de Mycélium (src/synth/Tuning.h, même ordre). */
 const TUN_COUNT = [12, 12, 12, 12, 12, 24, 19, 22, 31, 7, 5, 5, 7, 7, 8, 13];
@@ -608,7 +608,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
 
   // 2 déc. 2026 (soir) : préréglages du cercle (le même système pour tous les instruments : seuls les réglages changent)
   const applyCircle = (p: CirclePreset) => {
-    for (const [id, v] of circlePresetValues(p)) set(id, v);
+    for (const [id, v] of circlePresetValues(p, m.params.map((q) => [q.id, q.def] as [string, number]))) set(id, v);
     kitCut();
     setPresetName(p.name);
     showMessage(`Cercle « ${p.name} » (${p.style}, conseillé vers ${p.bpm} BPM). « ↶ » pour revenir.`, 4000);
@@ -617,7 +617,8 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
   const initAll = () => {
     snapshot();
     if (circ) {
-      for (const [id, v] of circlePresetValues({ name: "", style: "", bpm: 120, tip: "", f: { len: 2, hits: 1, life: "AAAAAAAA" }, r: {} })) set(id, v);
+      for (const [id, v] of circlePresetValues({ name: "", style: "", role: "Basse", bpm: 120, tip: "", root: 0, oct: 3, scale: 0, f: { len: 2, hits: 1, life: "AAAAAAAA" }, r: {} },
+        m.params.map((q) => [q.id, q.def] as [string, number]))) set(id, v);
       kitCut(); setPresetName("");
       showMessage("Init : la fondamentale seule, un coup par temps ; les sept anneaux se taisent (cases « · »). « ↶ » pour revenir.", 4000);
       return;
@@ -1274,8 +1275,9 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
               <option value="">— Réglages d'origine —</option>
               {mine.length > 0 && <optgroup label={tr("Mes orbites")}>{mine.map((n) => <option key={n} value={`mine:${n}`}>{n}</option>)}</optgroup>}
               {circ
-                ? [...new Set(CIRCLE_PRESETS.map((p) => p.style))].map((st) => (
-                  <optgroup key={st} label={tr(`Cercle · ${st}`)}>{CIRCLE_PRESETS.filter((p) => p.style === st).map((p) => <option key={p.name} value={p.name} title={p.tip}>{p.name} · {p.bpm} BPM</option>)}</optgroup>
+                ? ROLES.filter((ro) => CIRCLE_PRESETS.some((p) => p.role === ro)).map((ro) => (
+                  // 3 déc. 2026 (Henrico) : rangés par rôle (basse, lead, pluck / stab, arpège, nappe), puis par style
+                  <optgroup key={ro} label={tr(ro)}>{CIRCLE_PRESETS.filter((p) => p.role === ro).map((p) => <option key={p.name} value={p.name} title={p.tip}>{p.name} · {p.bpm} BPM</option>)}</optgroup>
                 ))
                 : [...new Set(presets.map((p) => p.style))].map((st) => (
                   <optgroup key={st} label={st}>{presets.filter((p) => p.style === st).map((p) => <option key={p.name} value={p.name} title={p.tip}>{p.name} · {p.bpm} BPM</option>)}</optgroup>

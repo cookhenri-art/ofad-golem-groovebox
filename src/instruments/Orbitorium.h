@@ -2221,9 +2221,9 @@ namespace grv::instruments::orbi
             if (ev[i].t < t1 - 1.0e-9) { if (ni < 64) idx[ni++] = i; }
             else { nextT = ev[i].t; break; }
         }
-        // garde-fou : au plus 3 notes sur le même pas (1/48 de noire près)
+        // garde-fou : au plus 4 notes sur le même pas (1/48 de noire près) — 3 décembre : 4 pour un accord de septième plaqué
         double starts[256]; int ns = 0;
-        const auto room = [&] (double t) { int c = 0; for (int i = 0; i < ns; ++i) if (std::abs (starts[i] - t) < 1.0 / 48.0) ++c; return c < 3; };
+        const auto room = [&] (double t) { int c = 0; for (int i = 0; i < ns; ++i) if (std::abs (starts[i] - t) < 1.0 / 48.0) ++c; return c < 4; };
         const auto note = [&] (int k, double t, float vel, int value, double gsQ, float len, int alt, int j)
         {
             if (! room (t)) return false;
@@ -2233,7 +2233,7 @@ namespace grv::instruments::orbi
         };
         // une figure jouée depuis t (base : la valeur de la fondamentale, d : l'écart), arrêtée avant `until`
         struct Anchor { double t; int base; int alt; float vel; };
-        const auto figure = [&] (int k, double t, int base, int d, int cell, double until, float vel, int alt, int jBase, double* lastT, int figOv) -> bool
+        const auto figure = [&] (int k, double t, int base, int d, int cell, double until, float vel, int alt, int jBase, double* lastT, int figOv, double nextHit) -> bool
         {
             int off[16]; double stepQ = circValQ (cell == 2 && s.valb[k] > 0 ? s.valb[k] - 1 : s.val[k]);
             // la figure A du cycle (enchaînement compris) ; une case B : une transformation de A, ou une autre figure ;
@@ -2251,8 +2251,10 @@ namespace grv::instruments::orbi
             {
                 const double tt = t + i * stepQ;
                 const bool lastN = i == cnt - 1;
-                const double gsQ = lastN ? std::clamp (until - tt, stepQ, cnt > 1 ? std::max (stepQ, 1.0) : 4.0) : stepQ; // fin de figure : un temps au plus
+                double gsQ = lastN ? std::clamp (until - tt, stepQ, cnt > 1 ? std::max (stepQ, 1.0) : 4.0) : stepQ; // fin de figure : un temps au plus
                 float len = glide && ! lastN ? -1.15f : 1.0f;
+                // 3 déc. 2026 : glissé — la dernière note tient aussi jusqu'à la note qui suit (le « pew » de l'acid sur un mono)
+                if (glide && lastN && nextHit > tt + 1.0e-6) { gsQ = std::min (4.0, nextHit - tt); len = -1.12f; }
                 float v = vel * (i == 0 ? 1.0f : 0.85f);
                 if (acc && i == 0) { v = std::min (1.0f, v * 1.2f + 0.15f); if (len > 0.0f) len *= 1.25f; }
                 if (note (k, tt, v, circAdd (x, base, d + off[i]), gsQ, len, alt, jBase + i)) { any = true; if (lastT) *lastT = tt; }
@@ -2282,7 +2284,7 @@ namespace grv::instruments::orbi
                 }
                 const double until = q + 1 < ni ? ev[idx[q + 1]].t : nextT;
                 if (figOv < 0 && circFigA (s, 0, cyc) == cfNote && cell == 1 && ! s.acc[0] && ! s.glide[0]) note (0, e.t, e.vel, value, e.gs * x.qps, e.len, e.alt, q);
-                else figure (0, e.t, value, 0, cell, until, e.vel, e.alt, q * 8, nullptr, figOv);
+                else figure (0, e.t, value, 0, cell, until, e.vel, e.alt, q * 8, nullptr, figOv, until);
             }
             // les ornements et notes ajoutées de la fondamentale (fin de phrase…) jouent avec elle
             if (cell != 0)
@@ -2328,7 +2330,7 @@ namespace grv::instruments::orbi
                 if (t < t0 - 1.0 || t >= nextMother - 1.0e-9) continue;
                 double lastT = t;
                 const float vel = (float) (s.vel[k] * std::clamp ((double) a.vel / std::max (0.05, s.vel[0]), 0.6, 1.0));
-                if (figure (k, t, a.base, d, cell, until, vel, a.alt, k * 1000 + q * 8, &lastT, -1) && na[k] < 64)
+                if (figure (k, t, a.base, d, cell, until, vel, a.alt, k * 1000 + q * 8, &lastT, -1, nextMother) && na[k] < 64)
                     anc[k][na[k]++] = { lastT, a.base, a.alt, a.vel };
             }
         }

@@ -214,14 +214,14 @@ export function circleNotes(f: Orb, x: Ctx, s: CircleSet, cyc: number, emit: (k:
   }
   const ni = idx.length;
   const starts: number[] = [];
-  const room = (t: number) => starts.filter((q) => Math.abs(q - t) < 1 / 48).length < 3;
+  const room = (t: number) => starts.filter((q) => Math.abs(q - t) < 1 / 48).length < 4;
   const note = (k: number, t: number, vel: number, value: number, gsQ: number, len: number, alt: number, j: number) => {
     if (!room(t)) return false;
     if (starts.length < 256) starts.push(t);
     emit(k, { t, vel: Math.min(1, Math.max(0.02, vel)), value, gapSec: Math.max(1 / 64, gsQ) / x.qps, j, len, alt, kind: 0, ci: 0 });
     return true;
   };
-  const figure = (k: number, t: number, base: number, d: number, cell: number, until: number, vel: number, alt: number, jBase: number, last?: { t: number }, figOv = -1) => {
+  const figure = (k: number, t: number, base: number, d: number, cell: number, until: number, vel: number, alt: number, jBase: number, last?: { t: number }, figOv = -1, nextHit = -1) => {
     const vq = cell === 2 && s.valb[k] > 0 ? s.valb[k] - 1 : s.val[k];
     let fg = circFigA(s, k, cyc), vb = -1;
     if (figOv >= 0) fg = figOv;
@@ -236,8 +236,9 @@ export function circleNotes(f: Orb, x: Ctx, s: CircleSet, cyc: number, emit: (k:
     for (let i = 0; i < cnt; ++i) {
       const tt = t + i * stepQ;
       const lastN = i === cnt - 1;
-      const gsQ = lastN ? Math.min(cnt > 1 ? Math.max(stepQ, 1) : 4, Math.max(stepQ, until - tt)) : stepQ;
+      let gsQ = lastN ? Math.min(cnt > 1 ? Math.max(stepQ, 1) : 4, Math.max(stepQ, until - tt)) : stepQ;
       let len = glide && !lastN ? -1.15 : 1;
+      if (glide && lastN && nextHit > tt + 1e-6) { gsQ = Math.min(4, nextHit - tt); len = -1.12; }
       let v = vel * (i === 0 ? 1 : 0.85);
       if (accF && i === 0) { v = Math.min(1, v * 1.2 + 0.15); if (len > 0) len *= 1.25; }
       if (note(k, tt, v, circAdd(x, base, d + fr.off[i]), gsQ, len, alt, jBase + i)) { any = true; if (last) last.t = tt; }
@@ -263,7 +264,7 @@ export function circleNotes(f: Orb, x: Ctx, s: CircleSet, cyc: number, emit: (k:
       }
       const until = q + 1 < ni ? ev[idx[q + 1]].t : nextT;
       if (figOv < 0 && circFigA(s, 0, cyc) === CF.note && cell === 1 && !s.acc[0] && !s.glide[0]) note(0, e.t, e.vel, value, e.gs * x.qps, e.len, e.alt, q);
-      else figure(0, e.t, value, 0, cell, until, e.vel, e.alt, q * 8, undefined, figOv);
+      else figure(0, e.t, value, 0, cell, until, e.vel, e.alt, q * 8, undefined, figOv, until);
     }
     if (cell !== 0)
       for (let i = 0; i < ev.length; ++i)
@@ -297,7 +298,7 @@ export function circleNotes(f: Orb, x: Ctx, s: CircleSet, cyc: number, emit: (k:
       if (t < t0 - 1 || t >= nextMother - 1e-9) continue;
       const last = { t };
       const vel = s.vel[k] * Math.min(1, Math.max(0.6, a.vel / Math.max(0.05, s.vel[0])));
-      if (figure(k, t, a.base, d, cell, until, vel, a.alt, k * 1000 + q * 8, last) && anc[k].length < 64)
+      if (figure(k, t, a.base, d, cell, until, vel, a.alt, k * 1000 + q * 8, last, -1, nextMother) && anc[k].length < 64)
         anc[k].push({ t: last.t, base: a.base, alt: a.alt, vel: a.vel });
     }
   }
@@ -312,144 +313,301 @@ export function circleSpan(f: Orb, x: Ctx, s: CircleSet, q0: number, q1: number)
 }
 
 //----------------------------------------------------------------------------------------------------------------
-// Préréglages du cercle (compétence ecriture-melodique-orbitorium : fiches par style ; jamais une mélodie existante)
+// Préréglages du cercle — 3 déc. 2026, réécrits avec Henrico (compétences ecriture-melodique-orbitorium et
+// melodies-rythmes-electro). Peu de notes, des silences, des contretemps, la dernière note en contretemps, l'octave qui
+// glisse. Rangés par RÔLE (basse, lead, pluck / stab, arpège, nappe) puis par style. Un préréglage règle TOUT
+// l'Orbitorium mélodique (gamme, tonique, octave, accords, swing, notes) : le même préréglage donne toujours la même
+// chose. Modèles génériques seulement (jamais une ligne reconnaissable d'un morceau).
 
+export type Role = "Basse" | "Lead" | "Pluck / stab" | "Arpège" | "Nappe";
+export const ROLES: Role[] = ["Basse", "Lead", "Pluck / stab", "Arpège", "Nappe"];
 /** Une note du cercle : ce qu'on ne donne pas reste au neutre (muette, note simple, après une double). life : 8 cases
-    « ·AB ». */
+    « ·AB ». valb : valeur de B (1 = croche… 5 = quadruple ; 0 = comme A) ; chain : enchaînement (0, 2, 3, 4, 8 cases). */
 export type CNote = { life: string; moth?: number; ans?: number; place?: number; fig?: number; val?: number; glide?: boolean; varb?: number; acc?: boolean; vel?: number; gate?: number;
-  /** 3 déc. 2026 : valeur de B (1 = croche… 5 = quadruple ; 0 = comme A), enchaînement (0, 2, 3, 4, 8 cases), figures suivantes */
   valb?: number; chain?: 0 | 2 | 3 | 4 | 8; figs?: number[] };
 /** Variante B = une autre figure (index dans CIRC_FIGS). */
 export const BF = (fig: number) => N_TRANS + fig;
-/** Fondamentale : rythme d'orbite (cycle, coups, départ en %, grille) en plus. */
-export type CFund = CNote & { len: number; hits: number; rot?: number; grid?: number; accent?: number };
-export type CirclePreset = { name: string; style: string; bpm: number; tip: string; g?: Record<string, number>; f: CFund; r: Partial<Record<1 | 2 | 3 | 4 | 5 | 6 | 7, CNote>> };
-
-// raccourcis : placements, valeurs
+/** La fondamentale : son rythme d'orbite (cycle, coups, départ en %, grille, accents), son motif, sa fin de phrase. */
+export type CFund = CNote & { len: number; hits: number; rot?: number; grid?: number; accent?: number; motif?: number; amb?: number; follow?: number; prob?: number;
+  fper?: number; fges?: number; fmot?: number; when?: number; shift?: number };
+export type CirclePreset = {
+  name: string; style: string; role: Role; bpm: number; tip: string;
+  /** tonique (0 = Do… 11 = Si), octave, gamme, swing (50-75) */
+  root: number; oct: number; scale: number; swing?: number;
+  /** progression, durée d'accord, septièmes, voix ; retour du motif (et comment changent la 1re / la dernière note) */
+  prog?: number; chord?: number; sev?: boolean; ret?: number; retF?: number; retL?: number;
+  /** durée d'une case de vie (0 = 1 mesure, 1 = 2 mesures, 2 = 1/2 mesure) : 2 mesures pour une ligne sur 2 mesures */
+  lifeLen?: number;
+  f: CFund; r: Partial<Record<1 | 2 | 3 | 4 | 5 | 6 | 7, CNote>>;
+  /** Mon motif A (et B) : la ligne de la fondamentale en degrés, comme un séquenceur (« 1 . 1 8 | . 1 3 . »…) */
+  line?: string; lineB?: string;
+};
+// raccourcis : placements, valeurs, gammes, motifs, longueurs de cycle, grilles, accents, gestes de fin
 const P = { with: 0, q64: 1, t32: 2, tri16: 3, d16: 4, tri8: 5, e8: 6, off: 7, b32: 8, b16: 9 } as const;
 const V = { e8: 0, d16: 1, tri16: 2, t32: 3, q64: 4 } as const;
-// gammes (même ordre que le moteur) ; longueurs de cycle : 2 = 1 temps, 3 = 2 temps, 5 = 1 mesure, 9 = 2 mesures
 const SC = { major: 0, minor: 1, harmMinor: 2, dorian: 3, phrygian: 4, phrygDom: 7, pentaMin: 9 } as const;
-// progressions (indices du moteur) : 0 aucune, 1 i–VI–III–VII…
+const MO = { fixed: 0, octJump: 10, arp135: 11, arp1358: 12, arp158: 13, arpWave: 14, arpDown: 15, psy1121: 17, goa: 18, techno1715: 19, mineA: 46, mineB: 47 } as const;
+const LEN = { beat: 2, half: 3, bar: 5, twoBars: 9 } as const;
+const GR = { even: 0, e8: 1, d16: 2, t32: 3, tri8: 4, tri16: 5 } as const;
+const AC = { none: 0, first: 1, strong: 2, off: 3, psy: 7, goa: 9, trance: 10, gallop: 12, ghosts: 13, balanced: 14, tribe: 17 } as const;
+const FG = { none: 0, roll: 9, rise: 12, fall: 13, octave: 15 } as const;
+const FP = { no: 0, bar: 1, b2: 2, b4: 3, b8: 4 } as const;
+// progressions (indices du moteur)
+const PR = { none: 0, trance: 1, trance2: 2, harm: 5, psyII: 8, goaPedal: 9, major: 10, epic: 11, uplift: 13, descent: 14 } as const;
+const CH = { half: 0, bar: 1, two: 2, four: 3, threeOne: 11 } as const;
+// tonique
+const K = { C: 0, D: 2, E: 4, F: 5, Fs: 6, G: 7, A: 9, B: 11 } as const;
+
+/** Ligne en degrés → Mon motif : « 1 » = tonique, « 3 », « 8 » (octave), « 9 »… ; « 7, » = 7e en dessous ; « . » = silence. */
+export function ml(s: string): number[] {
+  return s.split(/\s+/).filter((t) => t && t !== "|").map((t) => {
+    if (t === ".") return -8;
+    const low = t.endsWith(",");
+    const d = parseInt(t, 10) - 1;
+    return low ? d - 7 : d;
+  });
+}
+
 export const CIRCLE_PRESETS: CirclePreset[] = [
-  // Techno
-  { name: "Acid techno — octave glissée", style: "Techno", bpm: 132, tip: "Fondamentale en doubles ; l'octave glissée et accentuée sur le dernier coup, une mesure sur deux, en triolet à la 8e ; la ♭3 répétée revient de temps en temps",
-    g: { omscale: SC.minor, omprog: 0 },
-    f: { len: 2, hits: 4, grid: 2, life: "AAAAAAAA", gate: 45, accent: 7 },
-    r: { 7: { life: "·A·A·A·B", ans: CA.last, place: P.with, glide: true, acc: true, varb: CB.triplet, vel: 90 }, 2: { life: "···A···A", ans: CA.first, place: P.d16, fig: CF.repeat, val: V.t32, vel: 70 } } },
-  { name: "Techno hypnotique — quinte", style: "Techno", bpm: 130, tip: "Une note sur un rythme 5 sur 16 ; la quinte avec, à l'octave toutes les 8 mesures",
-    g: { omscale: SC.dorian, omprog: 0 },
-    f: { len: 5, hits: 5, grid: 2, life: "AAAAAAAA", gate: 35 },
+  //================================================================ ACID (303)
+  { name: "Acid — classique 303", style: "Acid", role: "Basse", bpm: 130, root: K.A, oct: 2, scale: SC.minor, swing: 54,
+    tip: "La ligne de 303 : tonique, octave sur le « et », tierce mineure et 7e en dessous, des silences ; l'octave glisse et s'accentue sur la dernière double, une mesure sur deux, et monte à la tierce à la 8e",
+    line: "1 . 1 8 | . 1 3 . | 1 1 . 8 | 7, . 1 .",
+    f: { len: LEN.bar, hits: 16, grid: GR.d16, motif: MO.mineA, accent: AC.off, gate: 45, life: "AAAAAAAA" },
+    r: { 7: { life: "·A·A·A·B", ans: CA.last, place: P.d16, glide: true, acc: true, varb: CB.higher, vel: 95 } } },
+  { name: "Acid — octaves qui glissent", style: "Acid", role: "Basse", bpm: 132, root: K.F, oct: 2, scale: SC.minor, swing: 52,
+    tip: "La tonique martelée et trouée ; les coups des temps partent à l'octave et glissent vers le suivant (le « squelch ») ; la tierce mineure en fin de phrase de 8",
+    line: "1 . 1 . | 1 . 1 1 | . 1 . 1 | 1 . 1 .",
+    f: { len: LEN.bar, hits: 16, grid: GR.d16, motif: MO.mineA, accent: AC.strong, gate: 40, life: "AAAAAAAA" },
+    r: { 7: { life: "AAAAAAAA", ans: CA.strong, place: P.with, glide: true, vel: 90 },
+         2: { life: "·······A", ans: CA.last, place: P.with, acc: true, vel: 90 } } },
+  { name: "Acid — minimal hypnotique", style: "Acid", role: "Basse", bpm: 128, root: K.C, oct: 2, scale: SC.dorian,
+    tip: "Cinq notes courtes, beaucoup de vide ; tous les 4 temps l'octave glisse au contretemps, la 8e mesure elle retombe sur la 7e",
+    line: "1 . . 1 | . . 1 . | . 1 . . | 1 . . .",
+    f: { len: LEN.bar, hits: 16, grid: GR.d16, motif: MO.mineA, accent: AC.first, gate: 30, life: "AAAAAAAA" },
+    r: { 7: { life: "···A···B", ans: CA.last, place: P.e8, glide: true, acc: true, varb: CB.lower, vel: 95 } } },
+  { name: "Acid house — jack", style: "Acid", role: "Basse", bpm: 124, root: K.G, oct: 2, scale: SC.minor, swing: 58,
+    tip: "Ligne swinguée à la Chicago : tonique, octave, 7e en dessous, tierce ; l'octave glisse sur la dernière double une mesure sur deux",
+    line: "1 . 1 . | 8 . 1 . | . 7, . 1 | 3 . 1 .",
+    f: { len: LEN.bar, hits: 16, grid: GR.d16, motif: MO.mineA, accent: AC.strong, gate: 50, life: "AAAAAAAA" },
+    r: { 7: { life: "·A·A·A·B", ans: CA.last, place: P.d16, glide: true, acc: true, varb: CB.octDown, vel: 90 } } },
+  { name: "Acid — polyrythme 3 contre 4", style: "Acid", role: "Basse", bpm: 135, root: K.D, oct: 2, scale: SC.minor,
+    tip: "Un motif de 3 doubles (tonique, octave, silence) qui tourne contre la mesure : il ne revient au même endroit qu'après 3 mesures ; la 6te mineure en fin de phrase de 8",
+    line: "1 8 .",
+    f: { len: LEN.bar, hits: 16, grid: GR.d16, motif: MO.mineA, accent: AC.balanced, gate: 40, life: "AAAAAAAA" },
+    r: { 6: { life: "·······A", ans: CA.last, place: P.with, glide: true, acc: true, vel: 90 } } },
+  { name: "Acid trance — lead en pédale", style: "Acid", role: "Lead", bpm: 138, root: K.A, oct: 3, scale: SC.minor,
+    tip: "Ligne aiguë en pédale d'octave (1-8-7-8, 5-8-7-8…) ; une montée de fin toutes les 4 mesures",
+    line: "1 8 7 8 | 5 8 7 8 | 1 8 7 8 | 6 8 7 8",
+    f: { len: LEN.bar, hits: 16, grid: GR.d16, motif: MO.mineA, accent: AC.balanced, gate: 50, fper: FP.b4, fges: FG.rise, life: "AAAAAAAA" },
+    r: {} },
+  //================================================================ PSYTRANCE
+  { name: "Psy — basse roulante (K b b b)", style: "Psytrance", role: "Basse", bpm: 145, root: K.E, oct: 2, scale: SC.phrygian,
+    tip: "La basse psy : trois doubles entre les coups de grosse caisse, sur la tonique, accents fort-faible-moyen ; à la fin de chaque phrase de 8, la dernière note passe sur la ♭2",
+line: ". 1 1 1 | . 1 1 1 | . 1 1 1 | . 1 1 1",
+    f: { len: LEN.bar, hits: 16, grid: GR.d16, motif: MO.mineA, accent: AC.psy, gate: 35, life: "AAAAAAAA" },
+    r: { 1: { life: "·······A", ans: CA.last, place: P.with, vel: 95 } } },
+  { name: "Psy — basse full-on (i – ♭II)", style: "Psytrance", role: "Basse", bpm: 146, root: K.Fs, oct: 2, scale: SC.phrygian,
+    tip: "Basse roulante qui reste trois mesures sur la tonique et passe sur la ♭II la quatrième ; l'octave tombe sur la dernière note toutes les 4 mesures",
+    prog: PR.psyII, chord: CH.threeOne, line: ". 1 1 1 | . 1 1 1 | . 1 1 1 | . 1 1 1",
+    f: { len: LEN.bar, hits: 16, grid: GR.d16, motif: MO.mineA, accent: AC.psy, gate: 35, life: "AAAAAAAA" },
+    r: { 7: { life: "···A···A", ans: CA.last, place: P.with, vel: 95 } } },
+  { name: "Psy — basse dark en triolets", style: "Psytrance", role: "Basse", bpm: 148, root: K.E, oct: 2, scale: SC.phrygian,
+    tip: "Deux triolets entre chaque coup de grosse caisse (forest, dark) ; la ♭2 répond une phrase sur deux",
+    line: ". 1 1 | . 1 1 | . 1 1 | . 1 1",
+    f: { len: LEN.bar, hits: 12, grid: GR.tri8, motif: MO.mineA, accent: AC.first, gate: 30, life: "AAAAAAAA" },
+    r: { 1: { life: "···A···A", ans: CA.last, place: P.with, vel: 95 } } },
+  { name: "Psy progressive — basse ..xx", style: "Psytrance", role: "Basse", bpm: 138, root: K.G, oct: 2, scale: SC.minor,
+    tip: "Deux doubles sur la fin de chaque temps (la basse progressive) ; la quinte remplace la dernière note toutes les 4 mesures",
+    line: ". . 1 1 | . . 1 1 | . . 1 1 | . . 1 1",
+    f: { len: LEN.bar, hits: 16, grid: GR.d16, motif: MO.mineA, accent: AC.first, gate: 40, life: "AAAAAAAA" },
+    r: { 4: { life: "···A···A", ans: CA.last, place: P.with, vel: 90 } } },
+  { name: "Psy — lead roulé", style: "Psytrance", role: "Lead", bpm: 145, root: K.E, oct: 4, scale: SC.phrygDom,
+    tip: "Lead en doubles trouées sur la tonique et la ♭2, la tierce majeure en fin de mesure ; l'octave répond sur la dernière note une mesure sur deux, en triolet la 8e ; la première note monte d'une seconde une mesure sur deux",
+    line: "1 . 1 2 | 1 . 1 . | 1 2 1 . | 3 . 2 .", ret: CR.first, retF: 1,
+    f: { len: LEN.bar, hits: 16, grid: GR.d16, motif: MO.mineA, accent: AC.psy, gate: 40, life: "AAAAAAAA" },
+    r: { 7: { life: "·A·A·A·B", ans: CA.last, place: P.d16, varb: CB.triplet, vel: 85 } } },
+  { name: "Psy — lead question / réponse", style: "Psytrance", role: "Lead", bpm: 144, root: K.Fs, oct: 4, scale: SC.phrygian,
+    tip: "Une mesure de question qui finit en suspens sur la quinte, une mesure de réponse qui retombe : la même cellule rythmique, la dernière note change",
+    line: "1 1 . 1 | 2 . 1 . | 1 1 . 1 | . 3 . 1", ret: CR.last, retL: 4,
+    f: { len: LEN.bar, hits: 16, grid: GR.d16, motif: MO.mineA, accent: AC.psy, gate: 40, life: "AAAAAAAA" },
+    r: {} },
+  { name: "Psy — squelch en triolets", style: "Psytrance", role: "Lead", bpm: 146, root: K.E, oct: 3, scale: SC.phrygian,
+    tip: "Triolets de doubles sur 4 notes (1-8-1-2) qui tournent contre le temps, l'octave glissée ; deux temps sur quatre",
+    line: "1 8 1 2",
+    f: { len: LEN.beat, hits: 6, grid: GR.tri16, motif: MO.mineA, accent: AC.psy, gate: 35, when: 3, life: "AAAAAAAA" },
+    r: { 7: { life: "·A·A·A·A", ans: CA.last, place: P.with, glide: true, vel: 85 } } },
+  { name: "Psy — pluck 1-1-2-1", style: "Psytrance", role: "Pluck / stab", bpm: 145, root: K.E, oct: 4, scale: SC.phrygian,
+    tip: "Pluck en doubles trouées sur la cellule psy 1-1-♭2-1, accents psy ; une réponse à l'octave en fin de phrase",
+    f: { len: LEN.bar, hits: 11, grid: GR.d16, motif: MO.psy1121, accent: AC.psy, gate: 30, life: "AAAAAAAA" },
+    r: { 7: { life: "···A···B", ans: CA.last, place: P.with, varb: CB.thirdUp, vel: 85 } } },
+  //================================================================ GOA
+  { name: "Goa — arpège 1-8-5-8", style: "Goa", role: "Arpège", bpm: 145, root: K.D, oct: 3, scale: SC.phrygian, prog: PR.goaPedal, chord: CH.bar,
+    tip: "L'arpège goa en doubles (tonique, octave, quinte, octave) sur la pédale i i i ♭II ; la 7e brode en triples une phrase sur deux",
+    f: { len: LEN.beat, hits: 4, grid: GR.d16, motif: MO.goa, accent: AC.goa, gate: 45, life: "AAAAAAAA" },
+    r: { 6: { life: "···A···A", ans: CA.last, place: P.t32, fig: CF.brod, val: V.t32, vel: 70 } } },
+  { name: "Goa — arpège qui descend", style: "Goa", role: "Arpège", bpm: 146, root: K.A, oct: 4, scale: SC.harmMinor, prog: PR.harm, chord: CH.bar,
+    tip: "Arpège 8-5-3-1 en doubles qui suit i – iv – VI – V (la 7e majeure du mineur harmonique) ; une montée de fin toutes les 4 mesures",
+    f: { len: LEN.beat, hits: 4, grid: GR.d16, motif: MO.arpDown, accent: AC.goa, gate: 45, fper: FP.b4, fges: FG.rise, life: "AAAAAAAA" },
+    r: {} },
+  { name: "Goa — lead acid", style: "Goa", role: "Lead", bpm: 146, root: K.A, oct: 3, scale: SC.phrygDom,
+    tip: "Ligne acid en doubles sur la tonique et l'octave, la ♭2 et la 7e en dessous ; la quinte en fin de phrase",
+    line: "1 8 1 8 | 2 8 1 . | 1 8 1 8 | 7, 8 5 .",
+    f: { len: LEN.bar, hits: 16, grid: GR.d16, motif: MO.mineA, accent: AC.goa, gate: 45, life: "AAAAAAAA" },
+    r: { 7: { life: "·A·A·A·B", ans: CA.last, place: P.d16, glide: true, varb: CB.lower, vel: 85 } } },
+  { name: "Goa — lead oriental", style: "Goa", role: "Lead", bpm: 145, root: K.E, oct: 4, scale: SC.phrygDom,
+    tip: "La ♭2 et la tierce majeure du phrygien dominant, en doubles avec des silences ; la dernière note change d'une mesure à l'autre",
+    line: "1 2 3 2 | 1 . 7, . | 1 2 3 4 | 3 . 2 .", ret: CR.last, retL: 9,
+    f: { len: LEN.bar, hits: 16, grid: GR.d16, motif: MO.mineA, accent: AC.goa, gate: 50, life: "AAAAAAAA" },
+    r: {} },
+  { name: "Goa — basse roulante", style: "Goa", role: "Basse", bpm: 145, root: K.D, oct: 2, scale: SC.phrygian, prog: PR.goaPedal, chord: CH.bar,
+    tip: "Basse roulante K b b b qui suit la pédale goa (trois mesures sur la tonique, une sur la ♭II)",
+    line: ". 1 1 1 | . 1 1 1 | . 1 1 1 | . 1 1 1",
+    f: { len: LEN.bar, hits: 16, grid: GR.d16, motif: MO.mineA, accent: AC.psy, gate: 35, life: "AAAAAAAA" },
+    r: {} },
+  //================================================================ TRANCE
+  { name: "Trance — basse offbeat", style: "Trance", role: "Basse", bpm: 138, root: K.A, oct: 2, scale: SC.minor, prog: PR.trance, chord: CH.bar,
+    tip: "Une double sur chaque contretemps, la fondamentale de l'accord (i – VI – III – VII, un accord par mesure)",
+    f: { len: LEN.beat, hits: 1, rot: 50, grid: GR.d16, gate: 45, life: "AAAAAAAA" },
+    r: {} },
+  { name: "Trance — basse roulante", style: "Trance", role: "Basse", bpm: 138, root: K.F, oct: 2, scale: SC.minor, prog: PR.epic, chord: CH.bar,
+    tip: "Trois doubles entre les coups de grosse caisse sur la fondamentale de l'accord (i – VI – iv – VII)",
+    line: ". 1 1 1 | . 1 1 1 | . 1 1 1 | . 1 1 1",
+    f: { len: LEN.bar, hits: 16, grid: GR.d16, motif: MO.mineA, accent: AC.psy, gate: 35, life: "AAAAAAAA" },
+    r: {} },
+  { name: "Trance — pluck 3-3-2", style: "Trance", role: "Pluck / stab", bpm: 138, root: K.A, oct: 4, scale: SC.minor, prog: PR.trance, chord: CH.bar,
+    tip: "Accords en croches pointées 3-3-2 (fondamentale, tierce, quinte) qui suivent i – VI – III – VII",
+    f: { len: LEN.half, hits: 3, grid: GR.d16, gate: 40, life: "AAAAAAAA" },
+    r: { 2: { life: "AAAAAAAA", place: P.with, vel: 75 }, 4: { life: "AAAAAAAA", place: P.with, vel: 70 } } },
+  { name: "Trance — arpège uplifting", style: "Trance", role: "Arpège", bpm: 138, root: K.D, oct: 3, scale: SC.minor, prog: PR.uplift, chord: CH.bar,
+    tip: "Arpège 1-3-5-8-5-3 en doubles sur deux octaves qui suit VI – III – VII – i ; une montée en fin de phrase de 8",
+    f: { len: LEN.beat, hits: 4, grid: GR.d16, motif: MO.arpWave, amb: 8, accent: AC.trance, gate: 45, fper: FP.b8, fges: FG.rise, life: "AAAAAAAA" },
+    r: {} },
+  { name: "Trance — lead question / réponse", style: "Trance", role: "Lead", bpm: 138, root: K.A, oct: 4, scale: SC.minor, prog: PR.trance, chord: CH.bar,
+    tip: "Lead en 3-3-2 sur les notes de l'accord (5-3-1, 5-3-1) qui suit i – VI – III – VII ; la dernière note monte à la quinte une mesure sur deux (question) puis retombe (réponse)",
+    line: "5 3 1 5 3 1", ret: CR.last,
+    f: { len: LEN.half, hits: 3, grid: GR.d16, motif: MO.mineA, accent: AC.trance, gate: 55, life: "AAAAAAAA" },
+    r: {} },
+  { name: "Trance — porte (gate) sur accords", style: "Trance", role: "Nappe", bpm: 138, root: K.E, oct: 3, scale: SC.minor, prog: PR.trance2, chord: CH.two,
+    tip: "Accords hachés en doubles (la « porte » trance x.xx.xx.) qui suivent i – VI – VII – i, deux mesures par accord",
+    f: { len: LEN.half, hits: 5, grid: GR.d16, gate: 35, life: "AAAAAAAA" },
+    r: { 2: { life: "AAAAAAAA", place: P.with, vel: 75 }, 4: { life: "AAAAAAAA", place: P.with, vel: 70 }, 7: { life: "AAAAAAAA", place: P.with, vel: 60 } } },
+  //================================================================ HARDCORE
+  { name: "Hardcore — stab offbeat", style: "Hardcore", role: "Pluck / stab", bpm: 175, root: K.A, oct: 3, scale: SC.harmMinor, prog: PR.harm, chord: CH.bar,
+    tip: "Accord mineur plaqué sur chaque contretemps (mainstream), i – iv – VI – V du mineur harmonique (le V majeur relance)",
+    f: { len: LEN.beat, hits: 1, rot: 50, grid: GR.d16, gate: 45, life: "AAAAAAAA" },
+    r: { 2: { life: "AAAAAAAA", place: P.with, vel: 80 }, 4: { life: "AAAAAAAA", place: P.with, vel: 75 } } },
+  { name: "Hardcore mainstream — lead chanté", style: "Hardcore", role: "Lead", bpm: 175, root: K.A, oct: 4, scale: SC.harmMinor,
+    tip: "Une mélodie en croches qu'on chante, sur deux mesures (1-1-3-5, 3-1, 7 en dessous, 2-1) ; la dernière note monte à la quinte une phrase sur deux (question) puis retombe sur la tonique (réponse)",
+    line: "1 . 1 3 | 5 . 3 1 | 7, . 7, 1 | 2 . 1 .", ret: CR.last, retL: 4, lifeLen: 1,
+    f: { len: LEN.twoBars, hits: 16, grid: GR.e8, motif: MO.mineA, gate: 70, life: "AAAAAAAA" },
+    r: {} },
+  { name: "Hardcore — lead offbeat à l'octave", style: "Hardcore", role: "Lead", bpm: 172, root: K.C, oct: 4, scale: SC.minor, prog: PR.trance, chord: CH.bar,
+    tip: "Une note sur chaque contretemps qui saute d'octave une fois sur deux, et suit i – VI – III – VII",
+    f: { len: LEN.beat, hits: 1, rot: 50, grid: GR.d16, motif: MO.octJump, gate: 50, life: "AAAAAAAA" },
+    r: {} },
+  { name: "Frenchcore — lead joyeux (majeur)", style: "Hardcore", role: "Lead", bpm: 195, root: K.C, oct: 4, scale: SC.major, prog: PR.major, chord: CH.bar,
+    tip: "En majeur : arpège chanté en croches (1-3-5-3-8-5-3-5) sur I – V – vi – IV ; une fin de phrase qui monte toutes les 4 mesures",
+    line: "1 3 5 3 8 5 3 5",
+    f: { len: LEN.bar, hits: 8, grid: GR.e8, motif: MO.mineA, gate: 60, fper: FP.b4, fges: FG.rise, life: "AAAAAAAA" },
+    r: {} },
+  { name: "Hardcore — screech uptempo", style: "Hardcore", role: "Lead", bpm: 200, root: K.E, oct: 3, scale: SC.phrygian,
+    tip: "Tonique et octave en doubles trouées ; l'octave glisse sur la dernière note, la ♭2 en fin de phrase",
+    line: "1 . 8 . | 1 . 8 1 | . 8 . 1 | 8 . 1 .",
+    f: { len: LEN.bar, hits: 16, grid: GR.d16, motif: MO.mineA, accent: AC.strong, gate: 40, life: "AAAAAAAA" },
+    r: { 7: { life: "·A·A·A·A", ans: CA.last, place: P.d16, glide: true, acc: true, vel: 95 }, 1: { life: "·······A", ans: CA.first, place: P.with, vel: 90 } } },
+  { name: "Hardcore — arpège en triolets", style: "Hardcore", role: "Arpège", bpm: 170, root: K.A, oct: 4, scale: SC.harmMinor, prog: PR.harm, chord: CH.bar,
+    tip: "Arpège 1-3-5 en triolets de croches qui suit i – iv – VI – V",
+    f: { len: LEN.beat, hits: 3, grid: GR.tri8, motif: MO.arp135, gate: 50, life: "AAAAAAAA" },
+    r: {} },
+  //================================================================ TECHNO
+  { name: "Techno — hypnotique 5 sur 16", style: "Techno", role: "Basse", bpm: 130, root: K.F, oct: 2, scale: SC.dorian,
+    tip: "Une seule note, cinq coups courts répartis sur 16 doubles ; la quinte plaquée une mesure sur deux, à l'octave la 8e",
+    f: { len: LEN.bar, hits: 5, grid: GR.d16, accent: AC.first, gate: 25, life: "AAAAAAAA" },
     r: { 4: { life: "·A·A·A·B", ans: CA.everyOther, place: P.with, varb: CB.octave, vel: 70 } } },
-  { name: "Techno mélodique — arpège sombre", style: "Techno", bpm: 124, tip: "Fondamentale en croches qui suit i–VI–III–VII ; la 3ce part en arpège 3-5-8 sur le premier temps, la variante monte plus haut",
-    g: { omscale: SC.minor, omprog: 1, omchord: 1 },
-    f: { len: 2, hits: 2, grid: 1, life: "AAAAAAAA", gate: 70 },
-    r: { 2: { life: "AAAB AAAB".replace(/ /g, ""), ans: CA.first, place: P.d16, fig: CF.arp, val: V.d16, varb: CB.higher, vel: 75 } } },
-  // Trance
-  { name: "Lead trance — question / réponse", style: "Trance", bpm: 138, tip: "Fondamentale en 3-3-2 ; la 3ce juste après chaque coup, la 5te en montée courte, la 4te en appoggiature sur le dernier ; la dernière note change d'une mesure à l'autre",
-    g: { omscale: SC.harmMinor, omprog: 1, omchord: 1, omret: CR.last },
-    f: { len: 3, hits: 3, grid: 2, life: "AAAAAAAA", gate: 60 },
-    r: { 2: { life: "AAAAAAAA", ans: CA.strong, place: P.t32, vel: 80 },
-         4: { life: "ABABABAB", ans: CA.first, place: P.e8, fig: CF.riseShort, val: V.d16, varb: BF(CF.fall), vel: 75 },
-         3: { life: "·A···A··", ans: CA.last, place: P.d16, fig: CF.appog, val: V.d16, vel: 65 } } },
-  { name: "Arpège uplifting", style: "Trance", bpm: 138, tip: "La 3ce, la 5te et l'octave chaînées en doubles (1-3-5-8) ; une montée rapide en quadruples toutes les 4 mesures",
-    g: { omscale: SC.harmMinor, omprog: 1, omchord: 1 },
-    f: { len: 2, hits: 1, life: "AAAAAAAA", gate: 50 },
-    r: { 2: { life: "AAAAAAAA", place: P.d16, vel: 75 }, 4: { life: "AAAAAAAA", moth: 2, place: P.d16, vel: 72 }, 7: { life: "AAABAAAB", moth: 4, place: P.d16, varb: CB.octave, vel: 70 },
-         5: { life: "···A···A", ans: CA.last, place: P.e8, fig: CF.riseShort, val: V.q64, vel: 60 } } },
-  { name: "Lead vivant — figures enchaînées", style: "Trance", bpm: 138, tip: "La 3ce change de figure toute seule toutes les 2 mesures (montée, arpège 1-3-5-8, escalier, tierces) ; la 4e case retombe en gamme descendante en triples croches ; l'octave répond en fin de phrase",
-    g: { omscale: SC.harmMinor, omprog: 1, omchord: 1, omret: CR.last },
-    f: { len: 3, hits: 3, grid: 2, life: "AAAAAAAA", gate: 60 },
-    r: { 2: { life: "AAABAAAB", ans: CA.first, place: P.d16, fig: CF.riseShort, val: V.d16, chain: 2, figs: [FI("Arpège 1-3-5-8"), FI("Escalier montant"), FI("Tierces montantes")], varb: BF(FI("Gamme qui tombe")), valb: 4, vel: 78 },
-         7: { life: "···A···B", ans: CA.last, place: P.e8, fig: FI("Rebond d'octave inverse"), varb: BF(FI("Cascade")), vel: 65 } } },
-  { name: "Appel / réponse", style: "Trance", bpm: 136, tip: "La 5te lance l'appel (1-1-5), la variante répond (5-4-1) : A B A B ; la 2de brode en mordant de temps en temps",
-    g: { omscale: SC.minor, omprog: 1, omchord: 1 },
-    f: { len: 5, hits: 2, grid: 1, life: "AAAAAAAA", gate: 70 },
-    r: { 4: { life: "ABABABAB", ans: CA.first, place: P.e8, fig: FI("Appel"), varb: BF(FI("Réponse")), val: V.e8, vel: 78 },
-         1: { life: "·A···A··", ans: CA.last, place: P.d16, fig: FI("Mordant"), vel: 55 } } },
-  // Psytrance
-  { name: "Basse psy roulante", style: "Psytrance", bpm: 145, tip: "K b b b sur la tonique, accents psy ; la tonique répétée en quadruples de temps en temps, la ♭2 au contretemps en fin de phrase",
-    g: { omscale: SC.phrygian, omprog: 0 },
-    f: { len: 2, hits: 3, rot: 25, grid: 2, life: "AAAAAAAA", gate: 40, accent: 7 },
-    r: { 1: { life: "·······B", ans: CA.last, place: P.with, varb: CB.glide, vel: 70 }, 7: { life: "···A···A", ans: CA.first, place: P.with, fig: CF.repeat, val: V.q64, vel: 60 } } },
-  { name: "Lead psy — phrygien", style: "Psytrance", bpm: 145, tip: "La ♭2 répond un coup sur deux, l'octave rebondit en triples ; la première note change d'une mesure à l'autre",
-    g: { omscale: SC.phrygDom, omprog: 0, omret: CR.first },
-    f: { len: 2, hits: 4, grid: 2, life: "AAAAAAAA", gate: 45 },
-    r: { 1: { life: "AAAAAAAA", ans: CA.everyOther, place: P.d16, vel: 70 }, 7: { life: "A·A·A·AB", ans: CA.first, place: P.e8, fig: CF.octBounce, val: V.t32, varb: CB.invert, vel: 75 } } },
-  { name: "Goa 1-8-5-8", style: "Psytrance", bpm: 146, tip: "L'octave, la 5te et l'octave chaînées après la fondamentale ; la 7e brode en triolet",
-    g: { omscale: SC.phrygian, omprog: 0 },
-    f: { len: 2, hits: 1, life: "AAAAAAAA", gate: 45 },
-    r: { 7: { life: "AAAAAAAA", place: P.d16, vel: 75 }, 4: { life: "AAAAAAAA", moth: 7, place: P.d16, vel: 70 }, 6: { life: "·A·A·A·B", ans: CA.first, place: P.tri8, fig: CF.brod, val: V.tri16, vel: 60 } } },
-  { name: "Psy — figures qui tournent", style: "Psytrance", bpm: 145, tip: "La ♭2 enchaîne toute seule psy, psy roulé, broderie et trille toutes les 4 mesures ; la variante passe à l'octave en quadruples",
-    g: { omscale: SC.phrygDom, omprog: 0 },
-    f: { len: 2, hits: 4, grid: 2, life: "AAAAAAAA", gate: 45 },
-    r: { 1: { life: "A·A·A·AB", ans: CA.first, place: P.d16, fig: FI("Psy (1-1-2-1)"), chain: 4, figs: [FI("Psy roulé"), FI("Broderie (3-4-3)"), FI("Trille (3-4-3-4)")], varb: CB.octave, valb: 5, vel: 70 } } },
-  // Hardcore / free party
-  { name: "Mainstream hardcore — chant", style: "Hardcore", bpm: 172, tip: "Croches offbeat ; la 3ce sur les temps forts, la 5te en arpège en triolet sur le dernier, la 7e en appoggiature ; première et dernière note qui changent",
-    g: { omscale: SC.harmMinor, omprog: 1, omchord: 1, omret: CR.both },
-    f: { len: 2, hits: 1, rot: 50, life: "AAAAAAAA", gate: 70 },
-    r: { 2: { life: "AAAAAAAA", ans: CA.first, place: P.with, vel: 75 }, 4: { life: "·A·A·A·B", ans: CA.last, place: P.d16, fig: CF.arp, val: V.tri16, varb: CB.invert, vel: 75 },
-         6: { life: "···A···A", ans: CA.last, place: P.b16, fig: CF.appog, val: V.d16, vel: 60 } } },
-  { name: "Hardtek — octave au contretemps", style: "Free party", bpm: 175, tip: "Basse offbeat ; l'octave au contretemps, la ♭7 en variante",
-    g: { omscale: SC.minor, omprog: 0 },
-    f: { len: 2, hits: 1, rot: 50, life: "AAAAAAAA", gate: 50 },
-    r: { 7: { life: "·A·A·A·B", place: P.off, varb: CB.higher, vel: 70 } } },
-  { name: "Tribe acid", style: "Free party", bpm: 178, tip: "Roulante ; l'octave glissée accentuée, la ♭3 qui rebondit",
-    g: { omscale: SC.minor, omprog: 0 },
-    f: { len: 2, hits: 3, rot: 25, grid: 2, life: "AAAAAAAA", gate: 40 },
-    r: { 7: { life: "A·A·A·AB", ans: CA.last, place: P.with, glide: true, acc: true, varb: CB.triplet, vel: 80 }, 2: { life: "·A···A·B", ans: CA.first, place: P.d16, fig: CF.octBounce, val: V.d16, vel: 60 } } },
-  // House, drum & bass
-  { name: "Deep house — stab m7", style: "Libre", bpm: 122, tip: "Basse ronde ; 3ce, 5te et 7e plaquées avec, sur les temps forts ; la 9e (2de à l'octave) en appoggiature de temps en temps",
-    g: { omscale: SC.dorian, omprog: 0, om7th: 1 },
-    f: { len: 5, hits: 3, grid: 2, life: "AAAAAAAA", gate: 70 },
-    r: { 2: { life: "AAAAAAAA", ans: CA.strong, place: P.with, vel: 65 }, 4: { life: "AAAAAAAA", ans: CA.strong, place: P.with, vel: 60 }, 6: { life: "···A···B", ans: CA.first, place: P.b16, fig: CF.appog, val: V.d16, varb: CB.octave, vel: 55 } } },
-  { name: "Liquid — broderies", style: "Drum & bass", bpm: 174, tip: "Notes longues sur i–iv ; la 3ce et la 7e avec, la 2de brode en triples, la 5te descend en triolets en fin de phrase",
-    g: { omscale: SC.dorian, omprog: 7, omchord: 1, om7th: 1 },
-    f: { len: 3, hits: 1, life: "AAAAAAAA", gate: 95 },
-    r: { 2: { life: "AAAAAAAA", place: P.with, vel: 60 }, 6: { life: "AAAAAAAA", place: P.with, vel: 55 }, 1: { life: "·A···A··", ans: CA.first, place: P.e8, fig: CF.brod, val: V.t32, vel: 55 },
-         4: { life: "·······A", ans: CA.last, place: P.e8, fig: CF.fall, val: V.tri16, vel: 60 } } },
-  // Instruments
-  { name: "Piano — accords brisés", style: "Instruments", bpm: 92, tip: "Basse au temps 1, puis 5te, octave et 3ce à l'octave chaînées en croches ; une broderie en variante",
-    g: { omscale: SC.major, omprog: 10, omchord: 1 },
-    f: { len: 5, hits: 2, life: "AAAAAAAA", gate: 90 },
-    r: { 4: { life: "AAAAAAAA", place: P.e8, vel: 70 }, 7: { life: "AAAAAAAA", moth: 4, place: P.e8, vel: 68 }, 2: { life: "AAABAAAB", moth: 7, place: P.e8, varb: CB.octave, vel: 65 },
-         3: { life: "·A·A·A·B", ans: CA.last, place: P.e8, fig: CF.brod, val: V.d16, vel: 55 } } },
-  { name: "Guitare aux doigts", style: "Instruments", bpm: 96, tip: "Pouce sur les temps 1 et 3, la 5te au pouce sur 2 et 4 ; 3ce et octave au contretemps ; une broderie de temps en temps",
-    g: { omscale: SC.major, omprog: 10, omchord: 1 },
-    f: { len: 3, hits: 1, life: "AAAAAAAA", gate: 80 },
-    r: { 4: { life: "AAAAAAAA", place: P.off, vel: 65 }, 2: { life: "AAAAAAAA", place: P.e8, moth: 0, vel: 60 }, 7: { life: "AAAAAAAA", moth: 4, place: P.e8, vel: 58 },
-         5: { life: "·A···A·B", ans: CA.first, place: P.d16, fig: CF.brod, val: V.t32, vel: 50 } } },
-  { name: "Nappe — quinte et octave", style: "Instruments", bpm: 120, tip: "Une note par mesure, la quinte et l'octave avec, de temps en temps",
-    g: { omscale: SC.minor, omprog: 1, omchord: 2 },
-    f: { len: 5, hits: 1, life: "AAAAAAAA", gate: 100 },
-    r: { 4: { life: "A·A·A·A·", place: P.with, vel: 55 }, 7: { life: "··A···A·", place: P.with, vel: 50 } } },
+  { name: "Techno — stab dub (m7)", style: "Techno", role: "Pluck / stab", bpm: 122, root: K.D, oct: 3, scale: SC.dorian,
+    tip: "Accord m7 court en 3-3-2 (dub techno) : fondamentale, tierce, quinte, septième",
+    f: { len: LEN.half, hits: 3, grid: GR.d16, gate: 25, life: "AAAAAAAA" },
+    r: { 2: { life: "AAAAAAAA", place: P.with, vel: 70 }, 4: { life: "AAAAAAAA", place: P.with, vel: 65 }, 6: { life: "AAAAAAAA", place: P.with, vel: 60 } } },
+  { name: "Techno — basse rumble 1-7-1-5", style: "Techno", role: "Basse", bpm: 132, root: K.A, oct: 2, scale: SC.minor,
+    tip: "Trois doubles entre les coups de grosse caisse, la ♭7 et la quinte en dessous pour faire tourner la tonique",
+    line: ". 1 1 7, | . 1 1 1 | . 1 1 5, | . 1 1 1",
+    f: { len: LEN.bar, hits: 16, grid: GR.d16, motif: MO.mineA, accent: AC.psy, gate: 35, life: "AAAAAAAA" },
+    r: {} },
+  { name: "Techno mélodique — arpège sombre", style: "Techno", role: "Arpège", bpm: 124, root: K.C, oct: 3, scale: SC.minor, prog: PR.descent, chord: CH.two,
+    tip: "Arpège 1-3-5-8 en doubles qui suit i – III – VII – VI, deux mesures par accord",
+    f: { len: LEN.beat, hits: 4, grid: GR.d16, motif: MO.arp1358, accent: AC.balanced, gate: 40, life: "AAAAAAAA" },
+    r: {} },
+  { name: "Hard techno — stab quinte offbeat", style: "Techno", role: "Pluck / stab", bpm: 150, root: K.E, oct: 3, scale: SC.phrygian,
+    tip: "Quinte et octave plaquées sur chaque contretemps (accord de puissance) ; une mesure sur quatre, la dernière passe un demi-ton au-dessus (♭II)",
+    prog: PR.psyII, chord: CH.threeOne,
+    f: { len: LEN.beat, hits: 1, rot: 50, grid: GR.d16, gate: 30, life: "AAAAAAAA" },
+    r: { 4: { life: "AAAAAAAA", place: P.with, vel: 75 }, 7: { life: "AAAAAAAA", place: P.with, vel: 70 } } },
+  //================================================================ HARDTEK / FREE PARTY
+  { name: "Hardtek — basse offbeat octave", style: "Hardtek", role: "Basse", bpm: 180, root: K.E, oct: 2, scale: SC.minor,
+    tip: "Une double sur chaque contretemps ; les temps 2 et 4 montent à l'octave ; la 7e en dessous en fin de phrase",
+    f: { len: LEN.beat, hits: 1, rot: 50, grid: GR.d16, gate: 45, life: "AAAAAAAA" },
+    r: { 7: { life: "AAAAAAAA", ans: CA.everyOther, place: P.with, vel: 90 } } },
+  { name: "Hardtek — basse roulante ..xx", style: "Hardtek", role: "Basse", bpm: 178, root: K.D, oct: 2, scale: SC.minor,
+    tip: "Deux doubles sur la fin de chaque temps ; l'octave remplace la dernière une mesure sur deux, la ♭7 à la 8e",
+    line: ". . 1 1 | . . 1 1 | . . 1 1 | . . 1 1",
+    f: { len: LEN.bar, hits: 16, grid: GR.d16, motif: MO.mineA, accent: AC.first, gate: 40, life: "AAAAAAAA" },
+    r: { 7: { life: "·A·A·A·B", ans: CA.last, place: P.with, varb: CB.lower, vel: 90 } } },
+  { name: "Tribe — acid roulante", style: "Hardtek", role: "Basse", bpm: 175, root: K.E, oct: 2, scale: SC.minor,
+    tip: "Acid en doubles serrées (tonique, octave, tierce mineure, 7e en dessous), quelques notes qui sautent ; l'octave glisse sur la dernière ; un roulement en fin de phrase de 8",
+    line: "1 1 8 1 | 1 3 1 1 | 1 8 1 7, | 1 1 3 1",
+    f: { len: LEN.bar, hits: 16, grid: GR.d16, motif: MO.mineA, accent: AC.tribe, prob: 88, gate: 35, fper: FP.b8, fges: FG.roll, life: "AAAAAAAA" },
+    r: { 7: { life: "·A·A·A·B", ans: CA.last, place: P.d16, glide: true, acc: true, varb: CB.higher, vel: 95 } } },
+  { name: "Hardtek — stab galop", style: "Hardtek", role: "Pluck / stab", bpm: 180, root: K.A, oct: 3, scale: SC.minor,
+    tip: "Quinte et octave plaquées en galop (x.xx) sur chaque temps",
+    line: "1 . 1 1 | 1 . 1 1 | 1 . 1 1 | 1 . 1 1",
+    f: { len: LEN.bar, hits: 16, grid: GR.d16, motif: MO.mineA, accent: AC.gallop, gate: 30, life: "AAAAAAAA" },
+    r: { 4: { life: "AAAAAAAA", place: P.with, vel: 75 }, 7: { life: "AAAAAAAA", place: P.with, vel: 70 } } },
+  { name: "Tekno mentale — lead phrygien", style: "Hardtek", role: "Lead", bpm: 182, root: K.E, oct: 4, scale: SC.phrygian,
+    tip: "Doubles trouées sur la tonique et la ♭2, l'octave en fin de mesure ; accents tribe",
+    line: "1 2 1 . | 1 2 1 . | 1 . 2 . | 1 8 . .",
+    f: { len: LEN.bar, hits: 16, grid: GR.d16, motif: MO.mineA, accent: AC.tribe, gate: 40, life: "AAAAAAAA" },
+    r: {} },
+  { name: "Acidcore — octave qui glisse", style: "Hardtek", role: "Lead", bpm: 190, root: K.Fs, oct: 3, scale: SC.phrygian,
+    tip: "Tonique martelée en doubles, l'octave glissée et accentuée sur la dernière note ; la ♭2 doublée une phrase sur deux",
+    line: "1 1 . 1 | 1 . 1 1 | . 1 1 . | 1 . 1 1",
+    f: { len: LEN.bar, hits: 16, grid: GR.d16, motif: MO.mineA, accent: AC.tribe, gate: 35, life: "AAAAAAAA" },
+    r: { 7: { life: "AAAAAAAA", ans: CA.last, place: P.with, glide: true, acc: true, vel: 95 }, 1: { life: "···A···A", ans: CA.first, place: P.with, fig: CF.doubled, vel: 85 } } },
 ];
 export const CIRCLE_STYLES = [...new Set(CIRCLE_PRESETS.map((p) => p.style))];
 
 const LIFE_OF = (s: string) => Array.from({ length: 8 }, (_, i) => (s[i] === "A" ? 1 : s[i] === "B" ? 2 : 0));
 
-/** Valeurs réelles qu'écrit un préréglage du cercle (toutes les notes repartent du neutre). */
-export function circlePresetValues(p: CirclePreset): [string, number][] {
-  const out: [string, number][] = [["omcircle", 1], ["omret", 0], ["omlife", 0], ["omretf", 0], ["omretl", 0]];
-  const neutral = (k: number, c: CNote | undefined) => {
+/** Valeurs réelles qu'écrit un préréglage du cercle : d'abord TOUT l'Orbitorium mélodique à son départ (sauf la marche),
+    puis le préréglage. defs : [id, valeur de départ] des réglages du module. */
+export function circlePresetValues(p: CirclePreset, defs: [string, number][] = []): [string, number][] {
+  const out = new Map<string, number>();
+  for (const [id, v] of defs) if (id.startsWith("om") && id !== "omon") out.set(id, v);
+  const put = (id: string, v: number) => out.set(id, v);
+  put("omcircle", 1); put("omroot", p.root); put("omoct", p.oct); put("omscale", p.scale); put("omscaleonly", 1); put("omswing", p.swing ?? 50);
+  put("omprog", p.prog ?? 0); put("omchord", p.chord ?? 1); put("om7th", p.sev ? 1 : 0);
+  put("omret", p.ret ?? 0); put("omretf", p.retF ?? 0); put("omretl", p.retL ?? 0); put("omlife", p.lifeLen ?? 0);
+  const note = (k: number, c: CNote | undefined) => {
     const id = `om${k + 1}c`;
-    const life = LIFE_OF(c?.life ?? "");
-    out.push([`${id}moth`, c?.moth ?? 0], [`${id}ans`, c?.ans ?? 0], [`${id}place`, c?.place ?? (k === 0 ? 0 : P.d16)], [`${id}fig`, c?.fig ?? 0], [`${id}val`, c?.val ?? V.d16],
-      [`${id}glide`, c?.glide ? 1 : 0], [`${id}varb`, c?.varb ?? (k === 0 ? CB.firstUp : CB.higher)], [`${id}acc`, c?.acc ? 1 : 0]);
-    life.forEach((v, i) => out.push([`${id}l${i + 1}`, v]));
-    out.push([`${id}chain`, Math.max(0, CHAIN_CELLS.indexOf(c?.chain ?? 0))], [`${id}valb`, c?.valb ?? 0]);
-    for (let j = 0; j < 3; ++j) out.push([`${id}fig${j + 2}`, c?.figs?.[j] !== undefined ? c.figs[j] + 1 : 0]);
-    out.push([`om${k + 1}vel`, c?.vel ?? (k === 0 ? 100 : 70)], [`om${k + 1}gate`, c?.gate ?? 60], [`om${k + 1}mute`, 0], [`om${k + 1}solo`, 0]);
+    put(`${id}moth`, c?.moth ?? 0); put(`${id}ans`, c?.ans ?? 0); put(`${id}place`, c?.place ?? (k === 0 ? 0 : P.d16)); put(`${id}fig`, c?.fig ?? 0);
+    put(`${id}val`, c?.val ?? V.d16); put(`${id}glide`, c?.glide ? 1 : 0); put(`${id}varb`, c?.varb ?? (k === 0 ? CB.firstUp : CB.higher)); put(`${id}acc`, c?.acc ? 1 : 0);
+    LIFE_OF(c?.life ?? "").forEach((v, i) => put(`${id}l${i + 1}`, v));
+    put(`${id}chain`, Math.max(0, CHAIN_CELLS.indexOf(c?.chain ?? 0))); put(`${id}valb`, c?.valb ?? 0);
+    for (let j = 0; j < 3; ++j) put(`${id}fig${j + 2}`, c?.figs?.[j] !== undefined ? c.figs[j] + 1 : 0);
+    put(`om${k + 1}vel`, c?.vel ?? (k === 0 ? 100 : 75)); put(`om${k + 1}gate`, c?.gate ?? 60); put(`om${k + 1}mute`, 0); put(`om${k + 1}solo`, 0);
   };
-  neutral(0, p.f);
-  for (let k = 1; k < 8; ++k) neutral(k, p.r[k as 1]);
-  // la fondamentale : son rythme d'orbite (et rien d'autre de l'ancien système)
-  out.push(["om1note", 0], ["om1len", p.f.len], ["om1hits", p.f.hits], ["om1rot", p.f.rot ?? 0], ["om1grid", p.f.grid ?? 0], ["om1acc", p.f.accent ?? 0],
-    ["om1prob", 100], ["om1dir", 0], ["om1motif", 0], ["om1var", 0], ["om1follow", 1], ["om1play", 0], ["om1orn", 0], ["om1antic", 0], ["om1fper", 0], ["om1fges", 0], ["om1fmot", 0], ["om1when", 0]);
-  for (const [gid, v] of Object.entries({ omprog: 0, om7th: 0, omret: 0, omretf: 0, omretl: 0, ...(p.g ?? {}) })) {
-    const i = out.findIndex(([id]) => id === gid);
-    if (i >= 0) out.splice(i, 1);
-    out.push([gid, v]);
+  note(0, p.f);
+  for (let k = 1; k < 8; ++k) note(k, p.r[k as 1]);
+  const f = p.f;
+  put("om1note", 0); put("om1len", f.len); put("om1hits", f.hits); put("om1rot", f.rot ?? 0); put("om1grid", f.grid ?? 0); put("om1acc", f.accent ?? 0);
+  put("om1prob", f.prob ?? 100); put("om1motif", f.motif ?? 0); put("om1amb", f.amb ?? 4); put("om1follow", f.follow ?? 1); put("om1shift", f.shift ?? 0);
+  put("om1fper", f.fper ?? 0); put("om1fges", f.fges ?? 0); put("om1fmot", f.fmot ?? 0); put("om1when", f.when ?? 0);
+  // Mon motif A / B : la ligne de la fondamentale
+  for (const [w, line] of [["a", p.line], ["b", p.lineB]] as const) {
+    if (!line) continue;
+    const v = ml(line).slice(0, 16);
+    put(`omcm${w}len`, v.length);
+    for (let i = 0; i < 16; ++i) put(`omcm${w}${i + 1}`, v[i] ?? 0);
   }
-  return out;
+  return [...out.entries()];
 }

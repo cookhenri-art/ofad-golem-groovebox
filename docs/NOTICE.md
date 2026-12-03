@@ -1173,8 +1173,8 @@ octave) ou une figure (la note devient une montée, une cascade, un rebond d'oct
 quintes) ; les accords et les tonalités peuvent changer en **rythme irrégulier** (2 + 1 + 1 mesures, 1 + 1 + ½ + ½,
 1½ + 1½ + 1, 3 + 1… ; tonalités aussi toutes les mesures, toutes les demi-mesures, ou en accélérant 2 + 1 + ½ + ½). Garde-fous : au plus 3 notes sur le même pas, une figure s'arrête avant le coup suivant de sa mère, jamais
 deux cases B côte à côte. Modèles de vie (Rare, Réponse, Vivant, Question / réponse, Fin de phrase, Toujours, Muette),
-**préréglages du cercle** par style (acid, techno, trance, psy, goa, hardcore, free party, deep house, liquid, piano,
-guitare, nappe), hasard guidé (Nouveau, Varier), « Imprimer » dans le pattern. Le mode **Libre** garde les orbites
+**préréglages du cercle** rangés par rôle (basse, lead, pluck / stab, arpège, nappe) : acid 303, psytrance,
+goa, trance, hardcore, techno, hardtek / tribe (un préréglage règle tout : gamme, tonique, octave, accords, swing, notes), hasard guidé (Nouveau, Varier), « Imprimer » dans le pattern. Le mode **Libre** garde les orbites
 indépendantes (nappes, textures).
 
 - **Synthés** : le centre et **7 orbites**, chacune joue une **note de la gamme** (un degré) autour de la tonique.

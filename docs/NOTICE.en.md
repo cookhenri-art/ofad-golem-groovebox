@@ -1164,8 +1164,8 @@ octave) or a figure (the note becomes a rise, a cascade, an octave bounce…). O
 progression, chord voicing, circle of fifths); chords and keys can change in an **irregular rhythm** (2 + 1 + 1 bars,
 1 + 1 + ½ + ½, 1½ + 1½ + 1, 3 + 1…; keys also every bar, every half bar, or speeding up 2 + 1 + ½ + ½). Safeguards: at most 3 notes on the same step, a figure stops before its
 mother's next hit, never two B cells side by side. Life models (Rare, Answer, Lively, Question / answer, Phrase end,
-Always, Silent), **circle presets** by style (acid, techno, trance, psy, goa, hardcore, free party, deep house,
-liquid, piano, guitar, pad), guided random (New, Vary), "Print" into the pattern. **Free** mode keeps the
+Always, Silent), **circle presets** sorted by role (bass, lead, pluck / stab, arpeggio, pad): 303 acid, psytrance, goa,
+trance, hardcore, techno, hardtek / tribe (a preset sets everything: scale, tonic, octave, chords, swing, notes), guided random (New, Vary), "Print" into the pattern. **Free** mode keeps the
 independent orbits (pads, textures).
 
 - **Synths**: the centre and **7 orbits**, each one plays a **note of the scale** (a degree) around the tonic.

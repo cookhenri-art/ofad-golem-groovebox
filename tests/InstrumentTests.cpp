@@ -1203,7 +1203,7 @@ static void testOrbiCircle (const ModuleDesc& d)
     for (int k = 1; k < ob::melOrbits; ++k) { z.place[k] = 0; z.fig[k] = ob::cfNote; z.ans[k] = ob::caAll; for (int i = 0; i < 8; ++i) z.life[k][i] = 1; }
     int same = 0;
     ob::circleNotes (f, x, z, 0, [&] (int, const ob::Hit& h) { if (std::abs (h.t) < 1.0e-6) ++same; });
-    CHECK (same == 3, "cercle : au plus 3 notes sur le m\xC3\xAAme pas");
+    CHECK (same == 4, "cercle : au plus 4 notes sur le m\xC3\xAAme pas");
     // jamais deux B côte à côte (la seconde joue A)
     ob::CircleSet b2 = s; for (int i = 0; i < 8; ++i) b2.life[7][i] = 2;
     CHECK (ob::circCell (b2, 7, 1) == 1 && ob::circCell (s, 7, 0) == 2, "cercle : jamais deux B c\xC3\xB4te \xC3\xA0 c\xC3\xB4te");
