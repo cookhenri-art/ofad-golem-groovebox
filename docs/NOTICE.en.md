@@ -1161,7 +1161,8 @@ fall), with its own **value B**. **Chain**: figure A changes by itself (up to 4 
 cells). A figure runs up to the mother's next hit that the note answers. **Motif return**: the first note rises
 to the third every other cell, the last one hangs on the fifth then resolves; you choose how each one changes: an interval above or below (2nd…
 octave) or a figure (the note becomes a rise, a cascade, an octave bounce…). One harmony for everything (scale,
-progression, chord voicing, circle of fifths). Safeguards: at most 3 notes on the same step, a figure stops before its
+progression, chord voicing, circle of fifths); chords and keys can change in an **irregular rhythm** (2 + 1 + 1 bars,
+1 + 1 + ½ + ½, 1½ + 1½ + 1, 3 + 1…; keys also every bar, every half bar, or speeding up 2 + 1 + ½ + ½). Safeguards: at most 3 notes on the same step, a figure stops before its
 mother's next hit, never two B cells side by side. Life models (Rare, Answer, Lively, Question / answer, Phrase end,
 Always, Silent), **circle presets** by style (acid, techno, trance, psy, goa, hardcore, free party, deep house,
 liquid, piano, guitar, pad), guided random (New, Vary), "Print" into the pattern. **Free** mode keeps the

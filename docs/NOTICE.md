@@ -1170,7 +1170,8 @@ descente), avec sa propre **valeur B**. **Enchaînement** : la figure A change t
 pendant 2, 3, 4 ou 8 cases). Une figure court jusqu'au prochain coup de la mère auquel la note répond. **Retour du motif** : la première note monte à la tierce une case sur deux, la dernière reste en
 suspens sur la quinte puis se résout ; on choisit comment chacune change : un intervalle au-dessus ou en dessous (2de…
 octave) ou une figure (la note devient une montée, une cascade, un rebond d'octave…). Une seule harmonie pour tout (gamme, progression, voix des accords, cycle des
-quintes). Garde-fous : au plus 3 notes sur le même pas, une figure s'arrête avant le coup suivant de sa mère, jamais
+quintes) ; les accords et les tonalités peuvent changer en **rythme irrégulier** (2 + 1 + 1 mesures, 1 + 1 + ½ + ½,
+1½ + 1½ + 1, 3 + 1… ; tonalités aussi toutes les mesures, toutes les demi-mesures, ou en accélérant 2 + 1 + ½ + ½). Garde-fous : au plus 3 notes sur le même pas, une figure s'arrête avant le coup suivant de sa mère, jamais
 deux cases B côte à côte. Modèles de vie (Rare, Réponse, Vivant, Question / réponse, Fin de phrase, Toujours, Muette),
 **préréglages du cercle** par style (acid, techno, trance, psy, goa, hardcore, free party, deep house, liquid, piano,
 guitare, nappe), hasard guidé (Nouveau, Varier), « Imprimer » dans le pattern. Le mode **Libre** garde les orbites

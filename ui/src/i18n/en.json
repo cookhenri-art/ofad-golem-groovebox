@@ -8467,5 +8467,18 @@
 "1re note devient": "1st note becomes",
 "Dernière note devient": "Last note becomes",
 "Comment change la première note, une case sur deux : par défaut à la tierce, un intervalle au-dessus ou en dessous (2de… octave), ou une figure (la note devient une montée, une broderie, un rebond d'octave…)": "How the first note changes, every other cell: by default to the third, an interval above or below (2nd… octave), or a figure (the note becomes a rise, a neighbour, an octave bounce…)",
-"Comment change la dernière note, l'autre case : par défaut en suspens sur la quinte, un intervalle au-dessus ou en dessous (2de… octave), ou une figure (une cascade, une fin de phrase, une chute d'octave…)": "How the last note changes, the other cell: by default hanging on the fifth, an interval above or below (2nd… octave), or a figure (a cascade, a phrase end, an octave drop…)"
+"Comment change la dernière note, l'autre case : par défaut en suspens sur la quinte, un intervalle au-dessus ou en dessous (2de… octave), ou une figure (une cascade, une fin de phrase, une chute d'octave…)": "How the last note changes, the other cell: by default hanging on the fifth, an interval above or below (2nd… octave), or a figure (a cascade, a phrase end, an octave drop…)",
+"1 + 1 + 2 mesures": "1 + 1 + 2 bars",
+"2 + 1 + 1 mesures": "2 + 1 + 1 bars",
+"1 + 1 + 1 + ½ + ½": "1 + 1 + 1 + ½ + ½",
+"1 + 1 + ½ + ½": "1 + 1 + ½ + ½",
+"2 + 2 + 1 + 1 mesures": "2 + 2 + 1 + 1 bars",
+"2 + 1 + ½ + ½": "2 + 1 + ½ + ½",
+"1½ + ½ mesure": "1½ + ½ bar",
+"3 + 1 mesures": "3 + 1 bars",
+"½ + ½ + 1 mesure": "½ + ½ + 1 bar",
+"1½ + 1½ + 1 mesure": "1½ + 1½ + 1 bar",
+"4 + 2 + 2 mesures": "4 + 2 + 2 bars",
+"Accélère : 1 + ½ + ½": "Speeds up: 1 + ½ + ½",
+"Accélère : 2 + 1 + ½ + ½": "Speeds up: 2 + 1 + ½ + ½"
 }

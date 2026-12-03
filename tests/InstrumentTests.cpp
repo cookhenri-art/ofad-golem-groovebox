@@ -1249,6 +1249,10 @@ static void testOrbiCircle (const ModuleDesc& d)
         CHECK (vAt (4.0) == 7 && vAt (3.0) == 0 && vAt (3.25) == 7 && vAt (3.5) == 0 && vAt (0.0) == 0,
                "cercle : retour du motif (premi\xC3\xA8re note \xC3\xA0 l'octave, derni\xC3\xA8re en rebond d'octave)");
     }
+    // 3 déc. 2026 : rythmes irréguliers des accords et des tonalités (2 + 1 + 1 mesures ; accélère 2 + 1 + ½ + ½)
+    CHECK (ob::patStep (1, 0.0) == 0 && ob::patStep (1, 7.9) == 0 && ob::patStep (1, 8.0) == 1 && ob::patStep (1, 12.0) == 2 && ob::patStep (1, 16.0) == 3
+           && ob::keyStep (ob::keyPerQuarters (12), 13.0) == 2 && ob::keyStep (ob::keyPerQuarters (12), 14.0) == 3 && ob::keyStep (ob::keyPerQuarters (12), 16.0) == 4
+           && ob::keyStep (ob::keyPerQuarters (6), 3.0) == 1, "orbitorium : rythmes irr\xC3\xA9guliers (accords, tonalit\xC3\xA9s)");
     // réglages à la fin, puis un synthé qui joue le cercle (le réglage de départ)
     CHECK (d.indexOf ("omcircle") >= 0 && d.params[(size_t) d.indexOf ("omcircle")].def == 1.0f && d.indexOf ("om1cmoth") == d.indexOf ("omcircle") + ob::circGlobals
            && d.indexOf ("om2cmoth") == d.indexOf ("om1cmoth") + ob::circFields, "cercle : r\xC3\xA9glages \xC3\xA0 la fin, en marche par d\xC3\xA9part");

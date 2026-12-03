@@ -404,8 +404,40 @@ namespace grv::instruments::orbi
         return v;
     }
     inline std::vector<std::string> progressionNames() { std::vector<std::string> n; for (const auto& p : progressions()) n.push_back (p.name); return n; }
-    inline const std::vector<std::string>& chordLenNames() { static const std::vector<std::string> n { "1/2 mesure", "1 mesure", "2 mesures", "4 mesures" }; return n; }
+    /** 3 déc. 2026 (Henrico) : RYTHMES IRRÉGULIERS pour les accords et les tonalités — chaque pas dure sa part (en noires),
+        puis on recommence : 2 + 1 + 1 mesures, 1 + 1 + ½ + ½ (la relance de fin de boucle), 1½ + 1½ + 1 (accords en
+        3-3-2), 3 + 1… */
+    struct RhythmPat { int n; double q[6]; };
+    constexpr int numRhythmPats = 12;
+    inline const RhythmPat* rhythmPats() noexcept
+    {
+        static const RhythmPat p[numRhythmPats] { { 3, { 4, 4, 8 } }, { 3, { 8, 4, 4 } }, { 5, { 4, 4, 4, 2, 2 } }, { 4, { 4, 4, 2, 2 } }, { 4, { 8, 8, 4, 4 } },
+                                                  { 4, { 8, 4, 2, 2 } }, { 2, { 6, 2 } }, { 2, { 12, 4 } }, { 3, { 2, 2, 4 } }, { 3, { 6, 6, 4 } }, { 3, { 16, 8, 8 } }, { 3, { 4, 2, 2 } } };
+        return p;
+    }
+    /** Le pas en cours à l'instant q (en noires) d'un rythme irrégulier (compté depuis le début). */
+    inline long long patStep (int pat, double q) noexcept
+    {
+        const auto& P = rhythmPats()[std::clamp (pat, 0, numRhythmPats - 1)];
+        double total = 0.0;
+        for (int i = 0; i < P.n; ++i) total += P.q[i];
+        q = std::max (0.0, q);
+        const auto cyc = (long long) std::floor (q / total + 1.0e-9);
+        double r = q - (double) cyc * total, acc = P.q[0];
+        int i = 0;
+        while (i < P.n - 1 && r >= acc - 1.0e-9) { ++i; acc += P.q[i]; }
+        return cyc * P.n + i;
+    }
+    inline const std::vector<std::string>& chordLenNames()
+    {
+        static const std::vector<std::string> n { "1/2 mesure", "1 mesure", "2 mesures", "4 mesures",
+            "1 + 1 + 2 mesures", "2 + 1 + 1 mesures", "1 + 1 + 1 + \xC2\xBD + \xC2\xBD", "1 + 1 + \xC2\xBD + \xC2\xBD", "2 + 2 + 1 + 1 mesures", "2 + 1 + \xC2\xBD + \xC2\xBD",
+            "1\xC2\xBD + \xC2\xBD mesure", "3 + 1 mesures", "\xC2\xBD + \xC2\xBD + 1 mesure", "1\xC2\xBD + 1\xC2\xBD + 1 mesure" };
+        return n;
+    }
     inline double chordQuarters (int i) noexcept { static constexpr double q[] { 2, 4, 8, 16 }; return q[i < 0 ? 0 : i > 3 ? 3 : i]; }
+    /** Rythme irrégulier d'une durée d'accord (-1 : régulier). */
+    inline int chordPatOf (int i) noexcept { return i >= 4 && i <= 13 ? i - 4 : -1; }
     inline const std::vector<std::string>& evolPerNames() { static const std::vector<std::string> n { "4 mesures", "8 mesures", "16 mesures", "32 mesures" }; return n; }
     inline double evolQuarters (int i) noexcept { static constexpr double q[] { 16, 32, 64, 128 }; return q[i < 0 ? 0 : i > 3 ? 3 : i]; }
 
@@ -592,8 +624,28 @@ namespace grv::instruments::orbi
                                                   "Tons voisins (hasard)", "Mont\xC3\xA9" "e d'un ton", "Mont\xC3\xA9" "e d'un demi-ton" };
         return n;
     }
-    inline const std::vector<std::string>& keyPerNames() { static const std::vector<std::string> n { "2 mesures", "4 mesures", "8 mesures", "16 mesures", "32 mesures" }; return n; }
-    inline double keyPerQuarters (int i) noexcept { static constexpr double q[] { 8, 16, 32, 64, 128 }; return q[i < 0 ? 0 : i > 4 ? 4 : i]; }
+    inline const std::vector<std::string>& keyPerNames()
+    {
+        static const std::vector<std::string> n { "2 mesures", "4 mesures", "8 mesures", "16 mesures", "32 mesures",
+            // 3 déc. 2026 (Henrico) : plus court, et irrégulier
+            "1 mesure", "1/2 mesure", "2 + 1 + 1 mesures", "1 + 1 + 2 mesures", "4 + 2 + 2 mesures", "2 + 2 + 1 + 1 mesures", "Acc\xC3\xA9l\xC3\xA8re : 1 + \xC2\xBD + \xC2\xBD",
+            "Acc\xC3\xA9l\xC3\xA8re : 2 + 1 + \xC2\xBD + \xC2\xBD" };
+        return n;
+    }
+    /** Durée d'une tonalité en noires ; négative : -(rythme irrégulier + 1). */
+    inline double keyPerQuarters (int i) noexcept
+    {
+        static constexpr double q[] { 8, 16, 32, 64, 128, 4, 2 };
+        static constexpr int pats[] { 1, 0, 10, 4, 11, 5 };
+        if (i >= 7 && i <= 12) return -(double) (pats[i - 7] + 1);
+        return q[i < 0 ? 0 : i > 6 ? 6 : i];
+    }
+    /** Le pas de tonalité à l'instant q (durée régulière, ou rythme irrégulier codé en négatif). */
+    inline long long keyStep (double perQ, double q) noexcept
+    {
+        if (perQ < 0.0) return patStep ((int) std::lround (-perQ) - 1, q);
+        return (long long) std::floor (std::max (0.0, q) / std::max (1.0, perQ));
+    }
     /** Gamme « majeure » (majeure, lydien, mixolydien, pentatonique majeure) ? */
     /** Gamme sans majeur ni mineur (par tons, chromatique, gammes du monde ajoutées le 29 nov. sauf mineure
         mélodique, locrien et bebop) : relatif et homonyme ne changent que la tonique. */
@@ -613,7 +665,7 @@ namespace grv::instruments::orbi
     {
         Key k { 0, baseScale };
         if (move <= kmNone || move >= numKeyMoves) return k;
-        const auto st = (long long) std::floor (std::max (0.0, q) / std::max (1.0, perQ));
+        const auto st = keyStep (perQ, q);
         const bool odd = (st & 1) != 0;
         const bool fixedMode = fixedModeScale (baseScale);
         auto relative = [&] (Key& x) { if (fixedMode) return; x.add += majorLike (x.scale) ? -3 : 3; x.scale = otherModeScale (x.scale); };
@@ -670,7 +722,7 @@ namespace grv::instruments::orbi
         int c = 0;
         for (int i = 0; i < n && i < pathSlots; ++i) if (slots[i] >= 1 && slots[i] <= 24) filled[c++] = slots[i];
         if (c == 0) return false;
-        const auto st = (long long) std::floor (std::max (0.0, q) / std::max (1.0, perQ));
+        const auto st = keyStep (perQ, q);
         const int v = filled[st % c];
         const bool minor = v > 12;
         k.add = foldKey (pathRoot (v) - tonic);
@@ -1120,6 +1172,7 @@ namespace grv::instruments::orbi
         double qps = 2.0, swingQ = 0.0, ppqNow = 0.0;
         int scale = 9, scaleSize = 5; bool scaleOnly = true;
         int prog = 0; double chordQ = 4.0, evol = 0.0, evolQ = 32.0; int seed = 1;
+        int chordPat = -1;                         // 3 déc. 2026 : rythme irrégulier des accords (-1 : régulier)
         // 29 nov. 2026 : variation d'ensemble des batteries (phrase en mesures de 4 noires)
         int ensVar = 0, ensBars = 4; bool ensCentre = false; int ensFirst = 0;
         FillPads fp; // 30 nov. 2026 : sons du kit pour les fills et les variations « kick », « charleys »
@@ -1133,6 +1186,11 @@ namespace grv::instruments::orbi
         de |len| écarts (sans tenir compte de « Durée ») ; alt : altération en demi-tons (emprunt) ; kind : 0 note,
         1 ornement, 2 anticipation (écran) ; ci : rang dans l'accord joué (0 : la note du bas). */
     struct Hit { double t; float vel; int value; double gapSec; int j; float len = 1.0f; int alt = 0; int kind = 0; int ci = 0; };
+    /** Rang de l'accord à l'instant q (en noires) : régulier, ou rythme irrégulier. */
+    inline long long chordIndexAt (const Ctx& x, double q) noexcept
+    {
+        return x.chordPat >= 0 ? patStep (x.chordPat, q) : (long long) std::floor (q / std::max (0.5, x.chordQ) + 1.0e-9);
+    }
     /** Durée d'une note d'orbite en secondes (gatePct : « Durée » en %), bornée. */
     inline double hitLenSec (double gapSec, float len, double gatePct) noexcept
     {
@@ -1291,7 +1349,7 @@ namespace grv::instruments::orbi
             if (form && x.form == fmMarchDown) mo -= barPos;
             if (form && x.form == fmMarchUp) mo += barPos;
             if (form && x.form == fmMarchThirds) mo -= 2 * barPos;
-            const auto ci = (long long) std::floor (q / std::max (0.5, x.chordQ));
+            const auto ci = x.chordPat >= 0 ? patStep (x.chordPat, q) : (long long) std::floor (q / std::max (0.5, x.chordQ));
             int r = 0;
             if (x.prog > 0 && x.prog < (int) progressions().size())
             {
@@ -1530,7 +1588,7 @@ namespace grv::instruments::orbi
             {
                 if (x.prog <= 0 || x.prog >= (int) progressions().size()) return 0;
                 const auto& pr = progressions()[(size_t) x.prog];
-                const auto ci = (long long) std::floor (barEnd / std::max (0.5, x.chordQ) + 1.0e-9);
+                const auto ci = chordIndexAt (x, barEnd);
                 return pr.deg[(size_t) (((ci % pr.n) + pr.n) % pr.n)];
             };
             const auto near = [n] (int d, int ref) { while (d - ref > n / 2) d -= n; while (ref - d > n / 2) d += n; return d; };
@@ -1588,7 +1646,7 @@ namespace grv::instruments::orbi
                         if (x.prog > 0 && x.prog < (int) progressions().size())
                         {
                             const auto& pr = progressions()[(size_t) x.prog];
-                            const auto ci = (long long) std::floor (b.tq / std::max (0.5, x.chordQ) + 1.0e-9);
+                            const auto ci = chordIndexAt (x, b.tq);
                             r = pr.deg[(size_t) (((ci % pr.n) + pr.n) % pr.n)];
                         }
                         const int m = x.sev ? 4 : 3, top = near (r + chordOff (m - 1, n), b.F[0]), sh = top - (r + chordOff (m - 1, n));
@@ -2499,6 +2557,7 @@ namespace grv::instruments::orbi
                 {
                     x.prog = std::clamp ((int) e[egProg], 0, (int) progressions().size() - 1);
                     x.chordQ = chordQuarters ((int) e[egChord]);
+                    x.chordPat = chordPatOf ((int) std::lround (e[egChord]));
                     x.evol = std::clamp (e[egEvol] / 100.0, 0.0, 1.0);
                     x.evolQ = evolQuarters ((int) e[egEvolPer]);
                     x.seed = (int) std::lround (e[egSeed]);

@@ -23,7 +23,30 @@ export const LEN_Q = [0.25, 0.5, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 32, 64, -1];
 export const FREE = 14;
 export const GRID_SPQ = [0, 2, 4, 8, 3, 6];
 export const PHRASE = [2, 4, 8, 16];
-export const CHORD_Q = [2, 4, 8, 16];
+export const CHORD_Q = [2, 4, 8, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16];
+/** 3 déc. 2026 : rythmes irréguliers (accords, tonalités), en noires, comme le moteur. */
+export const RHYTHM_PATS: number[][] = [[4, 4, 8], [8, 4, 4], [4, 4, 4, 2, 2], [4, 4, 2, 2], [8, 8, 4, 4], [8, 4, 2, 2], [6, 2], [12, 4], [2, 2, 4], [6, 6, 4], [16, 8, 8], [4, 2, 2]];
+export function patStep(pat: number, q: number): number {
+  const P = RHYTHM_PATS[Math.max(0, Math.min(RHYTHM_PATS.length - 1, pat))];
+  const total = P.reduce((a, b) => a + b, 0);
+  q = Math.max(0, q);
+  const cyc = Math.floor(q / total + 1e-9);
+  const r = q - cyc * total;
+  let i = 0, acc = P[0];
+  while (i < P.length - 1 && r >= acc - 1e-9) { ++i; acc += P[i]; }
+  return cyc * P.length + i;
+}
+/** Rythme irrégulier d'une durée d'accord (-1 : régulier). */
+export const chordPatOf = (i: number) => (i >= 4 && i <= 13 ? i - 4 : -1);
+/** Durée totale (en noires) de n accords. */
+export function chordsQ(x: { chordQ: number; chordPat?: number }, count: number): number {
+  if ((x.chordPat ?? -1) < 0) return count * x.chordQ;
+  const P = RHYTHM_PATS[x.chordPat as number];
+  let t = 0; for (let i = 0; i < count; ++i) t += P[i % P.length];
+  return t;
+}
+export const chordIndexAt = (x: { chordQ: number; chordPat?: number }, q: number) =>
+  (x.chordPat ?? -1) >= 0 ? patStep(x.chordPat as number, q) : Math.floor(q / Math.max(0.5, x.chordQ) + 1e-9);
 export const EVOL_Q = [16, 32, 64, 128];
 /** Progressions : fondamentales en degrés (comme le moteur). */
 export const PROGS: number[][] = [[0], [0, -2, 2, -1], [0, -2, -1, 0], [-2, -1, 0, 0], [0, -1, -2, -1], [0, 3, -2, -3], [0, -1], [0, 3], [0, 1], [0, 0, 0, 1], [0, -3, -2, -4],
@@ -332,6 +355,7 @@ export type Orb = {
 };
 export type Ctx = {
   qps: number; swingQ: number; ppqNow: number; scale: number; scaleSize: number; scaleOnly: boolean; prog: number; chordQ: number; evol: number; evolQ: number; seed: number;
+  chordPat?: number; // 3 déc. 2026 : rythme irrégulier des accords
   ensVar?: number; ensBars?: number; ensCentre?: boolean; ensFirst?: number; // 29 nov. 2026 : variation d'ensemble (batteries)
   fp?: FillPads; // 30 nov. 2026 : sons du kit pour les fills
   voice?: number; sev?: boolean; bassInv?: boolean; form?: number; borrow?: number; accF?: number; accT?: number; // 30 nov. 2026 : « Composition »
@@ -461,7 +485,7 @@ export function tourHits(o: Orb, x: Ctx, c: number, emit: (h: Hit) => void) {
     if (fm && form === FM.marchDown) mo -= barPos;
     if (fm && form === FM.marchUp) mo += barPos;
     if (fm && form === FM.marchThirds) mo -= 2 * barPos;
-    const ci = Math.floor(q / Math.max(0.5, x.chordQ));
+    const ci = (x.chordPat ?? -1) >= 0 ? patStep(x.chordPat as number, q) : Math.floor(q / Math.max(0.5, x.chordQ));
     let r = 0;
     if (x.prog > 0 && x.prog < PROGS.length) { const pr = PROGS[x.prog]; r = pr[((ci % pr.length) + pr.length) % pr.length]; }
     const m = sev ? 4 : 3;
@@ -626,7 +650,7 @@ export function tourHits(o: Orb, x: Ctx, c: number, emit: (h: Hit) => void) {
     const nextRoot = (barEnd: number) => {
       if (x.prog <= 0 || x.prog >= PROGS.length) return 0;
       const pr = PROGS[x.prog];
-      const ci = Math.floor(barEnd / Math.max(0.5, x.chordQ) + 1e-9);
+      const ci = chordIndexAt(x, barEnd);
       return pr[((ci % pr.length) + pr.length) % pr.length];
     };
     const near = (d: number, ref: number) => { while (d - ref > Math.trunc(n / 2)) d -= n; while (ref - d > Math.trunc(n / 2)) d += n; return d; };
@@ -665,7 +689,7 @@ export function tourHits(o: Orb, x: Ctx, c: number, emit: (h: Hit) => void) {
         case FG.tonic: case FG.fifth: if (b.m === 1) b.F[0] = snapToClass(base + b.F[0], fges === FG.tonic ? 0 : chordOff(2, n), n) - base; break;
         case FG.chord: {
           let r = 0;
-          if (x.prog > 0 && x.prog < PROGS.length) { const pr = PROGS[x.prog]; const ci = Math.floor(b.tq / Math.max(0.5, x.chordQ) + 1e-9); r = pr[((ci % pr.length) + pr.length) % pr.length]; }
+          if (x.prog > 0 && x.prog < PROGS.length) { const pr = PROGS[x.prog]; const ci = chordIndexAt(x, b.tq); r = pr[((ci % pr.length) + pr.length) % pr.length]; }
           const m = x.sev ? 4 : 3, top = near(r + chordOff(m - 1, n), b.F[0]), sh = top - (r + chordOff(m - 1, n));
           b.m = m;
           for (let ci = 0; ci < m; ++ci) b.F[ci] = r + chordOff(ci, n) + sh;
@@ -869,7 +893,16 @@ export function ensembleHits(x: Ctx, rollPad: number, firstPad: number, q0: numb
 
 /** 29 nov. 2026 : cycle des quintes (synthés) — la tonalité à l'instant q (comme le moteur : keyAt). */
 export const KM = { none: 0, fifthUp: 1, fifthDown: 2, relative: 3, parallel: 4, dominant: 5, subdominant: 6, i4v: 7, neighbours: 8, toneUp: 9, semiUp: 10 } as const;
-export const KEY_PER_Q = [8, 16, 32, 64, 128];
+/** Durée d'une tonalité en noires ; négative : -(rythme irrégulier + 1) (comme le moteur). */
+export const KEY_PER_Q = [8, 16, 32, 64, 128, 4, 2, -2, -1, -11, -5, -12, -6];
+export const keyStep = (perQ: number, q: number) => (perQ < 0 ? patStep(Math.round(-perQ) - 1, q) : Math.floor(Math.max(0, q) / Math.max(1, perQ)));
+/** Durée (en noires) d'un tour complet de n tonalités. */
+export function keysQ(perQ: number, count: number): number {
+  if (perQ >= 0) return count * perQ;
+  const P = RHYTHM_PATS[Math.round(-perQ) - 1];
+  let t = 0; for (let i = 0; i < count; ++i) t += P[i % P.length];
+  return t;
+}
 /** 29 nov. 2026 : gammes sans majeur ni mineur (comme le moteur : fixedModeScale). */
 export const fixedModeScale = (sc: number) => sc === 11 || sc === 14 || (sc >= 15 && sc !== 27 && sc !== 28 && sc !== 31);
 export const majorLike = (sc: number) => sc === 0 || sc === 5 || sc === 6 || sc === 8 || sc === 31;
@@ -887,7 +920,7 @@ export const pathRoot = (v: number) => (v <= 12 ? PATH_MAJ[Math.max(1, Math.min(
 export function pathKeyAt(slots: number[], perQ: number, tonic: number, baseScale: number, q: number): Key | null {
   const filled = slots.slice(0, PATH_SLOTS).filter((v) => v >= 1 && v <= 24);
   if (filled.length === 0) return null;
-  const st = Math.floor(Math.max(0, q) / Math.max(1, perQ));
+  const st = keyStep(perQ, q);
   const v = filled[st % filled.length];
   const minor = v > 12;
   const fixedMode = fixedModeScale(baseScale);
@@ -896,7 +929,7 @@ export function pathKeyAt(slots: number[], perQ: number, tonic: number, baseScal
 export function keyAt(move: number, perQ: number, seed: number, baseScale: number, q: number): Key {
   const k: Key = { add: 0, scale: baseScale };
   if (move <= KM.none || move > KM.semiUp) return k;
-  const st = Math.floor(Math.max(0, q) / Math.max(1, perQ));
+  const st = keyStep(perQ, q);
   const odd = (st & 1) !== 0;
   const fixedMode = fixedModeScale(baseScale);
   const relative = (x: Key) => { if (fixedMode) return; x.add += majorLike(x.scale) ? -3 : 3; x.scale = otherModeScale(x.scale); };

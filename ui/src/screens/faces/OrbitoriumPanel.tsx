@@ -36,7 +36,7 @@ import { toNorm, toPlain } from "../../engine/params";
 import { STEPS_PER_BAR, type ModuleDesc } from "../../engine/protocol";
 import { paramAddress } from "../../controls/bindings";
 import { Control, type Ctl } from "./SynthPanel";
-import { CHORD_Q, CM_MAX, CM_REST, ENS_BARS, EVOL_Q, FIN_BARS, FREE, GRID_SPQ, KEY_PER_Q, LEN_Q, M, MV, PHRASE, PROGS, SCALES, chooseVoicing, chordOff, degreeSemis, ensembleHits, fillPadsOf, hitLenSec, keyAt, motifScalable, pathKeyAt, noteValueName, orbitHitsQ, positionName, tourHits, type Ctx, type Orb } from "./orbiCore";
+import { CHORD_Q, RHYTHM_PATS, chordIndexAt, chordPatOf, chordsQ, keysQ, CM_MAX, CM_REST, ENS_BARS, EVOL_Q, FIN_BARS, FREE, GRID_SPQ, KEY_PER_Q, LEN_Q, M, MV, PHRASE, PROGS, SCALES, chooseVoicing, chordOff, degreeSemis, ensembleHits, fillPadsOf, hitLenSec, keyAt, motifScalable, pathKeyAt, noteValueName, orbitHitsQ, positionName, tourHits, type Ctx, type Orb } from "./orbiCore";
 import { OrbiFifths } from "./OrbiFifths";
 import { DRUM_PRESETS, MEL_PRESETS, STYLES, STYLE_DRUM, STYLE_MEL, resolveRoles, roleAccent, type OrbPreset } from "./orbiPresets";
 import { initValues, presetValues } from "./orbiApply";
@@ -186,7 +186,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
   // le contexte et les orbites du générateur (mêmes calculs que le moteur)
   const ctx: Ctx = {
     qps, swingQ: (Math.min(75, Math.max(50, get(SW))) / 100 - 0.5) * 0.5, ppqNow: 0, scale, scaleSize: SCALES[Math.max(0, Math.min(SCALES.length - 1, scale))].length, scaleOnly,
-    prog: v2 && mel ? Math.round(get("omprog")) : 0, chordQ: CHORD_Q[Math.round(get("omchord"))] ?? 4, evol: v2 && mel ? get("omevol") / 100 : 0,
+    prog: v2 && mel ? Math.round(get("omprog")) : 0, chordQ: CHORD_Q[Math.round(get("omchord"))] ?? 4, chordPat: chordPatOf(Math.round(get("omchord"))), evol: v2 && mel ? get("omevol") / 100 : 0,
     evolQ: EVOL_Q[Math.round(get("omevolper"))] ?? 32, seed: Math.round(get(mel ? "omseed" : "orbiseed")),
     ensVar: ens ? Math.round(get("orbiensvar")) : 0, ensBars: ENS_BARS[Math.round(get("orbiensphr"))] ?? 4, ensCentre: ens && get("orbiensscope") > 0.5,
     ensFirst: ens ? Math.round(get("orbiensfirst")) : 0,
@@ -762,9 +762,14 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     }
     if (mel) {
       const pr = PROGS[ctx.prog];
-      if (pr && pr.length > 1) need = Math.max(need, (pr.length * ctx.chordQ) / 4);
+      if (pr && pr.length > 1) {
+        // un rythme irrégulier et la progression ne se retrouvent qu'après ppcm(accords, pas du rythme) accords
+        const pl = (ctx.chordPat ?? -1) >= 0 ? RHYTHM_PATS[ctx.chordPat as number].length : 1;
+        const g = (a: number, b: number): number => (b ? g(b, a % b) : a);
+        need = Math.max(need, chordsQ(ctx, (pr.length * pl) / g(pr.length, pl)) / 4);
+      }
       if (ctx.evol > 0) need = Math.max(need, ctx.evolQ / 4);
-      if (Math.round(get("omkeymove")) > 0) need = Math.max(need, 2 * (KEY_PER_Q[Math.round(get("omkeyper"))] ?? 32) / 4);
+      if (Math.round(get("omkeymove")) > 0) { const kp = KEY_PER_Q[Math.round(get("omkeyper"))] ?? 32; need = Math.max(need, keysQ(kp, kp < 0 ? RHYTHM_PATS[Math.round(-kp) - 1].length : 2) / 4); }
     }
     return BARS.find((b) => b >= need - 1e-9) ?? 32;
   };
@@ -989,7 +994,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     const m4 = get("om7th") > 0.5 ? 4 : 3, voice = Math.round(get("omvoice"));
     const cq = CHORD_Q[Math.round(get("omchord"))] ?? 4;
     const root = ((Math.round(get("omroot")) % 12) + 12) % 12;
-    const ciNow = tPos >= 0 ? Math.floor(tPos / cq) : 0;
+    const ciNow = tPos >= 0 ? chordIndexAt({ chordQ: cq, chordPat: chordPatOf(Math.round(get("omchord"))) }, tPos) : 0;
     const NN = isEn ? NOTE_EN : NOTE_FR;
     const chord = (ci: number) => {
       const r = pr[((ci % pr.length) + pr.length) % pr.length];
