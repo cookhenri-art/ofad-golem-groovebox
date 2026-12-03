@@ -227,13 +227,15 @@ export const FG = { none: 0, double: 1, triplet: 2, ratchet: 3, pickup: 4, shift
 export const NUM_DRUM_GESTURES = 12, NUM_MEL_GESTURES = 20;
 export const FIN_BARS = [0, 1, 2, 4, 8, 16, 32];
 export const finSpanQ = (g: number) => (g === FG.cutBeat || g === FG.roll || g === FG.rollTri || g === FG.rise || g === FG.fall ? 1 : g === FG.rollAcc ? 2 : 0);
-export const WH = { all: 0, of2a: 1, of2b: 2, of4a: 3, of4b: 4, of4last: 5, of8a: 6, of8b: 7, of8last: 8 } as const;
+export const WH = { all: 0, of2a: 1, of2b: 2, of4a: 3, of4b: 4, of4last: 5, of8a: 6, of8b: 7, of8last: 8, of4notLast: 9, of8notLast: 10, of4first: 11, of4notFirst: 12 } as const;
 export function barPlays(w: number, bar: number): boolean {
   const m = (p: number) => ((bar % p) + p) % p;
   switch (w) {
     case WH.of2a: return m(2) === 0; case WH.of2b: return m(2) === 1;
     case WH.of4a: return m(4) < 2; case WH.of4b: return m(4) >= 2; case WH.of4last: return m(4) === 3;
     case WH.of8a: return m(8) < 4; case WH.of8b: return m(8) >= 4; case WH.of8last: return m(8) === 7;
+    // 3 déc. 2026 : tout sauf la dernière, et l'inverse (comme le moteur)
+    case WH.of4notLast: return m(4) < 3; case WH.of8notLast: return m(8) < 7; case WH.of4first: return m(4) === 0; case WH.of4notFirst: return m(4) >= 1;
     default: return true;
   }
 }

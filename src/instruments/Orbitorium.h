@@ -845,11 +845,14 @@ namespace grv::instruments::orbi
     {
         switch (g) { case fgCutBeat: case fgRoll: case fgRollTri: case fgRise: case fgFall: return 1.0; case fgRollAcc: return 2.0; default: return 0.0; }
     }
-    enum When { whAll = 0, wh1of2, wh2of2, wh12of4, wh34of4, wh4of4, wh14of8, wh58of8, wh8of8, numWhens };
+    enum When { whAll = 0, wh1of2, wh2of2, wh12of4, wh34of4, wh4of4, wh14of8, wh58of8, wh8of8,
+                // 3 déc. 2026 (Henrico) : tout sauf la dernière (1-2-3 rien), et l'inverse
+                wh123of4, wh17of8, wh1of4, wh234of4, numWhens };
     inline const std::vector<std::string>& whenNames()
     {
         static const std::vector<std::string> n { "Toujours", "Mesure 1 sur 2", "Mesure 2 sur 2", "Mesures 1-2 sur 4", "Mesures 3-4 sur 4",
-                                                  "Mesure 4 sur 4", "Mesures 1-4 sur 8", "Mesures 5-8 sur 8", "Mesure 8 sur 8" };
+                                                  "Mesure 4 sur 4", "Mesures 1-4 sur 8", "Mesures 5-8 sur 8", "Mesure 8 sur 8",
+                                                  "Mesures 1-3 sur 4 (pas la 4e)", "Mesures 1-7 sur 8 (pas la 8e)", "Mesure 1 sur 4", "Mesures 2-4 sur 4" };
         return n;
     }
     /** La mesure (comptée depuis 0) est-elle jouée par une orbite réglée sur « Joue » w ? */
@@ -861,6 +864,7 @@ namespace grv::instruments::orbi
             case wh1of2: return m (2) == 0;   case wh2of2: return m (2) == 1;
             case wh12of4: return m (4) < 2;   case wh34of4: return m (4) >= 2; case wh4of4: return m (4) == 3;
             case wh14of8: return m (8) < 4;   case wh58of8: return m (8) >= 4; case wh8of8: return m (8) == 7;
+            case wh123of4: return m (4) < 3;  case wh17of8: return m (8) < 7;  case wh1of4: return m (4) == 0; case wh234of4: return m (4) >= 1;
             default: return true;
         }
     }

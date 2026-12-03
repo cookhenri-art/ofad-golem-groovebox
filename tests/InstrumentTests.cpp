@@ -1253,6 +1253,10 @@ static void testOrbiCircle (const ModuleDesc& d)
     CHECK (ob::patStep (1, 0.0) == 0 && ob::patStep (1, 7.9) == 0 && ob::patStep (1, 8.0) == 1 && ob::patStep (1, 12.0) == 2 && ob::patStep (1, 16.0) == 3
            && ob::keyStep (ob::keyPerQuarters (12), 13.0) == 2 && ob::keyStep (ob::keyPerQuarters (12), 14.0) == 3 && ob::keyStep (ob::keyPerQuarters (12), 16.0) == 4
            && ob::keyStep (ob::keyPerQuarters (6), 3.0) == 1, "orbitorium : rythmes irr\xC3\xA9guliers (accords, tonalit\xC3\xA9s)");
+    // 3 déc. 2026 : « Joue » — tout sauf la dernière (1-2-3 rien)
+    CHECK (ob::barPlays (ob::wh123of4, 0) && ob::barPlays (ob::wh123of4, 2) && ! ob::barPlays (ob::wh123of4, 3) && ob::barPlays (ob::wh123of4, 4)
+           && ! ob::barPlays (ob::wh17of8, 7) && ob::barPlays (ob::wh17of8, 6) && ob::barPlays (ob::wh1of4, 4) && ! ob::barPlays (ob::wh234of4, 0),
+           "orbitorium : joue 1-2-3 sur 4 (coupure sur la 4e)");
     // réglages à la fin, puis un synthé qui joue le cercle (le réglage de départ)
     CHECK (d.indexOf ("omcircle") >= 0 && d.params[(size_t) d.indexOf ("omcircle")].def == 1.0f && d.indexOf ("om1cmoth") == d.indexOf ("omcircle") + ob::circGlobals
            && d.indexOf ("om2cmoth") == d.indexOf ("om1cmoth") + ob::circFields, "cercle : r\xC3\xA9glages \xC3\xA0 la fin, en marche par d\xC3\xA9part");
