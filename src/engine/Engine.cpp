@@ -2049,6 +2049,11 @@ void Engine::renderChunk (const Graph& g, float* outL, float* outR, int n, doubl
                 // tout ce que l'instrument écrit ou lit hors de lui part dans des tampons muets
                 float dumpL[controlBlock] {}, dumpR[controlBlock] {}, sendDump[4][controlBlock] {};
                 if (cg.instrument->hasPadSends()) cg.instrument->setPadSendBuses (sendDump[0], sendDump[1], sendDump[2], sendDump[3]);
+                if (cg.instrument->hasPadOutputs())
+                {
+                    float* dumpOut[numGroups]; for (int k = 0; k < numGroups; ++k) dumpOut[k] = dumpL; // muets
+                    cg.instrument->setPadOutputBuses (dumpOut, dumpOut);
+                }
                 cg.instrument->setNeighbor (nullptr, nullptr);
                 cg.instrument->setPadInserts (nullptr, nullptr, nullptr, bpm);
                 for (int s2 = 0; s2 < numTracks; ++s2) { scPtrL[s2] = scSilence.data(); scPtrR[s2] = scSilence.data(); }
@@ -2093,6 +2098,20 @@ void Engine::renderChunk (const Graph& g, float* outL, float* outR, int n, doubl
         float L[controlBlock] {}, R[controlBlock] {};
         // Envois par pad (batteries) : directement dans les retours A et B
         if (cg.instrument->hasPadSends()) cg.instrument->setPadSendBuses (retL[0], retR[0], retL[1], retR[1]);
+        // 4 déc. 2026 : sorties séparées des pads (bus de groupe) : tampons propres à la piste, ajoutés aux groupes
+        // après le rendu (coupure et solo de la piste compris)
+        float padOutL[numGroups][controlBlock], padOutR[numGroups][controlBlock];
+        float* padOutPL[numGroups]; float* padOutPR[numGroups];
+        const bool padOuts = cg.instrument->hasPadOutputs();
+        if (padOuts)
+        {
+            for (int k = 0; k < numGroups; ++k)
+            {
+                std::fill (padOutL[k], padOutL[k] + n, 0.0f); std::fill (padOutR[k], padOutR[k] + n, 0.0f);
+                padOutPL[k] = padOutL[k]; padOutPR[k] = padOutR[k];
+            }
+            cg.instrument->setPadOutputBuses (padOutPL, padOutPR);
+        }
         // piste précédente : après ses inserts, avant son volume et sa coupure (v0.25 : un vocodeur
         // en solo garde sa voix ; le volume de la piste source ne change pas le modulateur)
         const bool nb = prevValid && t > 0 && scCurValid[(size_t) (t - 1)];
@@ -2116,6 +2135,19 @@ void Engine::renderChunk (const Graph& g, float* outL, float* outR, int n, doubl
         }
         internalNoteStarts = 0; internalNoteVel = 0.0f;
         cg.instrument->render (L, R, n, c.eff.data() + instrumentBase);
+        if (padOuts)
+        {
+            // pads envoyés dans un groupe : ils suivent la coupure et le solo de leur piste
+            // (un groupe en solo fait entendre les pads qui lui sont envoyés)
+            const bool muted = seq->getTrackMute (t), trackSolo = seq->getTrackSolo (t);
+            for (int k = 0; k < numGroups; ++k)
+            {
+                if (muted || (anySolo && ! trackSolo && ! groupSolo[k])) continue;
+                float pk = 0.0f;
+                for (int i = 0; i < n; ++i) { grpL[k][i] += padOutL[k][i]; grpR[k][i] += padOutR[k][i]; pk = std::max (pk, std::abs (padOutL[k][i]) + std::abs (padOutR[k][i])); }
+                if (trackSolo && pk > 0.0f) groupHasSolo[k] = true;   // piste en solo : le groupe qui reçoit ses pads reste ouvert
+            }
+        }
         // 3 déc. 2026 (Henrico) : une note lancée par l'Orbitorium de l'instrument relance les sources de
         // modulation de la piste, comme une note jouée (Note, Un cycle, Demi-cycle, Maintien)
         if (internalNoteStarts > 0)

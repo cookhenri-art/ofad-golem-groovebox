@@ -370,6 +370,7 @@ public:
         distIndex = d.indexOf ("kitdist");
         duckPadIndex = d.indexOf ("duckpad");
         sampleOptIndex = d.indexOf ("p01_sretrig"); // 2 déc. 2026 (absents : -1)
+        padOutIndex = d.indexOf ("p01_out");        // 4 déc. 2026 : sorties séparées
     }
 
     const ModuleDesc& desc() const noexcept override { return d; }
@@ -476,6 +477,8 @@ public:
 
     bool hasPadSends() const noexcept override { return true; }
     void setPadSendBuses (float* aL, float* aR, float* bL, float* bR) noexcept override { busAL = aL; busAR = aR; busBL = bL; busBR = bR; }
+    bool hasPadOutputs() const noexcept override { return padOutIndex >= 0; }
+    void setPadOutputBuses (float* const* L, float* const* R) noexcept override { outBusL = L; outBusR = R; }
     void setPadInserts (const std::array<std::array<Effect*, 2>, 16>* fx, const float* params, const float* bypass, double bpm) noexcept override
     { padChain = fx; padChainParams = params; padChainBypass = bypass; padChainBpm = bpm; }
     void setSidechainSources (const float* const* l, const float* const* r) noexcept override { scSrcL = l; scSrcR = r; }
@@ -636,10 +639,14 @@ public:
             }
 
             const auto dl = (tl - l0) * inv, dr = (tr - r0) * inv;
+            // sortie du pad : la piste, ou un bus de groupe (sorties séparées)
+            const int og = padOutIndex >= 0 && outBusL != nullptr ? std::clamp ((int) p[padOutIndex + pad], 0, 7) : 0;
+            float* outL = og > 0 && outBusL[og - 1] != nullptr ? outBusL[og - 1] : left;
+            float* outR = og > 0 && outBusR[og - 1] != nullptr ? outBusR[og - 1] : right;
             for (int i = 0; i < n; ++i)
             {
-                left[i] += srcL[i] * (l0 + dl * (float) i);
-                right[i] += srcR[i] * (r0 + dr * (float) i);
+                outL[i] += srcL[i] * (l0 + dl * (float) i);
+                outR[i] += srcR[i] * (r0 + dr * (float) i);
             }
             // Envois du pad, après son niveau et son panoramique
             if (busAL != nullptr && (ga > 0.0f || a0 > 0.0f))
@@ -853,6 +860,8 @@ private:
     static constexpr double accentLevelRange = 1.4;
     std::array<int, 16> chokeGroup {};
     float* busAL = nullptr; float* busAR = nullptr; float* busBL = nullptr; float* busBR = nullptr;
+    float* const* outBusL = nullptr; float* const* outBusR = nullptr;   // sorties séparées (bus de groupe)
+    int padOutIndex = -1;
     std::array<bool, 16> closedHat {}, openHat {}, samplePad {};
     std::array<float, maxChunk> scratch {}, layerBuf {};
     std::array<float, maxChunk> chainL {}, chainR {};   // pad passé en stéréo dans ses inserts
@@ -967,6 +976,19 @@ inline const std::array<PadDef, 16>& kit90Pads()
 /** 2 déc. 2026 (Henrico) : échantillons des pads — redéclenchement (le coup coupe le précédent ou les coups se
     superposent), lecture (jusqu'au bout ou tant que la note dure) ; pour tout le kit, ce que fait un changement de
     préréglage (de l'Orbitorium ou du kit) sur les sons qui sonnent encore. Réglages ajoutés à la fin (positions). */
+/** 4 déc. 2026 (Henrico : « sorties séparées ») : sortie de chaque pad, la piste ou un bus de groupe (à la fin). */
+inline void addPadOutputs (ModuleDesc& m)
+{
+    std::vector<std::string> outs { "Piste" };
+    for (int g = 1; g <= 7; ++g) outs.push_back ("Groupe " + std::to_string (g));
+    for (int p = 0; p < 16; ++p)
+    {
+        const auto prefix = "p" + std::string (p < 9 ? "0" : "") + std::to_string (p + 1) + "_";
+        m.params.push_back (C (prefix + "out", "Sortie", outs, 0));
+        for (auto& sc : m.sections) if (sc.id == "padfx" + std::to_string (p + 1)) sc.params.push_back (prefix + "out");
+    }
+}
+
 inline void addSampleOptions (ModuleDesc& m)
 {
     for (int p = 0; p < 16; ++p)
@@ -995,6 +1017,7 @@ inline const ModuleDesc& kitAnalogDesc()
             kitAnalogPads(), true);
         orbi::addDrumAll (m); // 29 nov. 2026 : Orbitorium sur toutes les boîtes à rythmes (réglages à la fin)
         addSampleOptions (m); // 2 déc. 2026 : lecture des échantillons des pads (à la fin)
+        addPadOutputs (m);    // 4 déc. 2026 : sorties séparées des pads (à la fin)
         return m;
     }();
     return d;
@@ -1007,6 +1030,7 @@ inline const ModuleDesc& kit80Desc()
             "Bo\xC3\xAE" "te analogique du d\xC3\xA9" "but des ann\xC3\xA9" "es 80 : circuits en T pont\xC3\xA9, 6 oscillateurs pour les m\xC3\xA9taux", kit80Pads());
         orbi::addDrumAll (m); // 29 nov. 2026 : Orbitorium sur toutes les boîtes à rythmes (réglages à la fin)
         addSampleOptions (m); // 2 déc. 2026 : lecture des échantillons des pads (à la fin)
+        addPadOutputs (m);    // 4 déc. 2026 : sorties séparées des pads (à la fin)
         return m;
     }();
     return d;
@@ -1022,6 +1046,7 @@ inline const ModuleDesc& kit90Desc()
         orbi::addParamsV3 (m); // v3 (29 nov. 2026) : variation d'ensemble (phrase en mesures, premier temps) (à la fin)
         orbi::addParamsV4 (m); // v4 (1er déc. 2026) : fin de phrase par orbite, « Joue » (à la fin)
         addSampleOptions (m); // 2 déc. 2026 : lecture des échantillons des pads (à la fin)
+        addPadOutputs (m);    // 4 déc. 2026 : sorties séparées des pads (à la fin)
         return m;
     }();
     return d;
@@ -1078,6 +1103,7 @@ inline const ModuleDesc& kitImpactDesc()
         m.sections.push_back (s);
         orbi::addDrumAll (m); // 29 nov. 2026 : Orbitorium sur toutes les boîtes à rythmes (réglages à la fin)
         addSampleOptions (m); // 2 déc. 2026 : lecture des échantillons des pads (à la fin)
+        addPadOutputs (m);    // 4 déc. 2026 : sorties séparées des pads (à la fin)
         return m;
     }();
     return d;
@@ -1148,6 +1174,7 @@ inline const ModuleDesc& kitNerveDesc()
         m.sections.push_back (s);
         orbi::addDrumAll (m); // 29 nov. 2026 : Orbitorium sur toutes les boîtes à rythmes (réglages à la fin)
         addSampleOptions (m); // 2 déc. 2026 : lecture des échantillons des pads (à la fin)
+        addPadOutputs (m);    // 4 déc. 2026 : sorties séparées des pads (à la fin)
         return m;
     }();
     return d;

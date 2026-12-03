@@ -895,7 +895,7 @@ static void testUserPresetValues()
     setPlain (e, 0, "inst", "p03_ftype", 2.0f);
     setPlain (e, 0, "inst", "p01_decay", 123.0f);
     const auto v = e.moduleValues (0, -1, "p03_");
-    CHECK (v.size() == 25 + 12 + 2); // v0.10 : + réglages de machine du pad ; 2 déc. 2026 : + redéclenchement et lecture de l'échantillon
+    CHECK (v.size() == 25 + 12 + 3); // v0.10 : + réglages de machine du pad ; 2 déc. 2026 : + redéclenchement et lecture de l'échantillon ; 4 déc. : + sortie
     CHECK (e.applyValues (0, -1, v, "p07_", {}));
     auto plain = [&] (const char* id) { const auto g = e.findParam (0, "inst", id); return e.describe (g)->toPlain (e.getParam (g)); };
     CHECK (std::abs (plain ("p07_decay") - 777.0f) < 1.0f && (int) plain ("p07_ftype") == 2);
@@ -1798,6 +1798,34 @@ static void testAudioTap32()
     CHECK (tap.diff < 1.0e-9);                 // la sortie principale est exactement celle écrite
     CHECK ((tap.mask & 1u) != 0 && tap.trackEnergy > 0.0); // la piste 1 arrive quand on la demande
 }
+static void testPadOutputs()
+{
+    // 4 déc. 2026 : sorties séparées des pads — le pad 1 envoyé dans le groupe 1 suit ce groupe
+    Engine e;
+    e.prepare (48000.0, 256);
+    e.setInstrument (0, "drumA", 0.0);
+    const auto out = e.findParam (0, "inst", "p01_out");
+    const auto* d = e.describe (out);
+    CHECK (out >= 0 && d != nullptr && d->choices.size() == 8 && d->choices[1] == "Groupe 1");
+    if (out < 0 || d == nullptr) return;
+    for (int i = 0; i < 16; i += 2) e.sequencer().setStep (0, 0, i, 120);   // pad 1 seulement
+    e.sequencer().requestPlay();
+    const auto onTrack = run (e, 100);
+    e.setParam (out, d->toNorm (1.0f));            // pad 1 → groupe 1
+    run (e, 8);
+    const auto onGroup = run (e, 100);
+    e.setBusMute (groupBase, true);                 // groupe 1 coupé : le pad se tait, la piste reste sur le principal
+    run (e, 8);
+    const auto groupMuted = run (e, 100);
+    e.setBusMute (groupBase, false);
+    e.setParam (out, d->toNorm (0.0f));             // retour sur la piste : le groupe coupé ne le touche plus
+    e.setBusMute (groupBase, true);
+    run (e, 8);
+    const auto backOnTrack = run (e, 100);
+    e.setBusMute (groupBase, false);
+    std::printf ("  sorties des pads : piste %.3f, groupe %.3f, groupe coup\xC3\xA9 %.6f, retour piste %.3f\n", onTrack.peak, onGroup.peak, groupMuted.peak, backOnTrack.peak);
+    CHECK (onTrack.peak > 0.05f && onGroup.peak > 0.05f && groupMuted.peak < 0.001f && backOnTrack.peak > 0.05f);
+}
 static void testBusMuteSolo31()
 {
     // v0.31 : coupure et solo d'un groupe, coupure d'un retour
@@ -2675,6 +2703,7 @@ int main()
     testDrumAccent();
     testGroups24();
     testBusMuteSolo31();
+    testPadOutputs();
     testAudioTap32();
     testCopyStepRange31();
     testSongLoopForever();

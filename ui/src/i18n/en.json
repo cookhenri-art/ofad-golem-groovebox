@@ -8710,5 +8710,13 @@
 "Dureté des feutres des marteaux : plus dur, plus brillant": "Hammer felt hardness: harder, brighter",
 "Bruits de la mécanique (marteaux, étouffoirs)": "Action noises (hammers, dampers)",
 "Caisse de résonance": "Body",
-"Piano / guitare": "Piano / guitar"
+"Piano / guitare": "Piano / guitar",
+"Groupe 1": "Group 1",
+"Groupe 2": "Group 2",
+"Groupe 3": "Group 3",
+"Groupe 4": "Group 4",
+"Groupe 5": "Group 5",
+"Groupe 6": "Group 6",
+"Groupe 7": "Group 7",
+"Sortie : la piste, ou un groupe (le pad passe alors à côté des effets et du volume de la piste).": "Output: the track, or a group (the pad then bypasses the track's effects and volume)."
 }

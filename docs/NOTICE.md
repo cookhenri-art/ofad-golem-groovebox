@@ -617,6 +617,12 @@ groupes : égaliseur et envois), aussi dans la vue live ; **appui long** (clic d
 L'égaliseur d'une tranche agit après ses effets d'insert ; sur le **principal**, il agit avant : le
 limiteur placé en dernier insert reste le dernier étage du son et garde son plafond.
 
+**Sorties séparées des pads (1.5)** : sur une boîte à rythmes, chaque pad a sa **Sortie** (onglet **Effet · envois**
+du pad) : **Piste** (avec les autres pads, dans les effets et le volume de la piste) ou **Groupe 1 à 7**. Un pad
+envoyé dans un groupe y arrive après son niveau, son panoramique et ses effets de pad, à côté des effets et du volume
+de la piste : la grosse caisse dans un groupe compressé, les charleys dans un autre. Il suit la coupure et le solo de
+sa piste ; un groupe en solo fait entendre les pads qui lui sont envoyés.
+
 <figure><img src="img/mixeur.jpg" alt="Écran MIXEUR : pistes et groupes, retours et principal"><figcaption>Écran MIXEUR : pistes et groupes, retours et principal</figcaption></figure>
 
 ### 7. Scènes

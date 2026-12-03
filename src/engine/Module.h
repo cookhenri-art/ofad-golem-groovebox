@@ -110,6 +110,11 @@ public:
         (retours A et B) où l'instrument ajoute ses envois. Pointeurs nuls : pas d'envoi. */
     virtual bool hasPadSends() const noexcept { return false; }
     virtual void setPadSendBuses (float* /*aL*/, float* /*aR*/, float* /*bL*/, float* /*bR*/) noexcept {}
+    /** Sorties séparées des pads (batteries, 4 déc. 2026) : le moteur fournit, avant chaque render(), un bus stéréo
+        par bus de groupe (L[k], R[k], k = 0..numGroups-1) ; un pad réglé sur « Groupe k+1 » y écrit son son (après son
+        niveau, son panoramique et ses inserts) au lieu de la sortie de la piste. Pointeurs nuls : tout sur la piste. */
+    virtual bool hasPadOutputs() const noexcept { return false; }
+    virtual void setPadOutputBuses (float* const* /*L*/, float* const* /*R*/) noexcept {}
 
     /** Enregistreur de la piste (sampler de performance) : 0 = départ / arrêt de
         l'enregistrement (ou cycle de la boucle), 1 = arrêter, 2 = effacer, 3 = (re)partir

@@ -326,19 +326,22 @@ export function SectionVisual({ channel, area, slot, module: m, section, lane, r
     const tone = paramPlainIn(m, values, section, /_fxTone$/) ?? 0;
     const sa = paramPlainIn(m, values, section, /_sendA$/) ?? 0, sb = paramPlainIn(m, values, section, /_sendB$/) ?? 0;
     const names = m.params[section.params[0]]?.choices ?? [];
+    // 4 déc. 2026 : sortie séparée du pad (la piste ou un bus de groupe)
+    const out = paramPlainIn(m, values, section, /_out$/) ?? 0;
     return (
       <div className="padfx">
         <div className="padfx-chain">
           <span className="block">Voix du pad</span><span className="flow-arrow" aria-hidden />
           <span className={`block${fx > 0 ? " block--on" : ""}`}>{names[fx] ?? "Aucun"}{fx > 0 ? ` · ${Math.round(amt)} %` : ""}</span><span className="flow-arrow" aria-hidden />
-          <span className="block">Niveau · pan</span>
+          <span className="block">Niveau · pan</span><span className="flow-arrow" aria-hidden />
+          <span className={`block${out > 0 ? " block--on" : ""}`}>{out > 0 ? `Groupe ${out}` : "Piste"}</span>
         </div>
         <div className="padfx-sends">
           {([["A", sa], ["B", sb]] as const).map(([k, v2]) => (
             <div key={k} className="padfx-send"><span>Envoi {k}</span><span className="fx-send-bar"><span style={{ width: `${v2}%` }} /></span><b className="tabular">{Math.round(v2)} %</b></div>
           ))}
         </div>
-        <p className="sound-hint">Tonalité : {fx === 2 || fx === 3 ? "fréquence du filtre" : fx === 4 ? "attaque" : fx === 5 ? "fréquence d'échantillonnage" : "brillance"} ({Math.round(tone)} %). Les envois vont directement aux retours A et B.</p>
+        <p className="sound-hint">Tonalité : {fx === 2 || fx === 3 ? "fréquence du filtre" : fx === 4 ? "attaque" : fx === 5 ? "fréquence d'échantillonnage" : "brillance"} ({Math.round(tone)} %). Les envois vont directement aux retours A et B. Sortie : la piste, ou un groupe (le pad passe alors à côté des effets et du volume de la piste).</p>
       </div>
     );
   }
