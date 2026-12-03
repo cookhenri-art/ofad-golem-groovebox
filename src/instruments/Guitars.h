@@ -22,6 +22,7 @@
 
 #include "../synth/SynthBase.h"
 #include "../synth/Physical.h"
+#include <bit>   // std::popcount (MSVC ne connaît pas __builtin_popcount)
 
 namespace grv::instruments
 {
@@ -460,7 +461,7 @@ inline int guitarVoicing (const int* notes, int n, int* outN, int* outS) noexcep
 {
     int lo = 127; unsigned pcs = 0;
     for (int k = 0; k < n; ++k) { lo = std::min (lo, notes[k]); pcs |= 1u << (notes[k] % 12); }
-    const int bassPc = lo % 12, nPc = __builtin_popcount (pcs);
+    const int bassPc = lo % 12, nPc = std::popcount (pcs);
     double best = -1.0e9; int bestN = 0, bn[6] {}, bs[6] {};
     for (int s0 = 0; s0 < 3; ++s0)
         for (int fb = (bassPc - openStr[s0] % 12 + 12) % 12; fb <= 14; fb += 12)
@@ -484,7 +485,7 @@ inline int guitarVoicing (const int* notes, int n, int* outN, int* outS) noexcep
                 if (pick < 0) continue;   // corde étouffée
                 cn[m] = pick; cs[m] = s; ++m; have |= 1u << (pick % 12); prev = pick;
             }
-            const int covered = __builtin_popcount (have & pcs);
+            const int covered = std::popcount (have & pcs);
             const double sc = covered * 100.0 - (nPc - covered) * 60.0 + m * 8.0 - std::abs (cn[0] - lo) * 1.5 - fb * 3.0;   // les guitaristes préfèrent les positions basses (cordes à vide)
             if (sc > best) { best = sc; bestN = m; std::copy (cn, cn + m, bn); std::copy (cs, cs + m, bs); }
         }
@@ -608,7 +609,7 @@ protected:
         g->used = true; g->nIn = nIn; g->vel = vel; std::copy (ins, ins + nIn, g->in);
         unsigned pcs = 0; for (int k = 0; k < nIn; ++k) pcs |= 1u << (ins[k] % 12);
         // deux notes (quinte, octave : power chord) : le guitariste les joue telles quelles
-        g->nOut = asGuitarist && nIn >= 2 && __builtin_popcount (pcs) >= 3 ? gtr::guitarVoicing (ins, nIn, g->out, g->str) : gtr::assignAsTyped (ins, nIn, g->out, g->str);
+        g->nOut = asGuitarist && nIn >= 2 && std::popcount (pcs) >= 3 ? gtr::guitarVoicing (ins, nIn, g->out, g->str) : gtr::assignAsTyped (ins, nIn, g->out, g->str);
         if (playStyle != gtr::stChord && g->nOut >= 2)
         {
             // style de jeu : l'accord est tenu, le motif le joue au tempo (premier pas tout de suite)
