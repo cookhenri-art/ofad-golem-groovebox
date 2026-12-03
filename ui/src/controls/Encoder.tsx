@@ -14,6 +14,7 @@ import { markLongPress, useValueDrag } from "./useValueDrag";
 import { MOD_SCOPE_SOURCES, modScopeOf } from "../engine/modScopes";
 import { bindingCode, peekUiCode, resolveCode } from "../engine/ctl";
 import { NUM_KNOBS } from "../engine/protocol";
+import { figureChoiceGroups } from "../screens/faces/orbiCircle";
 
 /** v0.46 fix25 : l'ajout aux macros du synthé ne se propose que dans la façade d'un synthé (ailleurs, ce
     sont les 16 boutons assignables : pas de confusion entre les deux). */
@@ -358,6 +359,26 @@ function ValueEntryRow({ entry, label, onDone }: { entry: ValueEntry; label: str
   }, [entry.choices]);
   if (entry.choices) {
     const cur = Math.round(entry.plain);
+    // 3 déc. 2026 (Henrico) : les figures de l'Orbitorium rangées par familles, dépliables (celle du choix en cours ouverte)
+    const groups = figureChoiceGroups(entry.choices);
+    if (groups) return (
+      <>
+        <span className="mod-menu-title">{label}</span>
+        <div className="entry-groups">
+          {groups.map((g, gi) => (
+            <details key={gi} className="entry-group" open={g.items.includes(cur) || !g.name}>
+              {g.name && <summary>{g.name} <span className="entry-group-n">{g.items.length}</span></summary>}
+              <div className="entry-choices entry-choices--flat">
+                {g.items.map((i) => (
+                  <button key={i} type="button" role="menuitemradio" aria-checked={i === cur} className={i === cur ? "on" : ""}
+                    onClick={() => { entry.pick(i); onDone(); }}>{entry.choices![i]}</button>
+                ))}
+              </div>
+            </details>
+          ))}
+        </div>
+      </>
+    );
     return (
       <>
         <span className="mod-menu-title">{label}</span>

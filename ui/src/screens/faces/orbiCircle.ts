@@ -101,7 +101,7 @@ export function circRetStep(i: number, n: number, first: boolean): number {
 /** Index d'une figure par le début de son nom (préréglages). */
 export const FI = (name: string) => { const i = CIRC_FIGS.findIndex((f) => f[0].startsWith(name)); if (i < 0) throw new Error(`figure ${name}`); return i; };
 /** Enchaînement des figures A : cases par figure. */
-export const CHAIN_CELLS = [0, 2, 3, 4, 8];
+export const CHAIN_CELLS = [0, 2, 3, 4, 8, 1];   // 3 déc. 2026 : + chaque case (à la fin)
 export const CR = { same: 0, first: 1, last: 2, both: 3 } as const;
 export const CP_COUNTER = 7;
 const PLACE_Q = [0, 1 / 16, 0.125, 1 / 6, 0.25, 1 / 3, 0.5, 0, -0.125, -0.25];
@@ -131,7 +131,7 @@ export function readCircle(get: (id: string) => number, has: (id: string) => boo
     s.life.push(Array.from({ length: 8 }, (_, i) => r(`${id}l${i + 1}`)));
     s.vel.push(Math.min(1, Math.max(0, get(`om${k + 1}vel`) / 100)));
     const ch = has(`${id}chain`);
-    s.chain.push(ch ? CHAIN_CELLS[Math.max(0, Math.min(4, r(`${id}chain`)))] : 0);
+    s.chain.push(ch ? CHAIN_CELLS[Math.max(0, Math.min(5, r(`${id}chain`)))] : 0);
     const seq = [s.fig[k]], aseq = [0];
     if (ch) for (let j = 2; j <= 4; ++j) {
       // une étape compte si sa figure ou sa réponse est choisie (comme le moteur)
@@ -353,7 +353,7 @@ export const ROLES: Role[] = ["Basse", "Lead", "Pluck / stab", "Arpège", "Nappe
 /** Une note du cercle : ce qu'on ne donne pas reste au neutre (muette, note simple, après une double). life : 8 cases
     « ·AB ». valb : valeur de B (1 = croche… 5 = quadruple ; 0 = comme A) ; chain : enchaînement (0, 2, 3, 4, 8 cases). */
 export type CNote = { life: string; moth?: number; ans?: number; place?: number; fig?: number; val?: number; glide?: boolean; varb?: number; acc?: boolean; vel?: number; gate?: number;
-  valb?: number; chain?: 0 | 2 | 3 | 4 | 8; figs?: number[];
+  valb?: number; chain?: 0 | 1 | 2 | 3 | 4 | 8; figs?: number[];
   anss?: number[] };   // 3 déc. 2026 : « Répond à » 2e à 4e de l'enchaînement (CA.*, absent : comme le 1er)
 /** Variante B = une autre figure (index dans CIRC_FIGS). */
 export const BF = (fig: number) => N_TRANS + fig;
@@ -640,4 +640,31 @@ export function circlePresetValues(p: CirclePreset, defs: [string, number][] = [
     for (let i = 0; i < 16; ++i) put(`omcm${w}${i + 1}`, v[i] ?? 0);
   }
   return [...out.entries()];
+}
+
+/** 3 déc. 2026 (Henrico) : les figures rangées par familles dans les menus (l'ordre des réglages ne change pas). */
+export const FIG_GROUPS: { name: string; figs: number[] }[] = [
+  { name: "Note et répétitions", figs: [0, 56, 1, 61, 9] },
+  { name: "Appels (la note, puis un saut)", figs: [44, 62, 63, 64, 65, 66, 67, 68, 69] },
+  { name: "Montées et gammes", figs: [2, 10, 12, 47, 29, 31, 32, 34] },
+  { name: "Descentes", figs: [4, 11, 13, 45, 30, 33, 35, 60] },
+  { name: "Arpèges", figs: [3, 14, 15, 16, 17, 18, 19, 46] },
+  { name: "Sauts et octaves", figs: [7, 36, 37, 38, 39, 40, 41, 58] },
+  { name: "Ornements (broderies, trilles, appoggiatures)", figs: [5, 20, 21, 22, 23, 6, 24, 25, 8, 26, 27, 28] },
+  { name: "Phrases", figs: [42, 43, 59, 57] },
+  { name: "Styles (acid, psy, goa, hoover)", figs: [48, 49, 50, 51, 52, 53, 54, 55] },
+];
+
+/** Groupes d'un menu qui contient la liste des figures (figure A, enchaînement, variante B, retour du motif) ;
+    null pour tout autre menu. Les choix d'avant les figures (« — », transformations) forment le premier groupe. */
+export function figureChoiceGroups(choices: readonly string[]): { name: string; items: number[] }[] | null {
+  const off = choices.length - N_FIGS;
+  if (![0, 1, N_TRANS, N_RET].includes(off) || !/doubl/i.test(String(choices[off + 9] ?? ""))) return null;
+  const out: { name: string; items: number[] }[] = [];
+  if (off > 0) out.push({ name: off === N_TRANS ? "Transformations" : off === N_RET ? "Changements de note" : "", items: Array.from({ length: off }, (_, i) => i) });
+  for (const g of FIG_GROUPS) out.push({ name: g.name, items: g.figs.filter((f) => f < N_FIGS).map((f) => f + off) });
+  const seen = new Set(out.flatMap((g) => g.items));
+  const rest = Array.from({ length: choices.length }, (_, i) => i).filter((i) => !seen.has(i));
+  if (rest.length) out.push({ name: "Autres", items: rest });
+  return out;
 }

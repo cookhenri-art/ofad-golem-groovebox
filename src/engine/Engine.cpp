@@ -6,6 +6,7 @@
 
 #include <functional>
 #include "Catalog.h"
+#include "NoteStarts.h"
 #include "../instruments/Octa.h" // v0.42 : préréglages de Pieuvre 8 (piste interne jouée)
 
 #include <cstdio>
@@ -2113,7 +2114,15 @@ void Engine::renderChunk (const Graph& g, float* outL, float* outR, int n, doubl
             const bool soloed = seq->getTrackSolo (t) || (og >= 1 && og <= numGroups && groupSolo[og - 1]);
             cg.instrument->setTrackSilent (seq->getTrackMute (t) || (anySolo && ! soloed));
         }
+        internalNoteStarts = 0; internalNoteVel = 0.0f;
         cg.instrument->render (L, R, n, c.eff.data() + instrumentBase);
+        // 3 déc. 2026 (Henrico) : une note lancée par l'Orbitorium de l'instrument relance les sources de
+        // modulation de la piste, comme une note jouée (Note, Un cycle, Demi-cycle, Maintien)
+        if (internalNoteStarts > 0)
+        {
+            c.lastVelocity = internalNoteVel;
+            for (auto& m : c.mods) m.trigger();
+        }
         // v0.49 : retard ajouté pour tomber avec l'instrument le plus en retard (FM Player)
         // 1.1 (lot 6) : la ligne est toujours alimentée ; un changement de retard passe par un fondu
         if (! compL[(size_t) t].empty())

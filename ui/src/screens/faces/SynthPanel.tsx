@@ -42,6 +42,7 @@ import { BigKnobView } from "./BigKnob";
 import { Fm4AlgoPanel, FmAlgoPanel, setGroupBank, useGroupBank } from "./FmPanels";
 import { MaskPanel } from "./DronePanels";
 import { Fm1Firmware, Fm1Panel } from "./FmPlayerPanel";
+import { figureChoiceGroups } from "./orbiCircle";
 
 /** Sections particulières (autre chose que des commandes de réglage). */
 const CUSTOM: Record<string, (p: { channel: number; module: ModuleDesc; args: string[] }) => ReactNode> = {
@@ -493,7 +494,12 @@ function Menu({ global, ctl }: { global: number; ctl: Ctl }) {
   if (!b || !e) return null;
   const count = e.choices ? e.choices.length : Math.round(e.max - e.min) + 1;
   const cur = Math.round(e.choices ? e.plain : e.plain - e.min);
-  const go = (d: number) => { const n = (cur + d + count) % count; e.pick(e.choices ? n : e.min + n); };
+  // 3 déc. 2026 : les flèches suivent l'ordre des familles de figures (Orbitorium)
+  const order = e.choices ? figureChoiceGroups(e.choices)?.flatMap((g) => g.items) : undefined;
+  const go = (d: number) => {
+    if (order && order.length === count) { const at = Math.max(0, order.indexOf(cur)); e.pick(order[(at + d + count) % count]); return; }
+    const n = (cur + d + count) % count; e.pick(e.choices ? n : e.min + n);
+  };
   // après la 1.1 : largeur fixée sur le choix le plus long — l'afficheur ne change plus de taille d'un choix à
   // l'autre, et les sections voisines ne passent plus à la ligne (ni ne remontent) en faisant défiler les noms
   const names: readonly string[] = ctl.short ?? e.choices ?? [];

@@ -1172,6 +1172,13 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .entry-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; max-height: 220px; overflow-y: auto; }
 .entry-choices button { text-align: left; }
 .entry-choices button.on { outline: 1.5px solid var(--led-amber); outline-offset: -1.5px; }
+/* 3 déc. 2026 : figures de l'Orbitorium par familles dépliables */
+.entry-groups { max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.entry-group > summary { cursor: pointer; font-weight: 600; font-size: 12px; padding: 4px 6px; border-radius: 4px; opacity: 0.9; list-style: revert; }
+.entry-group > summary:hover { background: rgba(255,255,255,0.06); }
+.entry-group[open] > summary { color: var(--led-amber); }
+.entry-group-n { opacity: 0.55; font-weight: 400; margin-left: 4px; }
+.entry-choices--flat { max-height: none; overflow: visible; padding: 2px 0 6px 10px; grid-template-columns: 1fr; }
 /* Distorsion : cartes cliquables, choix de l'algorithme */
 .dist-engine { cursor: pointer; grid-template-columns: 26px minmax(0, 1fr) auto 110px; }
 .dist { position: relative; }

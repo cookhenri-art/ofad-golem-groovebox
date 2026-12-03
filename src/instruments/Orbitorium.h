@@ -43,6 +43,7 @@
 
 #pragma once
 
+#include "../engine/NoteStarts.h"
 #include "../engine/Params.h"
 #include "../engine/Arpeggiator.h"
 #include "../synth/Tuning.h"
@@ -2109,7 +2110,7 @@ namespace grv::instruments::orbi
         return n;
     }
     constexpr int circChainFields = 5;           // par note : enchaînement, figures 2 à 4, valeur B
-    inline int circChainCells (int i) noexcept { static constexpr int c[] { 0, 2, 3, 4, 8 }; return c[std::clamp (i, 0, 4)]; }
+    inline int circChainCells (int i) noexcept { static constexpr int c[] { 0, 2, 3, 4, 8, 1 }; return c[std::clamp (i, 0, 5)]; }   // 3 déc. : + chaque case (à la fin)
 
     /** Réglages du cercle lus d'un coup (un bloc). */
     struct CircleSet
@@ -2133,7 +2134,7 @@ namespace grv::instruments::orbi
         const auto i = (int) ((((cyc < 0 ? 0 : cyc) / s.chain[k]) % s.nseq[k]));
         return s.seq[k][i];
     }
-    /** Case de vie effective : jamais deux B côte à côte (la seconde joue A). */
+    /** Case de vie effective (3 déc. 2026 : deux B côte à côte permis). */
     /** « Répond à » d'un anneau pour le cycle cyc : il suit l'enchaînement, comme la figure A (3 déc. 2026, Henrico :
         un sur deux, puis le premier…). */
     inline int circAnsAt (const CircleSet& s, int k, long long cyc) noexcept
@@ -2397,7 +2398,7 @@ namespace grv::instruments::orbi
         {
             const auto id = "om" + std::to_string (k + 1) + "c";
             const auto nm = circRingNames()[(size_t) k] + " ";
-            m.params.push_back (C (id + "chain", nm + "encha\xC3\xAEnement", { "Aucun", "Toutes les 2 cases", "Toutes les 3 cases", "Toutes les 4 cases", "Toutes les 8 cases" }, 0));
+            m.params.push_back (C (id + "chain", nm + "encha\xC3\xAEnement", { "Aucun", "Toutes les 2 cases", "Toutes les 3 cases", "Toutes les 4 cases", "Toutes les 8 cases", "Chaque case" }, 0));
             for (int j = 2; j <= 4; ++j)
                 m.params.push_back (C (id + "fig" + std::to_string (j), nm + "figure " + std::to_string (j), figOrNone, 0));
             // 3 déc. 2026 (Henrico) : une valeur pour la variante B (A en croches, B en triples…)
@@ -2643,8 +2644,15 @@ namespace grv::instruments::orbi
         }
 
         template <typename Trigger>
-        void run (const float* p, double ppq, bool playing, double bpm, int n, double sr, Trigger&& trigger) noexcept
+        void run (const float* p, double ppq, bool playing, double bpm, int n, double sr, Trigger&& trigger0) noexcept
         {
+            // 3 déc. 2026 : chaque note lancée est comptée pour relancer les LFO de la piste (Note, Un cycle…)
+            auto trigger = [&] (int k, int value, float vel, double gapSec)
+            {
+                ++grv::engine::internalNoteStarts;
+                grv::engine::internalNoteVel = std::max (grv::engine::internalNoteVel, vel);
+                trigger0 (k, value, vel, gapSec);
+            };
             centreHit = false;
             if (base < 0) return;
             const bool on = p[base] > 0.5f;
