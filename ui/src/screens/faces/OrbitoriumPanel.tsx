@@ -1274,7 +1274,14 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
           <Control channel={channel} module={m} ctl={{ id: ON, k: "toggle", label: "Orbitorium", on: 1, tip: mel ? "Les orbites jouent leurs notes pendant la lecture (le séquenceur à pas et le clavier jouent aussi)" : "Les orbites jouent la batterie pendant la lecture (le séquenceur à pas joue aussi)" }} />
           <Control channel={channel} module={m} ctl={{ id: SW, k: "small", label: "Swing", tip: "Retarde la deuxième double croche de chaque croche (50 % : droit, 66 % : ternaire)" }} />
           {!mel && pads.length > 1 && <Control channel={channel} module={m} ctl={{ id: "orbigrav", k: "small", label: "Gravité", tip: "À chaque coup du centre, les autres sons sont un instant baissés" }} />}
-          {mel && has("omcircle") && <Control channel={channel} module={m} ctl={{ id: "omcircle", k: "menu", label: "Mode", tip: "Cercle : la fondamentale au centre et ses sept écarts (2de… octave) ; chaque note répond à une autre et a sa ligne de vie. Libre : les orbites indépendantes d'avant (nappes, textures)" }} />}
+          {/* 3 déc. 2026 (Henrico : « enlever Libre, sinon ça va embrouiller ») : plus de choix de mode, le Cercle seul ;
+              un projet d'avant resté en Libre continue de jouer tel quel, avec un bouton pour passer au Cercle */}
+          {mel && has("omcircle") && Math.round(get("omcircle")) === 0 && (
+            <button type="button" className="orbi-oldmode" onClick={() => set("omcircle", 1)}
+              title={tr("Ce projet utilise l'ancien mode Libre (orbites indépendantes) : il joue comme avant. Passez au Cercle pour le régler avec la fondamentale et ses écarts.")}>
+              {tr("Ancien mode Libre · passer au Cercle")}
+            </button>
+          )}
           {circ && <Control channel={channel} module={m} ctl={{ id: "omret", k: "menu", label: "Retour du motif", tip: "Le motif revient, mais pas à l'identique : la première note monte à la tierce une case sur deux, la dernière reste en suspens sur la quinte (question) puis se résout (réponse), ou les deux" }} />}
           {circ && has("omretf") && cs && (cs.ret === 1 || cs.ret === 3) && <Control channel={channel} module={m} ctl={{ id: "omretf", k: "menu", label: "1re note devient", tip: "Comment change la première note, une case sur deux : par défaut à la tierce, un intervalle au-dessus ou en dessous (2de… octave), ou une figure (la note devient une montée, une broderie, un rebond d'octave…)" }} />}
           {circ && has("omretl") && cs && (cs.ret === 2 || cs.ret === 3) && <Control channel={channel} module={m} ctl={{ id: "omretl", k: "menu", label: "Dernière note devient", tip: "Comment change la dernière note, l'autre case : par défaut en suspens sur la quinte, un intervalle au-dessus ou en dessous (2de… octave), ou une figure (une cascade, une fin de phrase, une chute d'octave…)" }} />}
