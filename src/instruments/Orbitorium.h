@@ -1958,7 +1958,7 @@ namespace grv::instruments::orbi
     enum CircField { cMother = 0, cAns, cPlace, cFig, cVal, cGlide, cVarB, cAcc, cLife, circFields = cLife + 8 };
     enum CircGlobal { cgOn = 0, cgRet, cgLife, circGlobals };
     enum CircAns { caAll = 0, caFirst, caLast, caEveryOther, caStrong, numCircAns };
-    enum CircFig { cfNote = 0, cfRepeat, cfRiseShort, cfArp, cfFall, cfBrod, cfTrill, cfOctBounce, cfAppog, cfDoubled, numCircFigs = 61 };
+    enum CircFig { cfNote = 0, cfRepeat, cfRiseShort, cfArp, cfFall, cfBrod, cfTrill, cfOctBounce, cfAppog, cfDoubled, numCircFigs = 62 };
     // les variantes B : d'abord des transformations de la figure A, puis n'importe quelle autre figure (3 déc. 2026, Henrico :
     // « dans les variantes il faut les mêmes que dans les figures », pour A B A B = montée / descente, A A A B…)
     enum CircVarB { cbHigher = 0, cbOctave, cbInvert, cbTriplet, cbDoubled, cbGlide, cbFirstUp, cbRetro, cbOctDown, cbAccent, cbSlower, cbFaster,
@@ -1991,7 +1991,7 @@ namespace grv::instruments::orbi
     /** Les figures (3 déc. 2026 : une soixantaine). Jetons : écart en degrés depuis la note de l'anneau ; 100 + i = i-e note
         de l'accord au-dessus, -100 - i = en dessous ; 1000 + v = une octave plus haut + v, -1000 + v = une octave plus bas + v.
         « Serré » : notes en quadruples croches au plus. Les 10 premières gardent leur place (réglages enregistrés). */
-    struct CircFigDef { const char* name; int count; int t[8]; bool tight; };
+    struct CircFigDef { const char* name; int count; int t[16]; bool tight; };
     inline const CircFigDef* circFigs() noexcept
     {
         static const CircFigDef f[numCircFigs] {
@@ -2056,6 +2056,8 @@ namespace grv::instruments::orbi
             { "Valse (1-5-5)", 3, { 0, 4, 4 }, false },
             { "Basse march\xC3\xA9" "e (1-2-3-5)", 4, { 0, 1, 2, 4 }, false },
             { "Fin de phrase (5-4-2-1)", 4, { 0, -1, -3, -4 }, false },
+            // 3 déc. 2026 (Henrico) : la même note répétée 4 fois, à la valeur choisie (2 fois : « Stab répété (1-1) »)
+            { "R\xC3\xA9p\xC3\xA9t\xC3\xA9" "e \xC3\x97" "4 (1-1-1-1)", 4, { 0, 0, 0, 0 }, false },
         };
         return f;
     }
@@ -2067,8 +2069,8 @@ namespace grv::instruments::orbi
     inline const std::vector<std::string>& circVarBNames()
     {
         static const std::vector<std::string> n = [] {
-            std::vector<std::string> v { "Arriv\xC3\xA9" "e plus haute (3 \xE2\x86\x92 5 \xE2\x86\x92 8)", "\xC3\x80 l'octave", "Renvers\xC3\xA9" "e", "En triolet", "Doubl\xC3\xA9" "e", "Gliss\xC3\xA9" "e", "Premi\xC3\xA8re note +1", "\xC3\x80 l'envers (r\xC3\xA9trograde)", "Octave en dessous", "Accentu\xC3\xA9" "e", "Plus lente (valeur \xC3\x97 2)", "Plus rapide (valeur \xC3\xB7 2)", "Derni\xC3\xA8re note \xC3\xA0 l'octave", "Une tierce plus haut", "Une tierce plus bas", "Arriv\xC3\xA9" "e plus basse" };
-            for (int i = 0; i < numCircFigs; ++i) v.emplace_back (std::string ("Figure : ") + circFigs()[i].name);
+            std::vector<std::string> v { "Arriv\xC3\xA9" "e plus haute (3 \xE2\x86\x92 5 \xE2\x86\x92 8)", "\xC3\x80 l'octave", "Renvers\xC3\xA9" "e", "En triolet", "Notes doubl\xC3\xA9" "es", "Gliss\xC3\xA9" "e", "Premi\xC3\xA8re note +1", "\xC3\x80 l'envers (r\xC3\xA9trograde)", "Octave en dessous", "Accentu\xC3\xA9" "e", "Plus lente (valeur \xC3\x97 2)", "Plus rapide (valeur \xC3\xB7 2)", "Derni\xC3\xA8re note \xC3\xA0 l'octave", "Une tierce plus haut", "Une tierce plus bas", "Arriv\xC3\xA9" "e plus basse" };
+            for (int i = 0; i < numCircFigs; ++i) v.emplace_back (circFigs()[i].name);   // 3 déc. : sans « Figure : » (trop long)
             return v; }();
         return n;
     }
@@ -2092,7 +2094,7 @@ namespace grv::instruments::orbi
         static const std::vector<std::string> n = [] {
             std::vector<std::string> v { "Par d\xC3\xA9" "faut (tierce, quinte)", "2de au-dessus", "3ce au-dessus", "4te au-dessus", "5te au-dessus", "6te au-dessus", "7e au-dessus", "Octave au-dessus",
                                          "2de en dessous", "3ce en dessous", "4te en dessous", "5te en dessous", "Octave en dessous" };
-            for (int i = 0; i < numCircFigs; ++i) v.emplace_back (std::string ("Figure : ") + circFigs()[i].name);
+            for (int i = 0; i < numCircFigs; ++i) v.emplace_back (circFigs()[i].name);   // 3 déc. : sans « Figure : » (trop long)
             return v; }();
         return n;
     }
@@ -2112,6 +2114,7 @@ namespace grv::instruments::orbi
         int nseq[melOrbits] {};
         int valb[melOrbits] {};                  // 3 déc. 2026 : valeur de la variante B (0 = comme A, puis croche… quadruple)
         int retF = 0, retL = 0;                  // 3 déc. 2026 : comment change la première / la dernière note (retour du motif)
+        int aseq[melOrbits][4] {};               // 3 déc. 2026 : « Répond à » de chaque étape de l'enchaînement + 1 (0 : comme ans)
     };
     /** La figure A d'une note pour le cycle cyc (enchaînement compris). */
     inline int circFigA (const CircleSet& s, int k, long long cyc) noexcept
@@ -2121,11 +2124,19 @@ namespace grv::instruments::orbi
         return s.seq[k][i];
     }
     /** Case de vie effective : jamais deux B côte à côte (la seconde joue A). */
+    /** « Répond à » d'un anneau pour le cycle cyc : il suit l'enchaînement, comme la figure A (3 déc. 2026, Henrico :
+        un sur deux, puis le premier…). */
+    inline int circAnsAt (const CircleSet& s, int k, long long cyc) noexcept
+    {
+        if (s.chain[k] <= 0 || s.nseq[k] <= 1) return s.ans[k];
+        const int a = s.aseq[k][(int) ((std::max (0LL, cyc) / s.chain[k]) % s.nseq[k])];
+        return a > 0 ? std::min (a - 1, numCircAns - 1) : s.ans[k];
+    }
     inline int circCell (const CircleSet& s, int k, long long cyc) noexcept
     {
         const int i = (int) (((cyc % 8) + 8) % 8);
         const int v = s.life[k][i];
-        if (v == 2 && s.life[k][(i + 7) % 8] == 2) return 1;
+        // 3 déc. 2026 (Henrico) : plus de règle « jamais deux B côte à côte » — on peut ne jouer que des B
         return v;
     }
     /** Écart d'un anneau en degrés depuis la fondamentale (gamme de n notes) : 2de = 1… 7e = 6, octave = n. */
@@ -2151,7 +2162,7 @@ namespace grv::instruments::orbi
             return from - n;
         };
         const auto& F = circFigs()[std::clamp (fig, 0, numCircFigs - 1)];
-        int m = std::clamp (F.count, 1, 8);
+        int m = std::clamp (F.count, 1, 16);
         for (int i = 0; i < m; ++i)
         {
             const int t = F.t[i];
@@ -2307,11 +2318,12 @@ namespace grv::instruments::orbi
             // les coups de la mère auxquels elle répond ; une figure peut courir jusqu'au prochain d'entre eux (3 déc. 2026 :
             // « le premier » laisse la figure entière au lieu de la couper au coup suivant de la fondamentale)
             bool take[64] {};
+            const int ans = circAnsAt (s, k, cyc);
             for (int q = 0; q < cntM; ++q)
             {
                 const auto& a = anc[mo][q];
                 bool tk = true;
-                switch (s.ans[k])
+                switch (ans)
                 {
                     case caFirst: tk = q == 0; break;
                     case caLast: tk = q == cntM - 1; break;
@@ -2326,7 +2338,7 @@ namespace grv::instruments::orbi
                 if (! take[q]) continue;
                 const auto& a = anc[mo][q];
                 const double nextMother = q + 1 < cntM ? anc[mo][q + 1].t : (mo == 0 ? nextT : t1);
-                double until = (s.ans[k] == caAll && mo == 0) ? nextT : t1;
+                double until = (ans == caAll && mo == 0) ? nextT : t1;
                 for (int r = q + 1; r < cntM; ++r) if (take[r]) { until = anc[mo][r].t; break; }
                 double t = a.t;
                 if (s.place[k] == cpCounter) t += 0.5 * (nextMother - a.t);
@@ -2384,6 +2396,15 @@ namespace grv::instruments::orbi
         // 3 déc. 2026 (Henrico) : comment change la première / la dernière note au retour du motif
         m.params.push_back (C ("omretf", "Orbitorium premi\xC3\xA8re note devient", circRetNames(), 0));
         m.params.push_back (C ("omretl", "Orbitorium derni\xC3\xA8re note devient", circRetNames(), 0));
+        // 3 déc. 2026 (Henrico) : « Répond à » suit aussi l'enchaînement (2e, 3e, 4e ; « — » : comme le 1er)
+        for (int k = 0; k < melOrbits; ++k)
+        {
+            const auto id = "om" + std::to_string (k + 1) + "c";
+            const auto nm = circRingNames()[(size_t) k] + " ";
+            for (int j = 2; j <= 4; ++j)
+                m.params.push_back (C (id + "ans" + std::to_string (j), nm + "r\xC3\xA9pond \xC3\xA0 " + std::to_string (j),
+                                       { "\xE2\x80\x94", "Tous les coups", "Le premier", "Le dernier", "Un sur deux", "Temps forts" }, 0));
+        }
     }
 
     /** Le générateur : appelé au début de chaque bloc (fil audio). trigger (orbite, son ou note, vélocité, écart en s). */
@@ -2531,15 +2552,22 @@ namespace grv::instruments::orbi
                 s.acc[k] = c[cAcc] > 0.5f;
                 for (int i = 0; i < 8; ++i) s.life[k][i] = std::clamp ((int) std::lround (c[cLife + i]), 0, 2);
                 s.vel[k] = std::clamp (p[base + globals + k * stride + oVel] / 100.0, 0.0, 1.0);
-                s.seq[k][0] = s.fig[k]; s.nseq[k] = 1;
+                s.seq[k][0] = s.fig[k]; s.aseq[k][0] = 0; s.nseq[k] = 1;
                 if (v8cBase >= 0)
                 {
                     const auto* q = p + v8cBase + k * circChainFields;
+                    const auto* a = p + v8cBase + melOrbits * circChainFields + 2 + k * 3;   // « Répond à » 2e à 4e
                     s.chain[k] = circChainCells ((int) std::lround (q[0]));
                     for (int j = 1; j < 4; ++j)
                     {
+                        // une étape compte si sa figure ou sa réponse est choisie ; sinon elle est sautée
                         const int f = (int) std::lround (q[j]) - 1;
-                        if (f >= 0 && f < numCircFigs) s.seq[k][s.nseq[k]++] = f;
+                        const int an = (int) std::lround (a[j - 1]) - 1;
+                        const bool fOk = f >= 0 && f < numCircFigs, aOk = an >= 0 && an < numCircAns;
+                        if (! fOk && ! aOk) continue;
+                        s.seq[k][s.nseq[k]] = fOk ? f : s.fig[k];
+                        s.aseq[k][s.nseq[k]] = aOk ? an + 1 : 0;
+                        ++s.nseq[k];
                     }
                     s.valb[k] = std::clamp ((int) std::lround (q[4]), 0, 5);
                 }

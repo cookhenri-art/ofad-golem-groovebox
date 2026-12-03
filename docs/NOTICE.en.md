@@ -1151,8 +1151,8 @@ orbit rhythm: cycle, hits, start, grid, accents, phrase end), around it **one ri
 half bar) set to **·** (it rests), **A** (it plays its figure) or **B** (its variant); you touch them like sequencer
 steps, the current cell lights up. A ring **answers** its mother (the root, or a lower ring to chain 3 → 5 → 8): all
 its hits, the first, the last, every other or the strong beats; it is **placed** in note values (with, a 64th, 32nd,
-triplet, 16th or 8th after, on the offbeat, a 32nd or a 16th before) and plays its **figure** (the note, repeated
-3-3-3, rise 3-4-5, arpeggio 3-5-8, fall, neighbour, trill, octave bounce, appoggiatura, doubled… **61 figures**:
+triplet, 16th or 8th after, on the offbeat, a 32nd or a 16th before) and plays its **figure** (the note,
+repeated ×3 (3-3-3), ×4, repeated stab (1-1), rise 3-4-5, arpeggio 3-5-8, fall, neighbour, trill, octave bounce, appoggiatura, doubled… **62 figures**:
 scales, arpeggios every way, turn, mordent, suspensions, pedals, spiral, steps, thirds, leaps, question / answer,
 cascade, rocket, acid, psy, goa, hoover…) in its **value** (8th… 64th), with **glide** (notes overlap: the pitch slides on a monophonic synth) and **accent**. **Variant B**: figure A transformed
 (higher or lower landing, octave up or down, inverted, backwards, as a triplet, doubled, glided, accented, slower,
@@ -1162,8 +1162,8 @@ cells). A figure runs up to the mother's next hit that the note answers. **Motif
 to the third every other cell, the last one hangs on the fifth then resolves; you choose how each one changes: an interval above or below (2nd…
 octave) or a figure (the note becomes a rise, a cascade, an octave bounce…). One harmony for everything (scale,
 progression, chord voicing, circle of fifths); chords and keys can change in an **irregular rhythm** (2 + 1 + 1 bars,
-1 + 1 + ½ + ½, 1½ + 1½ + 1, 3 + 1…; keys also every bar, every half bar, or speeding up 2 + 1 + ½ + ½). Safeguards: at most 3 notes on the same step, a figure stops before its
-mother's next hit, never two B cells side by side. Life models (Rare, Answer, Lively, Question / answer, Phrase end,
+1 + 1 + ½ + ½, 1½ + 1½ + 1, 3 + 1…; keys also every bar, every half bar, or speeding up 2 + 1 + ½ + ½). Safeguards: at most 4 notes on the same step, a figure stops before its
+mother's next hit (a line may be all B cells). Life models (Rare, Answer, Lively, Question / answer, Phrase end,
 Always, Silent), **circle presets** sorted by role (bass, lead, pluck / stab, arpeggio, pad): 303 acid, psytrance, goa,
 trance, hardcore, techno, hardtek / tribe (a preset sets everything: scale, tonic, octave, chords, swing, notes), guided random (New, Vary), "Print" into the pattern. **Free** mode keeps the
 independent orbits (pads, textures).

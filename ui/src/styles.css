@@ -5416,3 +5416,13 @@ html, body, #root { overflow: clip; }
 .orbi-aim button { font-size: 11px; min-width: 26px; padding: 4px 7px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.03); color: rgba(255, 255, 255, 0.45); cursor: pointer; }
 .orbi-aim button.on { background: rgba(120, 190, 255, 0.18); border-color: rgba(120, 190, 255, 0.55); color: #fff; }
 .orbi-aim-sep { width: 1px; height: 18px; background: rgba(255, 255, 255, 0.15); margin: 0 4px; }
+
+/* 3 déc. 2026 (Henrico) : figure et variante — figures larges à gauche, valeurs étroites à droite ; un nom trop long
+   finit par « … » et les flèches restent toujours visibles */
+.orbi-side .orbi-fig-ctls { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); grid-auto-flow: row; gap: 8px 12px; align-items: end; }
+.orbi-side .orbi-fig-ctls > .orbi-fig-wide { grid-column: 1; min-width: 0; }
+.orbi-side .orbi-fig-ctls > .orbi-fig-narrow { grid-column: 2; min-width: 0; }
+.orbi-side .orbi-fig-ctls > div > * { width: 100%; }
+.orbi-side .fc-menu-box { overflow: hidden; }
+.orbi-side .fc-menu-value { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.orbi-side .fc-menu-box > button { flex: 0 0 auto; }

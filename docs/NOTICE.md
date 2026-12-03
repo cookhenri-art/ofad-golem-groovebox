@@ -1160,7 +1160,7 @@ figure) ou **B** (sa variante) ; on les touche comme les pas d'un séquenceur, l
 **répond** à sa mère (la fondamentale, ou un anneau plus bas pour chaîner 3 → 5 → 8) : à tous ses coups, au premier,
 au dernier, un sur deux ou aux temps forts ; il se **place** en valeurs de notes (avec, après une quadruple, une triple,
 un triolet, une double, une croche, au contretemps, avant une triple ou une double) et joue sa **figure** (la note,
-répétée 3-3-3, montée 3-4-5, arpège 3-5-8, descente, broderie, trille, rebond d'octave, appoggiature, doublée… **61 figures** :
+répétée ×3 (3-3-3), ×4, stab répété (1-1), montée 3-4-5, arpège 3-5-8, descente, broderie, trille, rebond d'octave, appoggiature, doublée… **62 figures** :
 gammes, arpèges dans tous les sens, gruppetto, mordant, retards, pédales, spirale, escaliers, tierces, sauts, question /
 réponse, cascade, fusée, acid, psy, goa, hoover…) dans sa **valeur** (croche… quadruple croche), avec **glissé** (les notes se chevauchent : la hauteur glisse sur un synthé
 monophonique) et **accent**. **Variante B** : la figure A transformée (arrivée plus haute ou plus basse, octave au-dessus ou
@@ -1171,8 +1171,8 @@ pendant 2, 3, 4 ou 8 cases). Une figure court jusqu'au prochain coup de la mère
 suspens sur la quinte puis se résout ; on choisit comment chacune change : un intervalle au-dessus ou en dessous (2de…
 octave) ou une figure (la note devient une montée, une cascade, un rebond d'octave…). Une seule harmonie pour tout (gamme, progression, voix des accords, cycle des
 quintes) ; les accords et les tonalités peuvent changer en **rythme irrégulier** (2 + 1 + 1 mesures, 1 + 1 + ½ + ½,
-1½ + 1½ + 1, 3 + 1… ; tonalités aussi toutes les mesures, toutes les demi-mesures, ou en accélérant 2 + 1 + ½ + ½). Garde-fous : au plus 3 notes sur le même pas, une figure s'arrête avant le coup suivant de sa mère, jamais
-deux cases B côte à côte. Modèles de vie (Rare, Réponse, Vivant, Question / réponse, Fin de phrase, Toujours, Muette),
+1½ + 1½ + 1, 3 + 1… ; tonalités aussi toutes les mesures, toutes les demi-mesures, ou en accélérant 2 + 1 + ½ + ½). Garde-fous : au plus 4 notes sur le même pas, une figure s'arrête avant le coup suivant de sa mère (on
+peut ne jouer que des B). Modèles de vie (Rare, Réponse, Vivant, Question / réponse, Fin de phrase, Toujours, Muette),
 **préréglages du cercle** rangés par rôle (basse, lead, pluck / stab, arpège, nappe) : acid 303, psytrance,
 goa, trance, hardcore, techno, hardtek / tribe (un préréglage règle tout : gamme, tonique, octave, accords, swing, notes), hasard guidé (Nouveau, Varier), « Imprimer » dans le pattern. Le mode **Libre** garde les orbites
 indépendantes (nappes, textures).

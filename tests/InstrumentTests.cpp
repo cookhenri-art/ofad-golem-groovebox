@@ -1204,9 +1204,19 @@ static void testOrbiCircle (const ModuleDesc& d)
     int same = 0;
     ob::circleNotes (f, x, z, 0, [&] (int, const ob::Hit& h) { if (std::abs (h.t) < 1.0e-6) ++same; });
     CHECK (same == 4, "cercle : au plus 4 notes sur le m\xC3\xAAme pas");
-    // jamais deux B côte à côte (la seconde joue A)
+    // 3 déc. 2026 : « Répond à » suit l'enchaînement (tous les coups deux cases, puis le premier deux cases)
+    {
+        ob::CircleSet a = s; for (int k = 1; k < ob::melOrbits; ++k) for (int i = 0; i < 8; ++i) a.life[k][i] = 0;
+        for (int i = 0; i < 8; ++i) a.life[7][i] = 1;
+        a.ans[7] = ob::caAll; a.place[7] = 0; a.fig[7] = ob::cfNote; a.chain[7] = 2; a.nseq[7] = 2;
+        a.seq[7][0] = a.seq[7][1] = ob::cfNote; a.aseq[7][1] = ob::caFirst + 1;
+        int cnt[4] {};
+        for (long long y = 0; y < 4; ++y) ob::circleNotes (f, x, a, y, [&] (int k, const ob::Hit&) { if (k == 7) ++cnt[y]; });
+        CHECK (cnt[0] == 4 && cnt[1] == 4 && cnt[2] == 1 && cnt[3] == 1, "cercle : r\xC3\xA9pond \xC3\xA0 dans l'encha\xC3\xAEnement");
+    }
+    // 3 déc. 2026 : deux B côte à côte permis (on peut ne jouer que des B)
     ob::CircleSet b2 = s; for (int i = 0; i < 8; ++i) b2.life[7][i] = 2;
-    CHECK (ob::circCell (b2, 7, 1) == 1 && ob::circCell (s, 7, 0) == 2, "cercle : jamais deux B c\xC3\xB4te \xC3\xA0 c\xC3\xB4te");
+    CHECK (ob::circCell (b2, 7, 1) == 2 && ob::circCell (b2, 7, 5) == 2 && ob::circCell (s, 7, 0) == 2, "cercle : que des B");
     // 3 déc. 2026 : variante B = une autre figure (A B = montée / descente), enchaînement automatique des figures A
     {
         ob::CircleSet c = s;
@@ -1295,7 +1305,7 @@ static void testOrbitoriumV7 (const ModuleDesc& d)
 {
     const std::string name = "orbitorium v7 : fin de phrase, joue, motif de fin, mon motif";
     namespace ob = grv::instruments::orbi;
-    CHECK (d.indexOf ("om1fper") >= 0 && d.indexOf ("omcmb16") + 1 == d.indexOf ("omcircle") && d.indexOf ("omretl") == (int) d.params.size() - 1 && d.indexOf ("om8fmot") == d.indexOf ("omcmalen") - 1, "r\xC3\xA9glages v7 \xC3\xA0 la fin");
+    CHECK (d.indexOf ("om1fper") >= 0 && d.indexOf ("omcmb16") + 1 == d.indexOf ("omcircle") && d.indexOf ("om8cans4") == (int) d.params.size() - 1 && d.indexOf ("om8fmot") == d.indexOf ("omcmalen") - 1, "r\xC3\xA9glages v7 \xC3\xA0 la fin");
     CHECK ((int) ob::gestureNames (true).size() == ob::numMelGestures && (int) ob::gestureNames (false).size() == ob::numDrumGestures
            && (int) ob::motifNames().size() == ob::numMotifs && ob::numMotifs == 48, "listes : gestes, motifs (14 ajout\xC3\xA9s)");
     ob::Ctx x; x.qps = 2.0; x.scale = 1; x.scaleSize = 7; x.scaleOnly = true;
@@ -1431,7 +1441,7 @@ static void testOrbitoriumComposition (const ModuleDesc& d)
     // réglages à la fin, positions figées ; à leurs valeurs de départ le jeu d'avant ne change pas
     CHECK (d.indexOf ("omvoice") == d.indexOf ("omkp5") + 1 && d.indexOf ("om1play") == d.indexOf ("omvoice") + ob::v6Globals
            && d.indexOf ("om2play") == d.indexOf ("om1play") + ob::v6Fields && d.indexOf ("om1antic") == d.indexOf ("om1play") + ob::zAntic
-           && d.indexOf ("omacct") == d.indexOf ("omvoice") + ob::zgAccT && d.indexOf ("om8antic") + 1 == d.indexOf ("om1fper") && d.indexOf ("omcmb16") + 1 == d.indexOf ("omcircle") && d.indexOf ("omretl") == (int) d.params.size() - 1, "v6 : positions (\xC3\xA0 la fin)");
+           && d.indexOf ("omacct") == d.indexOf ("omvoice") + ob::zgAccT && d.indexOf ("om8antic") + 1 == d.indexOf ("om1fper") && d.indexOf ("omcmb16") + 1 == d.indexOf ("omcircle") && d.indexOf ("om8cans4") == (int) d.params.size() - 1, "v6 : positions (\xC3\xA0 la fin)");
     CHECK (d.params[(size_t) d.indexOf ("omaccf")].def == 60.0f && d.params[(size_t) d.indexOf ("omvoice")].def == 0.0f && d.params[(size_t) d.indexOf ("om1orn")].def == 0.0f
            && d.params[(size_t) d.indexOf ("om1follow")].choices.size() == 4 && d.params[(size_t) d.indexOf ("om1follow")].def == 1.0f
            && d.params[(size_t) d.indexOf ("om1var")].choices.size() == (size_t) ob::numMelVars && ob::numMelVars == 20, "v6 : valeurs de d\xC3\xA9part (suit l'accord : Transpose ; 11 variations ajout\xC3\xA9" "es)");
@@ -1729,7 +1739,7 @@ static void testOrbitoriumTousSynthes()
         if (base < 0) continue;
         ++n;
         const auto t = d.type;
-        CHECK (d.indexOf ("om8antic") + 1 == d.indexOf ("om1fper") && d.indexOf ("omcmb16") + 1 == d.indexOf ("omcircle") && d.indexOf ("omretl") == (int) d.params.size() - 1 && d.indexOf ("om1note") == base + ob::melGlobals
+        CHECK (d.indexOf ("om8antic") + 1 == d.indexOf ("om1fper") && d.indexOf ("omcmb16") + 1 == d.indexOf ("omcircle") && d.indexOf ("om8cans4") == (int) d.params.size() - 1 && d.indexOf ("om1note") == base + ob::melGlobals
                && d.params[(size_t) base].def == 0.0f, (t + " : r\xC3\xA9glages \xC3\xA0 la fin, \xC3\xA0 l'arr\xC3\xAAt").c_str());
         auto energy = [&] (bool on, int* stCount) {
             auto inst = createInstrument (t);

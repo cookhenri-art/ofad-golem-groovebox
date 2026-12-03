@@ -75,8 +75,9 @@ export const CIRC_FIGS: [string, number[], number][] = [
   ["Valse (1-5-5)", [0, 4, 4], 0],
   ["Basse marchée (1-2-3-5)", [0, 1, 2, 4], 0],
   ["Fin de phrase (5-4-2-1)", [0, -1, -3, -4], 0],
+  ["Répétée ×4 (1-1-1-1)", [0, 0, 0, 0], 0],
 ];
-export const CIRC_TRANS = ["Arrivée plus haute (3 → 5 → 8)", "À l'octave", "Renversée", "En triolet", "Doublée", "Glissée", "Première note +1", "À l'envers (rétrograde)", "Octave en dessous", "Accentuée", "Plus lente (valeur × 2)", "Plus rapide (valeur ÷ 2)", "Dernière note à l'octave", "Une tierce plus haut", "Une tierce plus bas", "Arrivée plus basse"];
+export const CIRC_TRANS = ["Arrivée plus haute (3 → 5 → 8)", "À l'octave", "Renversée", "En triolet", "Notes doublées", "Glissée", "Première note +1", "À l'envers (rétrograde)", "Octave en dessous", "Accentuée", "Plus lente (valeur × 2)", "Plus rapide (valeur ÷ 2)", "Dernière note à l'octave", "Une tierce plus haut", "Une tierce plus bas", "Arrivée plus basse"];
 export const N_TRANS = CIRC_TRANS.length;
 export const N_FIGS = CIRC_FIGS.length;
 /** Retour du motif : comment change la note (par défaut, un intervalle, puis une figure : N_RET + figure). */
@@ -104,6 +105,7 @@ export type CircleSet = {
   on: boolean; ret: number; cycQ: number;
   chain: number[]; seq: number[][]; valb: number[];
   retF?: number; retL?: number;
+  aseq?: number[][];   // 3 déc. 2026 : « Répond à » de chaque étape de l'enchaînement + 1 (0 : comme ans)
   mother: number[]; ans: number[]; place: number[]; fig: number[]; val: number[]; varb: number[]; glide: boolean[]; acc: boolean[];
   life: number[][]; vel: number[];
 };
@@ -122,19 +124,32 @@ export function readCircle(get: (id: string) => number, has: (id: string) => boo
     s.vel.push(Math.min(1, Math.max(0, get(`om${k + 1}vel`) / 100)));
     const ch = has(`${id}chain`);
     s.chain.push(ch ? CHAIN_CELLS[Math.max(0, Math.min(4, r(`${id}chain`)))] : 0);
-    const seq = [s.fig[k]];
-    if (ch) for (let j = 2; j <= 4; ++j) { const f = r(`${id}fig${j}`) - 1; if (f >= 0 && f < N_FIGS) seq.push(f); }
-    s.seq.push(seq);
+    const seq = [s.fig[k]], aseq = [0];
+    if (ch) for (let j = 2; j <= 4; ++j) {
+      // une étape compte si sa figure ou sa réponse est choisie (comme le moteur)
+      const f = r(`${id}fig${j}`) - 1, an = has(`${id}ans${j}`) ? r(`${id}ans${j}`) - 1 : -1;
+      const fOk = f >= 0 && f < N_FIGS, aOk = an >= 0 && an < 5;
+      if (!fOk && !aOk) continue;
+      seq.push(fOk ? f : s.fig[k]); aseq.push(aOk ? an + 1 : 0);
+    }
+    s.seq.push(seq); (s.aseq ??= []).push(aseq);
     s.valb.push(ch ? Math.max(0, Math.min(5, r(`${id}valb`))) : 0);
   }
   return s;
 }
 
-/** Case de vie effective : jamais deux B côte à côte (la seconde joue A). */
+/** « Répond à » d'un anneau pour le cycle cyc (comme le moteur) : il suit l'enchaînement, comme la figure A. */
+export function circAnsAt(s: CircleSet, k: number, cyc: number): number {
+  const seq = s.seq[k] ?? [s.fig[k]];
+  if (!(s.chain[k] > 0) || seq.length <= 1) return s.ans[k];
+  const a = s.aseq?.[k]?.[Math.floor(Math.max(0, cyc) / s.chain[k]) % seq.length] ?? 0;
+  return a > 0 ? Math.min(a - 1, 4) : s.ans[k];
+}
+
+/** Case de vie effective (3 déc. 2026 : deux B côte à côte permis, on peut ne jouer que des B). */
 export function circCell(s: CircleSet, k: number, cyc: number): number {
   const i = ((cyc % 8) + 8) % 8;
   const v = s.life[k][i];
-  if (v === 2 && s.life[k][(i + 7) % 8] === 2) return 1;
   return v;
 }
 export const circInterval = (k: number, n: number) => (k >= 7 ? n : Math.min(k, n));
@@ -158,7 +173,7 @@ export function circFigure(fig: number, vb: number, d: number, n: number, stepQ:
     return from - n;
   };
   const F = CIRC_FIGS[Math.max(0, Math.min(N_FIGS - 1, fig))];
-  let off = F[1].slice(0, 8).map((t) => {
+  let off = F[1].slice(0, 16).map((t) => {
     if (t >= 500) return n + (t - 1000);
     if (t <= -500) return -n + (t + 1000);
     if (t >= 100) { let x = d; for (let j = 0; j < t - 100; ++j) x = chordAbove(x); return x - d; }
@@ -282,8 +297,9 @@ export function circleNotes(f: Orb, x: Ctx, s: CircleSet, cyc: number, emit: (k:
     const list = anc[mo], cntM = list.length;
     const d = circInterval(k, n);
     // les coups auxquels elle répond ; une figure court jusqu'au prochain d'entre eux (comme le moteur)
+    const ans = circAnsAt(s, k, cyc);
     const take = list.map((a, q) => {
-      switch (s.ans[k]) {
+      switch (ans) {
         case CA.first: return q === 0;
         case CA.last: return q === cntM - 1;
         case CA.everyOther: return (q & 1) === 0;
@@ -295,7 +311,7 @@ export function circleNotes(f: Orb, x: Ctx, s: CircleSet, cyc: number, emit: (k:
       if (!take[q]) continue;
       const a = list[q];
       const nextMother = q + 1 < cntM ? list[q + 1].t : mo === 0 ? nextT : t1;
-      let until = s.ans[k] === CA.all && mo === 0 ? nextT : t1;
+      let until = ans === CA.all && mo === 0 ? nextT : t1;
       for (let r = q + 1; r < cntM; ++r) if (take[r]) { until = list[r].t; break; }
       let t = a.t;
       if (s.place[k] === CP_COUNTER) t += 0.5 * (nextMother - a.t);
@@ -329,7 +345,8 @@ export const ROLES: Role[] = ["Basse", "Lead", "Pluck / stab", "Arpège", "Nappe
 /** Une note du cercle : ce qu'on ne donne pas reste au neutre (muette, note simple, après une double). life : 8 cases
     « ·AB ». valb : valeur de B (1 = croche… 5 = quadruple ; 0 = comme A) ; chain : enchaînement (0, 2, 3, 4, 8 cases). */
 export type CNote = { life: string; moth?: number; ans?: number; place?: number; fig?: number; val?: number; glide?: boolean; varb?: number; acc?: boolean; vel?: number; gate?: number;
-  valb?: number; chain?: 0 | 2 | 3 | 4 | 8; figs?: number[] };
+  valb?: number; chain?: 0 | 2 | 3 | 4 | 8; figs?: number[];
+  anss?: number[] };   // 3 déc. 2026 : « Répond à » 2e à 4e de l'enchaînement (CA.*, absent : comme le 1er)
 /** Variante B = une autre figure (index dans CIRC_FIGS). */
 export const BF = (fig: number) => N_TRANS + fig;
 /** La fondamentale : son rythme d'orbite (cycle, coups, départ en %, grille, accents), son motif, sa fin de phrase. */
@@ -597,7 +614,7 @@ export function circlePresetValues(p: CirclePreset, defs: [string, number][] = [
     put(`${id}moth`, c?.moth ?? 0); put(`${id}ans`, c?.ans ?? 0); put(`${id}place`, c?.place ?? (k === 0 ? 0 : P.d16)); put(`${id}fig`, c?.fig ?? 0);
     put(`${id}val`, c?.val ?? V.d16); put(`${id}glide`, c?.glide ? 1 : 0); put(`${id}varb`, c?.varb ?? (k === 0 ? CB.firstUp : CB.higher)); put(`${id}acc`, c?.acc ? 1 : 0);
     LIFE_OF(c?.life ?? "").forEach((v, i) => put(`${id}l${i + 1}`, v));
-    put(`${id}chain`, Math.max(0, CHAIN_CELLS.indexOf(c?.chain ?? 0))); put(`${id}valb`, c?.valb ?? 0);
+    put(`${id}chain`, Math.max(0, CHAIN_CELLS.indexOf(c?.chain ?? 0))); put(`${id}valb`, c?.valb ?? 0); for (let j = 2; j <= 4; ++j) put(`${id}ans${j}`, c?.anss?.[j - 2] !== undefined ? c.anss[j - 2] + 1 : 0);
     for (let j = 0; j < 3; ++j) put(`${id}fig${j + 2}`, c?.figs?.[j] !== undefined ? c.figs[j] + 1 : 0);
     put(`om${k + 1}vel`, c?.vel ?? (k === 0 ? 100 : 75)); put(`om${k + 1}gate`, c?.gate ?? 60); put(`om${k + 1}mute`, 0); put(`om${k + 1}solo`, 0);
   };

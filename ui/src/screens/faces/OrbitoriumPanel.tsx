@@ -1182,7 +1182,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
           {cs.life[k].map((v, i) => (
             <button key={i} type="button" className={`orbi-cell c${v}${cellNow === i ? " now" : ""}${v === 2 && cs.life[k][(i + 7) % 8] === 2 ? " warn" : ""}`}
               onClick={(e) => { e.stopPropagation(); lifeSet(k, i); }}
-              title={`${tr("Case")} ${i + 1} : ${v === 0 ? tr("se tait") : v === 1 ? tr("joue sa figure (A)") : tr("joue sa variante (B)")}${v === 2 && cs.life[k][(i + 7) % 8] === 2 ? tr(" — jamais deux B côte à côte : elle joue A") : ""}`}>{v === 0 ? "·" : v === 1 ? "A" : "B"}</button>
+              title={`${tr("Case")} ${i + 1} : ${v === 0 ? tr("se tait") : v === 1 ? tr("joue sa figure (A)") : tr("joue sa variante (B)")}`}>{v === 0 ? "·" : v === 1 ? "A" : "B"}</button>
           ))}
         </span>
         <button type="button" className={`orbi-ms${o.mute ? " is-m" : ""}`} title={tr("Coupure de la note")} aria-pressed={o.mute}
@@ -1198,21 +1198,34 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
   // l'enchaînement automatique des figures A (2, 3, 4 ou 8 cases chacune)
   const chainOn = has(`om${s}cchain`) && Math.round(get(`om${s}cchain`)) > 0;
   const figCtls: Ctl[] = [
-    { id: `om${s}cfig`, k: "menu", label: chainOn ? "Figure A (1re)" : "Figure A", tip: "Ce que joue la note sur une case A : la note seule ou une figure (61 : répétée, montées, descentes, gammes, arpèges, broderies, gruppetto, trilles, pédales, spirale, escaliers, tierces, sauts, question / réponse, cascade, acid, psy, goa…). Une figure s'arrête avant le coup suivant de la mère" },
+    { id: `om${s}cfig`, k: "menu", label: chainOn ? "Figure A (1re)" : "Figure A", tip: "Ce que joue la note sur une case A : la note seule ou une figure (62 : répétée ×3, ×4, stab répété, montées, descentes, gammes, arpèges, broderies, gruppetto, trilles, pédales, spirale, escaliers, tierces, sauts, question / réponse, cascade, acid, psy, goa…). Une figure s'arrête avant le coup suivant de la mère" },
     { id: `om${s}cval`, k: "menu", label: "Valeur A", tip: "Vitesse des notes de la figure A : croche, double, triolet de doubles, triple, quadruple" },
-    { id: `om${s}cvarb`, k: "menu", label: "Variante B", tip: "Ce que joue une case B : la figure A transformée (arrivée plus haute ou plus basse, octave au-dessus ou en dessous, renversée, à l'envers, en triolet, doublée, glissée, accentuée, plus lente, plus rapide, dernière note à l'octave, une tierce plus haut ou plus bas) ou n'importe quelle autre figure (« Figure : … ») — A B A B = montée / descente" },
+    { id: `om${s}cvarb`, k: "menu", label: "Variante B", tip: "Ce que joue une case B : la figure A transformée (arrivée plus haute ou plus basse, octave au-dessus ou en dessous, renversée, à l'envers, en triolet, doublée, glissée, accentuée, plus lente, plus rapide, dernière note à l'octave, une tierce plus haut ou plus bas) ou n'importe quelle autre figure (après les transformations) — A B A B = montée / descente" },
     ...(has(`om${s}cvalb`) ? [{ id: `om${s}cvalb`, k: "menu", label: "Valeur B", tip: "Vitesse des notes de la variante B : comme A, ou croche… quadruple (A en croches, B en triples croches…)" } as Ctl] : []),
     ...(has(`om${s}cchain`) ? [{ id: `om${s}cchain`, k: "menu", label: "Enchaînement", tip: "La figure A change toute seule : la 1re, puis la 2e, la 3e, la 4e (les « — » sont sautées), chacune pendant 2, 3, 4 ou 8 cases. Les cases B gardent leur variante" } as Ctl] : []),
-    ...(chainOn ? [2, 3, 4].map((j) => ({ id: `om${s}cfig${j}`, k: "menu", label: `Figure A (${j}e)`, tip: "La figure suivante de l'enchaînement (« — » : sautée)" } as Ctl)) : []),
+    ...(chainOn ? [2, 3, 4].flatMap((j) => [
+      { id: `om${s}cfig${j}`, k: "menu", label: `Figure A (${j}e)`, tip: "La figure suivante de l'enchaînement (« — » : la 1re ; une étape sans figure ni réponse est sautée)" } as Ctl,
+      ...(sel > 0 && has(`om${s}cans${j}`) ? [{ id: `om${s}cans${j}`, k: "menu", label: `Répond à (${j}e)`, tip: "La réponse de cette étape de l'enchaînement (« — » : comme la 1re) : par ex. un sur deux, un sur deux, un sur deux, puis le premier" } as Ctl] : []),
+    ]) : []),
   ];
   const circCtls: Ctl[] = sel === 0
-    ? figCtls
+    ? []
     : [{ id: `om${s}cmoth`, k: "menu", label: "Mère", tip: "La note à laquelle elle répond : la fondamentale, ou un anneau plus bas (pour chaîner 3 → 5 → 8). Une mère plus haute compte comme la fondamentale" },
        { id: `om${s}cans`, k: "menu", label: "Répond à", tip: "Quels coups de la mère, dans la case : tous, le premier, le dernier, un sur deux, ceux des temps forts" },
        { id: `om${s}cplace`, k: "menu", label: "Placement", tip: "Où elle se place par rapport au coup de la mère, en valeurs de notes : avec (accord), après une quadruple… une croche, au contretemps (milieu de l'écart), avant une triple ou une double (appoggiature)" },
-       ...figCtls,
        { id: `om${s}gate`, label: "Durée", tip: "Durée de la dernière note de la figure : part de l'écart jusqu'au coup suivant de la mère" },
        { id: `om${s}vel`, label: "Vélocité" }];
+  // 3 déc. 2026 (Henrico) : les figures à gauche (larges, leur nom est long), les valeurs et l'enchaînement à droite
+  // (étroits) ; un nom trop long finit par « … » et les deux flèches restent visibles
+  const narrowFig = (id: string) => /c(val|valb|ans\d)$/.test(id);
+  const figGroup = figCtls.length > 0 && (
+    <div className="orbi-sub">
+      <span className="orbi-ens-tag">{tr("Figure et variante")}</span>
+      <div className="orbi-fig-ctls orbi-music-ctls">
+        {figCtls.map((c) => <div key={c.id} className={narrowFig(c.id) ? "orbi-fig-narrow" : "orbi-fig-wide"}><Control channel={channel} module={m} ctl={c} /></div>)}
+      </div>
+    </div>
+  );
   const circToggles: Ctl[] = [
     { id: `om${s}cglide`, k: "toggle", label: "Glissé", on: 1, tip: "Les notes de la figure se chevauchent : sur un synthé monophonique à glissé (acid, basses), la hauteur glisse" },
     { id: `om${s}cacc`, k: "toggle", label: "Accent", on: 1, tip: "La première note plus forte et plus longue (sur une 303, l'accent ouvre aussi le filtre). Rare : 1 à 3 par mesure" },
@@ -1239,7 +1252,8 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
       </div>
       <p className="orbi-music">{circLine}</p>
       {sel === 0 && ctlGroup("Rythme de la fondamentale", rhythmGroup)}
-      {ctlGroup(sel === 0 ? "Figure et variante" : "Comment elle répond", circCtls)}
+      {sel > 0 && ctlGroup("Comment elle répond", circCtls)}
+      {figGroup}
       <div className="orbi-toggles">
         {circToggles.map((c) => <Control key={c.id} channel={channel} module={m} ctl={c} />)}
       </div>
