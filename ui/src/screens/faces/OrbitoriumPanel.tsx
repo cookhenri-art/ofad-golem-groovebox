@@ -1252,6 +1252,9 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
       </div>
       <p className="orbi-music">{circLine}</p>
       {sel === 0 && ctlGroup("Rythme de la fondamentale", rhythmGroup)}
+      {/* 3 déc. 2026 (Henrico : « des notes qui tournent sans rien qui les fasse tourner ») : le motif de la fondamentale
+          (la ligne de notes d'un préréglage, « Mon motif A »…) était caché en mode Cercle ; il est maintenant visible ici. */}
+      {sel === 0 && ctlGroup("Notes de la fondamentale (motif)", ctlsOf(["motif", "amb", "mlen", "step", "shift"]), motifEditor)}
       {sel > 0 && ctlGroup("Comment elle répond", circCtls)}
       {figGroup}
       <div className="orbi-toggles">
