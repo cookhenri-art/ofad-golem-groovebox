@@ -32,8 +32,9 @@ using namespace grv::synth;
 namespace gtr
 {
     // réglages communs aux deux guitares (mêmes positions au début), puis ceux propres à chacune
-    enum Common { level = 0, dyn, pluck, position, bright, sustain, mute, release, noise, strum, strumDir, playMode, chords, tune, width, commonCount };
-    enum Nylon { body = commonCount, bodySize, nylonCount };
+    enum Common { level = 0, dyn, pluck, position, bright, sustain, mute, release, noise, strum, strumDir, playMode, chords, style, styleRate, tune, width, eqLow, eqLowMid, eqHighMid, eqHigh, commonCount };
+    enum Style { stChord = 0, stArp, stTravis, stBassChord, stRhythm, numStyles };
+    enum Nylon { body = commonCount, bodySize, strings, nylonCount };
     enum Electric { pickup = commonCount, coil, toneKnob, ampMode, gain, ampBass, ampMid, ampTreble, chorusAmt, electricCount };
 
     inline void addCommon (ModuleDesc& m, int pluckDef, double sustainDef, double brightDef, double strumDef)
@@ -53,8 +54,16 @@ namespace gtr
             C ("playmode", "Jeu", { "Polyphonique", "Mono li\xC3\xA9" }, 0),
             // 3 déc. 2026 (technique des guitares virtuelles du marché) : l'accord du clavier rejoué comme un guitariste
             C ("chords", "Accords", { "Tels quels", "Comme un guitariste" }, 1),
+            // 3 déc. 2026 (Henrico : « le picking, c'est le style de jeu ») : l'accord tenu joué en rythme, au tempo
+            C ("style", "Style de jeu", { "Plaqu\xC3\xA9", "Arp\xC3\xA8ge aux doigts", "Picking pouce altern\xC3\xA9", "Basse + accord", "Grattage rythmique" }, 0),
+            C ("stylerate", "Valeur", { "Croches", "Doubles croches", "Triolets" }, 0),
             P ("tune", "Accord", "dt", -12, 12, 0),
             P ("width", "Largeur", "%", 0, 100, 50),
+            // 3 déc. 2026 (Henrico) : égaliseur 4 bandes intégré, pour doser chaque tranche
+            P ("eqlow", "\xC3\x89gal. grave", "dB", -12, 12, 0),
+            P ("eqlowmid", "\xC3\x89gal. bas-m\xC3\xA9" "dium", "dB", -12, 12, 0),
+            P ("eqhighmid", "\xC3\x89gal. haut-m\xC3\xA9" "dium", "dB", -12, 12, 0),
+            P ("eqhigh", "\xC3\x89gal. aigu", "dB", -12, 12, 0),
         };
     }
 
@@ -68,21 +77,29 @@ namespace gtr
             m.family = "Guitares";
             m.principle = "Mod\xC3\xA9lisation physique : cordes \xC3\xA0 guide d'onde (deux plans de vibration), pinc\xC3\xA9 \xC3\xA0 la pulpe, \xC3\xA0 l'ongle ou au m\xC3\xA9" "diator, caisse de r\xC3\xA9sonance, grattage des accords";
             addCommon (m, 0, 50, 45, 40);
+            m.params[(size_t) level].def = -2.0f;   // niveaux mesurés (PresetCheck)
             m.params.push_back (P ("body", "Caisse", "%", 0, 100, 55));
             m.params.push_back (P ("bodysize", "Taille de la caisse", "%", 0, 100, 50));
+            // 3 déc. 2026 (Henrico) : la même guitare acoustique en cordes nylon (classique) ou acier (folk)
+            m.params.push_back (C ("strings", "Cordes", { "Nylon", "Acier (folk)" }, 0));
             m.sections = {
-                { "play", "Jeu", "osc", { "pluck", "position", "dyn", "strum", "strumdir", "chords", "playmode", "noise" }, "osc" },
-                { "string", "Cordes et caisse", "filter", { "bright", "sustain", "mute", "release", "body", "bodysize", "tune", "width", "level" }, "filter" },
+                { "play", "Jeu", "osc", { "pluck", "position", "dyn", "style", "stylerate", "strum", "strumdir", "chords", "playmode", "noise" }, "osc" },
+                { "string", "Cordes et caisse", "filter", { "strings", "bright", "sustain", "mute", "release", "body", "bodysize", "tune", "width", "level" }, "filter" },
+                { "eq", "\xC3\x89galiseur", "env", { "eqlow", "eqlowmid", "eqhighmid", "eqhigh" }, "global" },
             };
             m.presets = {
-                { "Nylon classique", {}, "Nylon" },
-                { "Nylon à l'ongle", { { "pluck", 1 }, { "bright", 60 }, { "position", 25 } }, "Nylon" },
-                { "Nylon doux (bossa)", { { "pluck", 0 }, { "position", 50 }, { "bright", 32 }, { "body", 65 } }, "Nylon" },
-                { "Nylon grattée", { { "strum", 28 }, { "strumdir", 2 }, { "pluck", 1 }, { "bright", 50 } }, "Nylon" },
-                { "Nylon étouffée", { { "mute", 70 }, { "pluck", 0 }, { "bright", 40 } }, "Nylon" },
-                { "Nylon flamenca", { { "pluck", 1 }, { "bright", 75 }, { "position", 18 }, { "strum", 14 }, { "strumdir", 2 }, { "body", 45 } }, "Nylon" },
-                { "Nylon mélodie (liée)", { { "playmode", 1 }, { "pluck", 1 }, { "bright", 55 } }, "Nylon" },
-                { "Nylon grande caisse", { { "bodysize", 85 }, { "body", 70 }, { "bright", 42 } }, "Nylon" },
+                { "Nylon classique", { { "level", -2 } }, "Nylon" },
+                { "Nylon à l'ongle", { { "pluck", 1 }, { "bright", 60 }, { "position", 25 }, { "level", -4 } }, "Nylon" },
+                { "Nylon doux (bossa)", { { "pluck", 0 }, { "position", 50 }, { "bright", 32 }, { "body", 65 }, { "level", -1 } }, "Nylon" },
+                { "Nylon grattée", { { "strum", 28 }, { "strumdir", 2 }, { "pluck", 1 }, { "bright", 50 }, { "level", -4 } }, "Nylon" },
+                { "Nylon étouffée", { { "mute", 70 }, { "pluck", 0 }, { "bright", 40 }, { "level", 1.5 } }, "Nylon" },
+                { "Nylon flamenca", { { "pluck", 1 }, { "bright", 75 }, { "position", 18 }, { "strum", 14 }, { "strumdir", 2 }, { "body", 45 }, { "level", -4 } }, "Nylon" },
+                { "Nylon mélodie (liée)", { { "playmode", 1 }, { "pluck", 1 }, { "bright", 55 }, { "level", 4 } }, "Nylon" },
+                { "Nylon grande caisse", { { "bodysize", 85 }, { "body", 70 }, { "bright", 42 }, { "level", -2 } }, "Nylon" },
+                { "Folk (acier)", { { "strings", 1 }, { "pluck", 1 }, { "bodysize", 70 }, { "level", -2 } }, "Folk" },
+                { "Folk grattée (médiator)", { { "strings", 1 }, { "pluck", 2 }, { "bodysize", 75 }, { "strumdir", 2 }, { "level", 2.5 } }, "Folk" },
+                { "Folk aux doigts (picking)", { { "strings", 1 }, { "pluck", 0 }, { "style", 2 }, { "bodysize", 70 }, { "level", 3 } }, "Folk" },
+                { "Folk rythmique", { { "strings", 1 }, { "pluck", 2 }, { "style", 4 }, { "bodysize", 75 }, { "level", 1.5 } }, "Folk" },
             };
             HubSpec hub;
             hub.envs = 0; hub.lfos = 0; hub.slots = 4; hub.arp = true;
@@ -104,7 +121,8 @@ namespace gtr
             m.family = "Guitares";
             m.principle = "Mod\xC3\xA9lisation physique : cordes d'acier \xC3\xA0 guide d'onde, micros simple ou double bobinage lus \xC3\xA0 leur place, ampli clair / crunch / satur\xC3\xA9, baffle, chorus, grattage";
             addCommon (m, 2, 52, 55, 30);
-            m.params[(size_t) release].def = 80.0f;   // 3 déc. : lâcher plus net (enveloppe ciselée)
+            m.params[(size_t) release].def = 80.0f;
+            m.params[(size_t) level].def = -1.0f;   // niveaux mesurés (PresetCheck)   // 3 déc. : lâcher plus net (enveloppe ciselée)
             m.params.push_back (C ("pickup", "Micro", { "Manche", "Manche + chevalet", "Chevalet" }, 0));
             m.params.push_back (C ("coil", "Bobinage", { "Simple", "Double" }, 0));
             m.params.push_back (P ("tone", "Ton", "%", 0, 100, 75));
@@ -115,20 +133,21 @@ namespace gtr
             m.params.push_back (P ("amptreble", "Aigu", "dB", -12, 12, 0));
             m.params.push_back (P ("chorus", "Chorus", "%", 0, 100, 0));
             m.sections = {
-                { "play", "Jeu", "osc", { "pluck", "position", "dyn", "strum", "strumdir", "chords", "playmode", "noise" }, "osc" },
+                { "play", "Jeu", "osc", { "pluck", "position", "dyn", "style", "stylerate", "strum", "strumdir", "chords", "playmode", "noise" }, "osc" },
                 { "string", "Cordes et micros", "filter", { "bright", "sustain", "mute", "release", "pickup", "coil", "tone", "tune" }, "filter" },
                 { "amp", "Ampli", "env", { "ampmode", "gain", "ampbass", "ampmid", "amptreble", "chorus", "width", "level" }, "global" },
+                { "eq", "\xC3\x89galiseur", "env", { "eqlow", "eqlowmid", "eqhighmid", "eqhigh" }, "global" },
             };
             m.presets = {
-                { "Électrique claire (manche)", {}, "Clair" },
+                { "Électrique claire (manche)", { { "level", -1 } }, "Clair" },
                 { "Électrique claire (chevalet)", { { "pickup", 2 }, { "tone", 85 } }, "Clair" },
-                { "Funk (manche + chevalet)", { { "pickup", 1 }, { "mute", 35 }, { "position", 20 }, { "tone", 90 } }, "Clair" },
-                { "Jazz (double, manche)", { { "coil", 1 }, { "pickup", 0 }, { "tone", 35 }, { "pluck", 0 }, { "ampbass", 3 }, { "amptreble", -3 } }, "Clair" },
-                { "Clair chorus", { { "chorus", 50 }, { "pickup", 1 }, { "tone", 80 } }, "Clair" },
-                { "Crunch", { { "ampmode", 1 }, { "gain", 45 }, { "coil", 1 }, { "pickup", 2 }, { "level", -5 } }, "Crunch" },
-                { "Crunch grattée", { { "ampmode", 1 }, { "gain", 40 }, { "strum", 22 }, { "strumdir", 2 }, { "level", -5 } }, "Crunch" },
-                { "Saturée (rythmique étouffée)", { { "ampmode", 2 }, { "gain", 60 }, { "coil", 1 }, { "pickup", 2 }, { "mute", 55 }, { "level", -7 } }, "Saturé" },
-                { "Saturée lead (liée)", { { "ampmode", 2 }, { "gain", 75 }, { "coil", 1 }, { "pickup", 2 }, { "playmode", 1 }, { "sustain", 90 }, { "ampmid", 3 }, { "level", -1 } }, "Saturé" },
+                { "Funk (manche + chevalet)", { { "pickup", 1 }, { "mute", 35 }, { "position", 20 }, { "tone", 90 }, { "level", -1.5 } }, "Clair" },
+                { "Jazz (double, manche)", { { "coil", 1 }, { "pickup", 0 }, { "tone", 35 }, { "pluck", 0 }, { "ampbass", 3 }, { "amptreble", -3 }, { "level", 4.5 } }, "Clair" },
+                { "Clair chorus", { { "chorus", 50 }, { "pickup", 1 }, { "tone", 80 }, { "level", -1.5 } }, "Clair" },
+                { "Crunch", { { "ampmode", 1 }, { "gain", 45 }, { "coil", 1 }, { "pickup", 2 }, { "level", -2 } }, "Crunch" },
+                { "Crunch grattée", { { "ampmode", 1 }, { "gain", 40 }, { "strum", 22 }, { "strumdir", 2 }, { "level", -2.5 } }, "Crunch" },
+                { "Saturée (rythmique étouffée)", { { "ampmode", 2 }, { "gain", 60 }, { "coil", 1 }, { "pickup", 2 }, { "mute", 55 }, { "level", -4 } }, "Saturé" },
+                { "Saturée lead (liée)", { { "ampmode", 2 }, { "gain", 75 }, { "coil", 1 }, { "pickup", 2 }, { "playmode", 1 }, { "sustain", 90 }, { "ampmid", 3 }, { "level", 6 } }, "Saturé" },
             };
             HubSpec hub;
             hub.envs = 0; hub.lfos = 0; hub.slots = 4; hub.arp = true;
@@ -195,14 +214,14 @@ template <bool Electric>
 class GuitarVoice
 {
 public:
-    static constexpr int maxExc = 512;
+    static constexpr int maxExc = 1024;
 
     void prepare (double s) { sr = s; reset(); }
     void reset() noexcept { h.clear(); v.clear(); active = false; gate = false; pending = false; excLen = excPos = 0; relNoise = 0.0; outHist.fill (0.0f); hw = 0; }
     void setSpread (int, int) noexcept {}
     void start (int n, float vel, bool legatoStart, int) noexcept
     {
-        legatoNow = legatoStart && active;
+        legatoNow = legatoStart && active && ! pending;   // pas encore pincée : la nouvelle note est pincée (pas liée)
         note = n; if (vel >= 0.0f) velocity = vel;
         pending = true; gate = true; active = true;
     }
@@ -300,13 +319,15 @@ private:
         curHz = f0;
         // cordes filées dans le grave (plus raides, plus brillantes en nylon), acier ou nylon lisse dans l'aigu
         const bool wound = strIdx >= 0 ? strIdx <= (Electric ? 2 : 2) : note < 55;   // Mi, La, Ré filées
-        const auto B = Electric ? (wound ? 1.2e-4 : 6.0e-5) : (wound ? 4.0e-5 : 1.2e-5);
+        const bool steel = ! Electric && p[gtr::commonCount + 2] > 0.5f;   // nylon : réglage « Cordes »
+        steelStr = steel;
+        const auto B = Electric || steel ? (wound ? 1.1e-4 : 5.0e-5) : (wound ? 4.0e-5 : 1.2e-5);
         const auto sus = 0.35 + 1.3 * p[sustain] / 100.0;
         const auto muteAmt = p[mute] / 100.0;
-        double t60 = (Electric ? 9.0 : 4.5) * std::pow (2.0, -(note - 40.0) / (Electric ? 28.0 : 22.0)) * sus;
-        t60 = std::clamp (t60, 0.25, Electric ? 14.0 : 7.0);
+        double t60 = (Electric ? 9.0 : steel ? 7.5 : 4.5) * std::pow (2.0, -(note - 40.0) / (Electric ? 28.0 : steel ? 26.0 : 22.0)) * sus;
+        t60 = std::clamp (t60, 0.25, Electric ? 14.0 : steel ? 11.0 : 7.0);
         const auto bri = p[bright] / 100.0;
-        double t60h = t60 * (Electric ? 0.10 + 0.35 * bri : (wound ? 0.06 : 0.035) + 0.20 * bri);
+        double t60h = t60 * (Electric ? 0.10 + 0.35 * bri : steel ? (wound ? 0.12 : 0.22) + (wound ? 0.20 : 0.30) * bri : (wound ? 0.09 : 0.32) + (wound ? 0.20 : 0.50) * bri);   // 3 déc. (Henrico) : basses filées rondes (harmoniques qui tombent vite), aigus brillants qui tiennent   // 3 déc. (son de référence d'Henrico) : les aigus tiennent plus longtemps
         if (fret > 0) t60h *= std::clamp (1.0 - 0.022 * fret, 0.6, 1.0);   // plus haut sur le manche, corde plus courte et plus épaisse pour la note : plus sombre
         // étouffé de la paume : la chair touche la corde près du chevalet (tenue et aigus coupés)
         t60 = t60 * (1.0 - 0.93 * muteAmt); t60h = t60h * (1.0 - 0.97 * muteAmt);
@@ -336,10 +357,12 @@ private:
         const auto amp = std::pow (std::max (0.02, vel), 0.5 + 1.4 * dynAmt);
         const int kind = std::clamp ((int) p[gtr::pluck], 0, 2);
         // impulsion du pincé : pulpe (large, ronde), ongle (courte), médiator (très courte, claquante)
-        const double baseMs = kind == 0 ? 1.8 : kind == 1 ? 0.9 : 0.35;   // 3 déc. (Henrico) : pulpe un peu plus attaquée
-        const auto widthS = std::max (2.0, baseMs * 0.001 * sr * (1.25 - 0.55 * vel) * std::clamp (std::pow (2.0, -(note - 52.0) / 36.0), 0.6, 1.4));
+        const double baseMs = Electric ? (kind == 0 ? 0.9 : kind == 1 ? 0.45 : 0.3) : (kind == 0 ? 0.9 : kind == 1 ? 0.6 : 0.7);   // acoustique : ongle et médiator moins claquants   // 3 déc. (Henrico) : pulpe un peu plus attaquée
+        const bool lowStr = strIdx >= 0 ? strIdx <= 2 : note < 55;
+        const auto widthS = std::max (2.0, baseMs * 0.001 * sr * (1.25 - 0.55 * vel) * std::clamp (std::pow (2.0, -(note - 52.0) / 36.0), 0.6, 1.4) * (lowStr && ! Electric ? (steelStr ? 1.25 : 1.5) : 1.0));
         const auto P = sr / curHz;
-        const auto beta = std::clamp (0.06 + 0.32 * p[position] / 100.0 + pickOff, 0.04, 0.45);   // près du chevalet → plus brillant ; la main se déplace un peu d'une corde à l'autre
+        // 3 déc. (Henrico : « de la rondeur sur la basse ») : le pouce attaque les cordes graves plus près de la rosace, avec plus de chair
+        const auto beta = std::clamp (0.06 + 0.32 * p[position] / 100.0 + pickOff + (lowStr && ! Electric ? (steelStr ? 0.04 : 0.07) : 0.0), 0.04, 0.45);   // près du chevalet → plus brillant ; la main se déplace un peu d'une corde à l'autre
         const int D = std::clamp ((int) std::lround (2.0 * beta * P), 1, maxExc / 2);
         const int Wn = std::min ((int) widthS, maxExc / 2 - 1);
         excLen = std::min (maxExc, Wn + D + 1);
@@ -348,11 +371,11 @@ private:
         {
             const auto t = (double) k / Wn;
             double s = kind == 0 ? std::sin (3.14159265 * t) * std::sin (3.14159265 * t) : kind == 1 ? std::sin (3.14159265 * t) : (1.0 - t) * (1.0 - t);
-            s += (kind > 0 ? 0.25 : 0.10) * nz.next() * (1.0 - t);     // grain de l'ongle / du médiator (et un peu de la pulpe)
+            s += (kind > 0 ? (Electric ? 0.25 : 0.10) : 0.10) * (note < 55 ? 0.35 : 1.0) * nz.next() * (1.0 - t);   // pas de grain sur les cordes graves (rondeur)     // grain de l'ongle / du médiator (et un peu de la pulpe)
             base[(size_t) k] = s;
         }
         double sum = 0.0; for (int k = 0; k < Wn; ++k) sum += base[(size_t) k];
-        const auto norm = amp * 0.9 / std::max (1.0e-6, sum) * std::sqrt (P / 100.0) * 6.0;
+        const auto norm = amp * 0.9 / std::max (1.0e-6, sum) * std::sqrt (P / 100.0) * 6.0 * (! Electric && kind == 2 ? 0.5 : 1.0);   // médiator sur acoustique : même volume que les doigts
         for (int k = 0; k < excLen; ++k)
             exc[(size_t) k] = (float) (((k < Wn ? base[(size_t) k] : 0.0) - (k >= D && k - D < Wn ? base[(size_t) (k - D)] : 0.0)) * norm);
         const bool wound = strIdx >= 0 ? strIdx <= 2 : note < 55;
@@ -365,7 +388,7 @@ private:
             for (int k = 0; k < nN; ++k) { lp += (nz.next() - lp) * (wound ? 0.35 : 0.6); exc[(size_t) k] += (float) (lp * nAmt * (1.0 - (double) k / nN)); }
         }
         excPos = 0;
-        outGain = (Electric ? 0.55 : 2.4) * std::pow (curHz / 196.0, 0.15);   // calé : accord mf ≈ −18 dB eff.
+        outGain = (Electric ? 0.55 : steelStr ? 1.9 : 2.6) * std::pow (curHz / 196.0, Electric ? 0.15 : 0.32);   // 3 déc. (Henrico) : nylon, aigus plus présents   // calé : accord mf ≈ −18 dB eff.
     }
 
     void hammerOn (const float* p) noexcept
@@ -399,6 +422,7 @@ private:
     phys::Noise nz;
     int note = 52, excLen = 0, excPos = 0, hw = 0, pickupSel = 0, strIdx = -1, fret = 0;
     double pickOff = 0.0, centsOff = 0.0;
+    bool steelStr = false;
     float velocity = 0.7f;
     bool active = false, gate = false, pending = false, damp = false, legatoNow = false;
 };
@@ -477,12 +501,14 @@ class GuitarSynth final : public SynthBase<GuitarVoice<Electric>, 12>
     // file des notes, accords en cours, note de chaque corde (3 déc. 2026 : voicing de guitariste)
     struct Pending { int note = -1; float vel = 0.0f; double wait = 0.0; int str = -1; int group = -1; };
     struct Incoming { int note = -1; float vel = 0.0f; };
-    struct Group { bool used = false; int nIn = 0, nOut = 0; unsigned relMask = 0; int in[8] {}, out[8] {}, str[8] {}; };
+    struct Group { bool used = false; int nIn = 0, nOut = 0; unsigned relMask = 0; int in[8] {}, out[8] {}, str[8] {}; float vel = 0.7f; };
     std::array<Pending, 16> queue {};
     std::array<Incoming, 16> inbox {};
     std::array<Group, 12> groups {};
     std::array<int, 6> strNote { -1, -1, -1, -1, -1, -1 };
-    bool monoMode = false, asGuitarist = true;
+    bool monoMode = false, asGuitarist = true, hostPlaying = false;
+    int playStyle = 0, patGroup = -1, patStep = 0;
+    double styleStepQ = 0.5, patNextQ = -1.0, hostPpq = 0.0, freePpq = 0.0;
 public:
     const ModuleDesc& desc() const noexcept override { return Electric ? gtr::electricDesc() : gtr::nylonDesc(); }
     void prepare (double s, int b) override
@@ -533,22 +559,36 @@ public:
     }
 
 protected:
+    void positionChanged (double ppq, bool playing) noexcept override { hostPpq = ppq; if (playing != hostPlaying) patNextQ = -1.0; hostPlaying = playing; }
+    double tempo() const noexcept { return std::max (20.0, this->bpm); }
     void configure (const float* p) noexcept override
     {
         const bool mono = (int) p[gtr::playMode] == 1;
-        if (mono != monoMode) { allNotesOff(); monoMode = mono; }
+        if (mono != monoMode)
+        {
+            // changement de jeu : les notes en cours s'arrêtent ; celles qui attendent (boîte de réception) sont gardées
+            for (auto& q : queue) q.note = -1;
+            for (auto& g : groups) g = {};
+            strNote.fill (-1); patGroup = -1;
+            Base::allNotesOff();
+            monoMode = mono;
+        }
         this->setMode (mono, true, mono ? 1 : 12);
         asGuitarist = (int) p[gtr::chords] == 1;
+        playStyle = mono ? 0 : std::clamp ((int) p[gtr::style], 0, (int) gtr::numStyles - 1);
+        styleStepQ = (int) p[gtr::styleRate] == 1 ? 0.25 : (int) p[gtr::styleRate] == 2 ? 1.0 / 3.0 : 0.5;
         strumMs = p[gtr::strum];
         strumDir = (int) p[gtr::strumDir];
     }
 
     void blockStart (const float*, int n) noexcept override
     {
+        if (monoMode) { for (auto& in : inbox) if (in.note >= 0) { Base::noteOn (in.note, in.vel); this->voices[(size_t) this->lastVoice].setString (-1, 0, 0.0, 0.0); in.note = -1; } return; }
         // les touches arrivées dans le même bloc forment un accord
         int ins[16], nIn = 0; float vsum = 0.0f;
         for (auto& in : inbox) if (in.note >= 0 && nIn < 8) { ins[nIn++] = in.note; vsum += in.vel; in.note = -1; }
         if (nIn > 0) startGroup (ins, nIn, vsum / nIn);
+        runPattern (n);
         for (auto& q : queue)
         {
             if (q.note < 0) continue;
@@ -565,30 +605,112 @@ protected:
         for (auto& x : groups) if (! x.used) { g = &x; break; }
         if (g == nullptr) { g = &groups[0]; releaseGroup (*g); }   // trop d'accords tenus : le plus ancien lâché
         *g = {};
-        g->used = true; g->nIn = nIn; std::copy (ins, ins + nIn, g->in);
+        g->used = true; g->nIn = nIn; g->vel = vel; std::copy (ins, ins + nIn, g->in);
         unsigned pcs = 0; for (int k = 0; k < nIn; ++k) pcs |= 1u << (ins[k] % 12);
         // deux notes (quinte, octave : power chord) : le guitariste les joue telles quelles
         g->nOut = asGuitarist && nIn >= 2 && __builtin_popcount (pcs) >= 3 ? gtr::guitarVoicing (ins, nIn, g->out, g->str) : gtr::assignAsTyped (ins, nIn, g->out, g->str);
+        if (playStyle != gtr::stChord && g->nOut >= 2)
+        {
+            // style de jeu : l'accord est tenu, le motif le joue au tempo (premier pas tout de suite)
+            patGroup = (int) (g - groups.data());
+            patStep = 0; patNextQ = -1.0;
+            return;
+        }
+        enqueueStrings (*g, -1, 0, vel, false, 0.0);
+    }
+
+    /** Met en file des cordes du voicing : toutes (first < 0), ou les cordes de rang [first, first + count) dans l'ordre
+        grave → aigu ; grattées (up : vers le haut) avec la main humaine, à partir de « delay » échantillons. */
+    void enqueueStrings (Group& gr, int first, int count, float vel, bool up0, double delay) noexcept
+    {
+        Group* g = &gr;
         // ordre des cordes (grave → aigu), sens du grattage, main humaine
-        int ord[8]; for (int k = 0; k < g->nOut; ++k) ord[k] = k;
-        std::sort (ord, ord + g->nOut, [&] (int a, int b) { return g->out[a] < g->out[b]; });
-        const int nf = g->nOut;
-        const bool up = nf > 1 && (strumDir == 1 || (strumDir == 2 && (alt++ & 1)));
+        int ord[8];
+        int nAll = g->nOut;
+        for (int k = 0; k < nAll; ++k) ord[k] = k;
+        std::sort (ord, ord + nAll, [&] (int a, int b) { return g->out[a] < g->out[b]; });
+        if (first >= 0)
+        {
+            first = std::clamp (first, 0, nAll - 1); count = std::clamp (count, 1, nAll - first);
+            for (int k = 0; k < count; ++k) ord[k] = ord[first + k];
+            nAll = count;
+        }
+        const int nf = nAll;
+        const bool up = nf > 1 && (first >= 0 ? up0 : (strumDir == 1 || (strumDir == 2 && (alt++ & 1))));
         const auto step = nf > 1 ? strumMs * 0.001 * this->sr / 4.0 : 0.0;   // « Grattage » : le temps de la main sur l'accord (3 déc. : plus délié)
         for (int k = 0; k < nf; ++k)
         {
             const int idx = ord[k], pos = up ? nf - 1 - k : k;
             rnd = rnd * 1664525u + 1013904223u; const auto j1 = ((rnd >> 8) & 0xFFFF) / 65535.0 - 0.5;
             rnd = rnd * 1664525u + 1013904223u; const auto j2 = ((rnd >> 8) & 0xFFFF) / 65535.0 - 0.5;
-            float v = vel * (float) ((1.0 - 0.14 * pos / std::max (1, nf - 1)) * (1.0 + (nf > 1 ? 0.16 * j2 : 0.0)));
+            float v = vel * (float) ((1.0 - 0.06 * pos / std::max (1, nf - 1)) * (1.0 + (nf > 1 ? 0.16 * j2 : 0.0)));
             if (up && nf > 3 && k < nf - 3) v *= 0.55f;   // vers le haut : les cordes graves à peine frôlées
             for (auto& q : queue) if (q.note < 0)
             {
                 q.note = g->out[idx]; q.str = g->str[idx]; q.vel = std::clamp (v, 0.02f, 1.0f);
-                q.wait = std::max (0.0, (pos + (pos > 0 ? 0.45 * j1 : 0.0)) * step);
+                q.wait = delay + std::max (0.0, (pos + (pos > 0 ? 0.45 * j1 : 0.0)) * step);
                 q.group = (int) (g - groups.data());
                 break;
             }
+        }
+    }
+
+    /** 3 déc. 2026 : style de jeu. Les pas tombent sur la grille du morceau (croches, doubles, triolets) quand il joue,
+        sinon sur une horloge interne partie avec l'accord. Rôles des cordes du voicing (grave → aigu) : basse, basse
+        alternée (la corde suivante), et les trois cordes aiguës pour l'index, le majeur et l'annulaire. */
+    void runPattern (int n) noexcept
+    {
+        const auto qPerSample = tempo() / 60.0 / this->sr;
+        const auto q0 = hostPlaying ? hostPpq : freePpq;
+        const auto q1 = q0 + n * qPerSample;
+        freePpq = q1;
+        if (patGroup < 0) return;
+        auto& g = groups[(size_t) patGroup];
+        if (! g.used || playStyle == gtr::stChord) { patGroup = -1; return; }
+        if (patNextQ < 0.0) patNextQ = hostPlaying ? std::ceil (q0 / styleStepQ - 1.0e-6) * styleStepQ : q0;
+        while (patNextQ < q1)
+        {
+            playStep (g, patStep, std::max (0.0, (patNextQ - q0) / qPerSample));
+            ++patStep;
+            patNextQ += styleStepQ;
+        }
+    }
+    void playStep (Group& g, int k, double delay) noexcept
+    {
+        const int m = g.nOut;
+        const float v = g.vel;
+        const int top = std::max (0, m - 1), mid = std::max (0, m - 2), low = std::max (0, m - 3), alt2 = std::min (1, m - 1);
+        const int st = k % 8;
+        switch (playStyle)
+        {
+            case gtr::stArp:   // basse, puis les cordes aiguës en montant et en redescendant
+            {
+                static constexpr int roleA[8] { 0, 3, 4, 5, 4, 3, 4, 5 };
+                const int r = roleA[st];
+                enqueueStrings (g, r == 0 ? 0 : r == 3 ? low : r == 4 ? mid : top, 1, v * (r == 0 ? 1.0f : 0.78f), false, delay);
+                break;
+            }
+            case gtr::stTravis: // pouce sur chaque temps (basse, basse alternée), doigts sur les contretemps
+            {
+                if (st % 2 == 0) enqueueStrings (g, (st / 2) % 2 == 0 ? 0 : alt2, 1, v, false, delay);
+                if (st == 0) enqueueStrings (g, top, 1, v * 0.8f, false, delay);
+                if (st % 2 == 1) enqueueStrings (g, st == 1 || st == 5 ? mid : st == 3 ? low : top, 1, v * 0.75f, false, delay);
+                break;
+            }
+            case gtr::stBassChord: // basse sur 1 et 3, accord (cordes aiguës) sur 2 et 4
+            {
+                if (st == 0 || st == 4) enqueueStrings (g, st == 0 ? 0 : alt2, 1, v, false, delay);
+                if (st == 2 || st == 6) enqueueStrings (g, std::min (2, m - 1), std::max (1, m - 2), v * 0.8f, false, delay);
+                break;
+            }
+            case gtr::stRhythm: // bas · bas haut · haut bas haut
+            {
+                static constexpr int pat[8] { 1, 0, 1, 2, 0, 2, 1, 2 };   // 1 : vers le bas (tout l'accord), 2 : vers le haut (cordes aiguës)
+                if (pat[st] == 1) enqueueStrings (g, 0, m, v * (st == 0 ? 1.0f : 0.85f), false, delay);
+                else if (pat[st] == 2) enqueueStrings (g, std::max (0, m - 4), std::min (4, m), v * 0.62f, true, delay);
+                break;
+            }
+            default: break;
         }
     }
 
@@ -616,6 +738,7 @@ protected:
     void releaseGroup (Group& g) noexcept
     {
         const int gi = (int) (&g - groups.data());
+        if (patGroup == gi) patGroup = -1;
         for (auto& q : queue) if (q.note >= 0 && q.group == gi) q.note = -1;   // pas encore grattée : annulée
         for (int k = 0; k < g.nOut; ++k)
         {
@@ -629,13 +752,46 @@ protected:
         g = {};
     }
 
+    static double softPeak (double x) noexcept
+    {
+        const auto a = std::abs (x);
+        return a < 0.7 ? x : std::copysign (0.7 + 0.3 * std::tanh ((a - 0.7) / 0.3), x);
+    }
+    void applyEq (float* L, float* R, int n, const float* p) noexcept
+    {
+        using namespace gtr;
+        if (p[eqLow] == 0.0f && p[eqLowMid] == 0.0f && p[eqHighMid] == 0.0f && p[eqHigh] == 0.0f) return;
+        if (p[eqLow] != eqLast[0] || p[eqLowMid] != eqLast[1] || p[eqHighMid] != eqLast[2] || p[eqHigh] != eqLast[3])
+        {
+            for (int c = 0; c < 2; ++c)
+            {
+                eqB[(size_t) c][0].lowShelf (110.0, p[eqLow], this->sr);
+                eqB[(size_t) c][1].peak (450.0, 0.9, p[eqLowMid], this->sr);
+                eqB[(size_t) c][2].peak (2000.0, 0.9, p[eqHighMid], this->sr);
+                eqB[(size_t) c][3].highShelf (6000.0, p[eqHigh], this->sr);
+            }
+            eqLast = { p[eqLow], p[eqLowMid], p[eqHighMid], p[eqHigh] };
+        }
+        for (int i = 0; i < n; ++i)
+        {
+            double l = L[i], r = R[i];
+            for (auto& b : eqB[0]) l = b.process (l);
+            for (auto& b : eqB[1]) r = b.process (r);
+            L[i] = (float) l; R[i] = (float) r;
+        }
+    }
     void postProcess (float* L, float* R, int n, const float* p) noexcept override
+    {
+        postProcessBody (L, R, n, p);
+        applyEq (L, R, n, p);
+    }
+    void postProcessBody (float* L, float* R, int n, const float* p) noexcept
     {
         const auto out = dbToGain (p[gtr::level]);
         if constexpr (! Electric)
         {
             using namespace gtr;
-            if (! ready || p[bodySize] != lastSize)
+            if (! ready || p[bodySize] != lastSize || p[strings] != lastStrings)
             {
                 // modes de la caisse d'une guitare classique (air, table, fond), décalés par la taille
                 static constexpr double fq[8] { 98.0, 195.0, 240.0, 390.0, 520.0, 740.0, 1050.0, 1650.0 };
@@ -643,7 +799,15 @@ protected:
                 static constexpr double gs[8] { 0.6, 0.6, 0.4, 0.4, 0.35, 0.3, 0.22, 0.15 };
                 const auto k = std::pow (2.0, -(p[bodySize] - 50.0) / 100.0 * 0.6);
                 for (int i = 0; i < 8; ++i) { bodyL[(size_t) i].set (fq[i] * k, qs[i], this->sr); bodyR[(size_t) i].set (fq[i] * k * 1.015, qs[i], this->sr); bodyG[(size_t) i] = gs[i]; }
-                hpL.highpass (60.0, 0.7, this->sr); hpR.highpass (60.0, 0.7, this->sr);
+                hpL.highpass (58.0, 0.7, this->sr); hpR.highpass (58.0, 0.7, this->sr);
+                // 3 déc. 2026 : courbe calée sur le son de référence d'Henrico (guitare classique et folk enregistrée) :
+                // moins de grave sous 120 Hz, un médium moins « boîte », des aigus de cordes bien présents
+                lsL.lowShelf (75.0, -3.0, this->sr); lsR.lowShelf (75.0, -3.0, this->sr);   // seulement le sous-grave : la fondamentale des basses reste (rondeur)
+                const bool st = p[strings] > 0.5f;   // acier : déjà brillant, moins d'égalisation
+                lastStrings = p[strings];
+                mdL.peak (1000.0, 0.7, st ? -6.0 : -9.0, this->sr); mdR.peak (1000.0, 0.7, st ? -6.0 : -9.0, this->sr);
+                p3L.peak (3500.0, 0.9, st ? 2.0 : 5.0, this->sr); p3R.peak (3500.0, 0.9, st ? 2.0 : 5.0, this->sr);   // + 2e référence (« Road Trippin' ») : brillance des cordes vers 3-5 kHz
+                prL.highShelf (2400.0, st ? 5.0 : 10.5, this->sr); prR.highShelf (2400.0, st ? 5.0 : 10.5, this->sr);
                 sb.setDecay (0.35, 0.08);
                 lastSize = p[bodySize]; ready = true;
             }
@@ -653,9 +817,9 @@ protected:
                 double l = L[i], r = R[i], bl = 0.0, br = 0.0;
                 for (int k = 0; k < 8; ++k) { bl += bodyL[(size_t) k].process (l) * bodyG[(size_t) k]; br += bodyR[(size_t) k].process (r) * bodyG[(size_t) k]; }
                 double al, ar; sb.process (l * 0.5, r * 0.5, al, ar);
-                l = hpL.process (l * (1.0 - 0.35 * wet) + wet * (bl * 1.6 + al * 0.35));
-                r = hpR.process (r * (1.0 - 0.35 * wet) + wet * (br * 1.6 + ar * 0.35));
-                L[i] = (float) (l * out); R[i] = (float) (r * out);
+                l = p3L.process (prL.process (mdL.process (lsL.process (hpL.process (l * (1.0 - 0.35 * wet) + wet * (bl * 1.6 + al * 0.35))))));
+                r = p3R.process (prR.process (mdR.process (lsR.process (hpR.process (r * (1.0 - 0.35 * wet) + wet * (br * 1.6 + ar * 0.35))))));
+                L[i] = (float) softPeak (l * out); R[i] = (float) softPeak (r * out);   // 3 déc. : les crêtes des accords grattés arrondies (pas d'écrêtage)
             }
         }
         else
@@ -698,8 +862,10 @@ private:
     std::array<phys::Reso, 8> bodyL {}, bodyR {};
     std::array<double, 8> bodyG {};
     phys::Soundboard sb;
-    phys::Biquad hpL, hpR, bL, bR, mL, mR, tL, tR, cab1L, cab1R, cab2L, cab2R, cab3L, cab3R, bodyShL, bodyShR;
-    float lastSize = -1.0f, lastTone = -1.0f, lastCoil = -1.0f, lastB = -99.0f, lastM = -99.0f, lastT = -99.0f;
+    phys::Biquad hpL, hpR, bL, bR, mL, mR, tL, tR, cab1L, cab1R, cab2L, cab2R, cab3L, cab3R, bodyShL, bodyShR, lsL, lsR, prL, prR, mdL, mdR, p3L, p3R;
+    std::array<std::array<phys::Biquad, 4>, 2> eqB {};
+    std::array<float, 4> eqLast { 99.0f, 99.0f, 99.0f, 99.0f };
+    float lastStrings = -1.0f, lastSize = -1.0f, lastTone = -1.0f, lastCoil = -1.0f, lastB = -99.0f, lastM = -99.0f, lastT = -99.0f;
     bool ready = false;
 };
 

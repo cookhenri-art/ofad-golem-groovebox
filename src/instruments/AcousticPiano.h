@@ -43,7 +43,7 @@ namespace piano
             m.family = "Claviers";
             m.principle = "Mod\xC3\xA9lisation physique d'un piano \xC3\xA0 queue : cordes raides \xC3\xA0 guide d'onde (1 \xC3\xA0 3 par note, coupl\xC3\xA9" "es), marteau en feutre non lin\xC3\xA9" "aire, table d'harmonie, \xC3\xA9touffoirs";
             m.params = {
-                P ("level", "Niveau", "dB", -24, 6, -3),
+                P ("level", "Niveau", "dB", -24, 6, 0.5f),
                 P ("dyn", "Dynamique", "%", 0, 100, 65),
                 P ("hardness", "Feutres", "%", 0, 100, 50),
                 P ("lid", "Couvercle", "%", 0, 100, 60),
@@ -63,14 +63,14 @@ namespace piano
                 { "body", "Table et m\xC3\xA9" "canique", "filter", { "body", "lid", "noise", "release", "soft", "width", "level" }, "global" },
             };
             m.presets = {
-                { "Piano de concert", {}, "Piano" },
-                { "Piano brillant (pop)", { { "hardness", 72 }, { "lid", 85 }, { "body", 35 }, { "level", -4 } }, "Piano" },
-                { "Piano doux (ballade)", { { "hardness", 28 }, { "lid", 40 }, { "dyn", 55 }, { "body", 55 }, { "level", -1 } }, "Piano" },
-                { "Piano intime (sourdine)", { { "soft", 1 }, { "hardness", 30 }, { "lid", 30 }, { "noise", 45 }, { "level", 0 } }, "Piano" },
-                { "Piano de jazz", { { "hardness", 55 }, { "lid", 65 }, { "body", 40 }, { "unison", 1.6f }, { "level", -3 } }, "Piano" },
-                { "Piano de bastringue", { { "unison", 5.5f }, { "hardness", 75 }, { "lid", 80 }, { "stretch", 80 }, { "level", -4 } }, "Piano" },
+                { "Piano de concert", { { "level", 0.5 } }, "Piano" },
+                { "Piano brillant (pop)", { { "hardness", 72 }, { "lid", 85 }, { "body", 35 }, { "level", 0.5 } }, "Piano" },
+                { "Piano doux (ballade)", { { "hardness", 28 }, { "lid", 40 }, { "dyn", 55 }, { "body", 55 }, { "level", 0 } }, "Piano" },
+                { "Piano intime (sourdine)", { { "soft", 1 }, { "hardness", 30 }, { "lid", 30 }, { "noise", 45 }, { "level", 2.5 } }, "Piano" },
+                { "Piano de jazz", { { "hardness", 55 }, { "lid", 65 }, { "body", 40 }, { "unison", 1.6f }, { "level", 0.5 } }, "Piano" },
+                { "Piano de bastringue", { { "unison", 5.5f }, { "hardness", 75 }, { "lid", 80 }, { "stretch", 80 }, { "level", 2.5 } }, "Piano" },
                 { "Piano sombre (film)", { { "hardness", 22 }, { "lid", 25 }, { "body", 60 }, { "sustain", 80 }, { "level", 0 } }, "Piano" },
-                { "Piano percussif (house)", { { "hardness", 85 }, { "lid", 90 }, { "release", 120 }, { "sustain", 35 }, { "level", -5 } }, "Piano" },
+                { "Piano percussif (house)", { { "hardness", 85 }, { "lid", 90 }, { "release", 120 }, { "sustain", 35 }, { "level", 0.5 } }, "Piano" },
             };
             HubSpec hub;
             hub.envs = 0; hub.lfos = 0; hub.slots = 4; hub.arp = true;

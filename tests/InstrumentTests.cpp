@@ -33,6 +33,9 @@
 #include "instruments/Vocoders.h"
 #include "instruments/MidiTrack.h"
 #include "instruments/FmPlayer.h"
+#include "instruments/ElectricPiano.h"
+#include "instruments/AcousticPiano.h"
+#include "instruments/Guitars.h"
 #include <thread>
 #include <cstdlib>
 #include "engine/Catalog.h"
@@ -473,6 +476,88 @@ static void testHybridMatrix()
 // la batterie sonnent ; positions des réglages figées ; au moins 90 sons d'usine ; une voix reprise ne claque pas
 // 1.3 : Croc Glacé — tables, Bite, filtres, voix, 8 LFO et 4 couloirs, l'ORB (orbite, physique, morph des 4 coins),
 // table perso d'un WAV ; positions des réglages figées
+/** 1.5 (3 déc. 2026) : pianos et guitares. */
+static void testPianosGuitares()
+{
+    const std::string name = "pianos et guitares";
+    auto render = [&] (const char* type, std::vector<std::pair<const char*, float>> set, std::vector<std::pair<double, std::vector<int>>> chords, double holdS, double totalS, double bpm = 100.0) {
+        auto inst = createInstrument (type);
+        const auto& d = inst->desc();
+        inst->prepare (48000.0, 64);
+        inst->setTempo (bpm);
+        auto p = defaults (d);
+        for (const auto& [id, v] : set) { const auto i = d.indexOf (id); CHECK (i >= 0, "réglage connu"); if (i >= 0) p[(size_t) i] = v; }
+        std::vector<float> L (64), R (64), out;
+        const int blocks = (int) (totalS * 48000.0 / 64);
+        for (int b = 0; b < blocks; ++b)
+        {
+            const double t0 = b * 64 / 48000.0, t1 = (b + 1) * 64 / 48000.0;
+            for (const auto& [t, ns] : chords)
+            {
+                if (t >= t0 && t < t1) for (int n : ns) inst->noteOn (n, 0.8f);
+                if (t + holdS >= t0 && t + holdS < t1) for (int n : ns) inst->noteOff (n);
+            }
+            std::fill (L.begin(), L.end(), 0.0f); std::fill (R.begin(), R.end(), 0.0f);
+            inst->render (L.data(), R.data(), 64, p.data());
+            for (int i = 0; i < 64; ++i) out.push_back (L[(size_t) i]);
+        }
+        return out;
+    };
+    auto finiteAndBounded = [] (const std::vector<float>& x) { float pk = 0.0f; for (float v : x) { if (! std::isfinite (v)) return false; pk = std::max (pk, std::abs (v)); } return pk > 0.001f && pk < 1.2f; };
+    auto rmsDb = [] (const std::vector<float>& x, double a, double b) { double e = 0.0; const auto i0 = (size_t) (a * 48000), i1 = std::min (x.size(), (size_t) (b * 48000)); for (auto i = i0; i < i1; ++i) e += (double) x[i] * x[i]; return 10.0 * std::log10 (e / std::max<size_t> (1, i1 - i0) + 1.0e-30); };
+    // chaque instrument : sons finis, bornés, et qui s'éteignent
+    for (const char* t : { "epiano", "piano", "gtrny", "gtrel" })
+    {
+        auto x = render (t, {}, { { 0.05, { 48, 52, 55, 60 } } }, 1.0, 9.0);
+        CHECK (finiteAndBounded (x), "son fini et borné");
+        CHECK (rmsDb (x, 8.0, 9.0) < -70.0, "le son s'éteint après le relâchement");
+    }
+    // piano électrique : la première attaque d'une voix neuve n'a plus de clic (flux du micro au repos)
+    {
+        auto x = render ("epiano", { { "click", 0.0f } }, { { 0.05, { 50 } }, { 1.5, { 50 } } }, 1.0, 2.5);
+        auto hf = [&] (double t0) { double e = 0.0; const auto a = (size_t) (t0 * 48000) + 2; for (auto i = a; i < a + 720; ++i) { const double d2 = x[i] - 2.0 * x[i - 1] + x[i - 2]; e += d2 * d2; } return 10.0 * std::log10 (e + 1.0e-20); };
+        CHECK (std::abs (hf (0.05) - hf (1.5)) < 3.0, "piano électrique : première attaque sans clic");
+    }
+    // guitare : voicing de guitariste (Do Mi Sol serrés → le Do ouvert, 5 cordes, basse Do3)
+    {
+        int in[3] { 60, 64, 67 }, on[6], os[6];
+        const int m = grv::instruments::gtr::guitarVoicing (in, 3, on, os);
+        CHECK (m == 5 && on[0] == 48 && os[0] == 1, "guitare : accord de Do ouvert");
+        int in2[3] { 40, 47, 52 }, o2[6], s2[6];
+        const int m2 = grv::instruments::gtr::assignAsTyped (in2, 3, o2, s2);
+        CHECK (m2 == 3 && s2[0] == 0 && s2[1] == 1 && s2[2] == 2, "guitare : quinte grave rangée sur Mi, La, Ré");
+    }
+    // guitare : grattage — la note aiguë de l'accord part après la grave
+    {
+        auto onset = [] (const std::vector<float>& x) { for (size_t i = 0; i < x.size(); ++i) if (std::abs (x[i]) > 1.0e-4f) return (double) i / 48000.0; return 99.0; };
+        auto lowOnly = render ("gtrny", { { "strum", 0.0f } }, { { 0.05, { 48, 52, 55, 60, 64 } } }, 0.5, 0.3);
+        auto strum = render ("gtrny", { { "strum", 60.0f } }, { { 0.05, { 48, 52, 55, 60, 64 } } }, 0.5, 0.3);
+        CHECK (onset (lowOnly) < 0.06 && onset (strum) < 0.06, "guitare : l'accord part tout de suite");
+        CHECK (rmsDb (strum, 0.05, 0.065) < rmsDb (lowOnly, 0.05, 0.065) - 1.0, "guitare : le grattage égrène les cordes");
+    }
+    // guitare : style de jeu (arpège) — des notes continuent d'arriver pendant que l'accord est tenu
+    {
+        auto x = render ("gtrny", { { "style", 1.0f } }, { { 0.05, { 57, 60, 64 } } }, 2.4, 2.5);
+        auto plain = render ("gtrny", {}, { { 0.05, { 57, 60, 64 } } }, 2.4, 2.5);
+        CHECK (finiteAndBounded (x), "guitare : arpège fini");
+        CHECK (rmsDb (x, 1.8, 2.3) > rmsDb (plain, 1.8, 2.3) + 2.0, "guitare : le style de jeu relance les cordes");
+    }
+    // guitare électrique saturée : la saturation suit la note (rien derrière une fois la corde étouffée)
+    {
+        auto x = render ("gtrel", { { "ampmode", 2.0f }, { "gain", 80.0f } }, { { 0.05, { 40, 47, 52 } } }, 0.6, 3.0);
+        CHECK (finiteAndBounded (x), "électrique saturée : son borné");
+        CHECK (rmsDb (x, 2.5, 3.0) < -60.0, "électrique saturée : pas de souffle continu après la note");
+    }
+    // égaliseur 4 bandes : chaque bande change le son
+    for (const char* id : { "eqlow", "eqlowmid", "eqhighmid", "eqhigh" })
+    {
+        auto a = render ("gtrny", {}, { { 0.05, { 45, 52, 57, 60, 64 } } }, 0.8, 1.0);
+        auto b = render ("gtrny", { { id, 9.0f } }, { { 0.05, { 45, 52, 57, 60, 64 } } }, 0.8, 1.0);
+        double e = 0.0, r = 0.0; for (size_t i = 0; i < a.size(); ++i) { e += (b[i] - a[i]) * (b[i] - a[i]); r += (double) a[i] * a[i]; }
+        CHECK (e / std::max (1.0e-12, r) > 0.01, "guitare : bande de l'égaliseur active");
+    }
+}
+
 static void testCrocGlace()
 {
     const std::string name = "croc glac\xC3\xA9 : tables, filtres, couloirs, ORB, morph";
@@ -5644,6 +5729,7 @@ int main (int argc, char** argv)
     testGamerLover();
     testCrocGlace();
     testMycelium();
+    testPianosGuitares();
     testOrbitorium();
     testOrbitoriumMelodique();
     testOrbitoriumTousSynthes();

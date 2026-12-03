@@ -76,6 +76,10 @@ const FACES: Record<string, { accent: string; panel: string; cheeks?: boolean; t
   vocspec: { accent: "oklch(0.76 0.17 55)",  panel: "oklch(0.19 0.01 250)",  tag: "Vocodeur à algorithmes" },
   vocsyn:  { accent: "oklch(0.8 0.15 160)",  panel: "oklch(0.2 0.03 260)",   tag: "Processeur vocal à modules" },
   midiext: { accent: "oklch(0.8 0.13 200)",  panel: "oklch(0.17 0.012 240)", tag: "Appareil MIDI externe" }, // après la 1.1
+  epiano:  { accent: "oklch(0.8 0.12 45)",   panel: "oklch(0.2 0.012 35)",  tag: "Piano électrique à tiges ou à lames (modèle physique)" },  // 1.5
+  piano:   { accent: "oklch(0.9 0.01 90)",   panel: "oklch(0.12 0.004 250)", tag: "Piano de concert (cordes, marteaux et table modélisés)" },
+  gtrny:   { accent: "oklch(0.82 0.11 70)",  panel: "oklch(0.2 0.03 60)",   tag: "Guitare acoustique, cordes nylon ou acier (modèle physique)" },
+  gtrel:   { accent: "oklch(0.75 0.16 25)",  panel: "oklch(0.17 0.02 20)",  tag: "Guitare électrique, micros et ampli (modèle physique)" },
 };
 
 /** Visuels utiles en façade (les autres sections n'ont que leurs boutons). */

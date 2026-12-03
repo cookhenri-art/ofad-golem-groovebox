@@ -96,6 +96,11 @@ export const FACE_SKINS: Record<string, FaceSkin> = {
   tonnerre:  { tex: "alu-brosse", tint: "oklch(0.22 0.03 275)", knob: "echo", ink: "light" }, // Micro Tonnerre (après la 1.1) : indigo d'orage
   forge:     { tex: "alu-brosse", tint: "oklch(0.17 0.012 40)", knob: "echo", ink: "light" }, // Kick Forge (1.2) : acier noirci, braise
   pieuvre:   { tex: "alu-sombre", knob: "noir", ink: "light" },
+  // 1.5 (3 déc. 2026) : pianos et guitares
+  concert:   { tex: "v3-metal-noir", knob: "chrome", ink: "light" },                                  // piano de concert : laque noire, boutons chromés
+  tiges:     { tex: "alu-brosse", tint: "oklch(0.24 0.01 30)", knob: "noir", ink: "light" },          // piano électrique : métal brossé chaud
+  nylon:     { tex: "alu-sombre", tint: "oklch(0.24 0.04 60)", knob: "noir", ink: "light" },          // guitare nylon : teinte ambrée (table d'épicéa)
+  electrique: { tex: "alu-brosse", tint: "oklch(0.2 0.03 20)", knob: "chrome", ink: "light" },        // guitare électrique : rouge sombre et chrome
   // v0.46 : synthés FM et drones
   sauce:     { tex: "v3-metal-noir", knob: "chrome", ink: "light" },
   lyma:      { tex: "v3-metal-noir", cheek: "v3-bois-noyer", knob: "noir", ink: "light" },

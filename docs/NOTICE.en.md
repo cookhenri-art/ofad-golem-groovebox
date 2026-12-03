@@ -1303,6 +1303,37 @@ independent orbits (pads, textures).
 
 <figure><img src="img/v140/en/pc-orbi-batterie.jpg" alt="The Orbitorium on a drum machine: 16 orbits, the ensemble variation, the downbeat, the style presets"><figcaption>On a drum machine: each orbit plays a sound of the kit</figcaption></figure>
 
+### 22. Pianos and guitars: four modelled instruments (1.5)
+
+Four instruments played from the keyboard or the sequencer, built by **physical modelling** (no samples): the string,
+the hammer, the pickup and the body are computed in real time.
+
+- **Concert piano** (**Keys** family): stiff strings (1 to 3 per note, slightly detuned against each other), a felt
+  hammer whose hardness follows how hard you play, soundboard, dampers. Settings: **Felts**, **Lid** (open: more
+  treble), **Soundboard**, **Unison**, **String stiffness**, **Stretch tuning**, **Resonance**, **Dampers**,
+  **Action** (noises), **Felt mute**.
+- **Electric piano** (**Keys** family): struck tines and tone bars read by a magnetic pickup, or reeds and an
+  electrostatic pickup (**Model**). **Metal** (the tine's ring), **Tone bar**, **Click** (the little click of the
+  attack), **Pickup distance** (close: more growl), **FM colour**, **Air**, **Preamp**, tremolo and chorus.
+- **Acoustic guitar** (**Guitars** family): **nylon or steel (folk) strings** on the same instrument, plucked with
+  **flesh**, **nail** or **pick**, **Pluck position**, **Body** and **Body size**, **Palm mute**.
+- **Electric guitar** (**Guitars** family): **neck**, **both** or **bridge** pickups, **single** or **humbucker**,
+  **Tone**; **clean**, **crunch** or **high-gain** amp (gain, bass, mid, treble), chorus. Each string is distorted on
+  its own: chords stay clear, and the distortion dies away with the note.
+
+What both guitars share:
+
+- **Chords like a guitarist**: a chord played on the keyboard is replayed as on a guitar — one note per string, open
+  or barre shape, the lowest note you play stays in the bass (inversions). A new note on a string mutes the previous
+  one. "As played" keeps the chord exactly as you play it.
+- **Strum**: the hand crosses the strings (the setting is the time across the chord), **down**, **up** or
+  **alternate**; spacing and force slightly uneven, like a real hand.
+- **Playing style**: **Block chords** (each chord strummed once), or the held chord played in rhythm, in time:
+  **fingerpicked arpeggio**, **alternating-thumb picking**, **bass + chord**, **rhythm strumming**; **Value**:
+  eighths, sixteenths or triplets.
+- **Mono legato** play (hammer-ons), bends and vibrato with the pitch bend.
+- A built-in **4-band equaliser** (bass, low-mid, high-mid, treble) on top of the other settings.
+
 ## MIDI controller
 
 ### Plugging in a controller: plug and play

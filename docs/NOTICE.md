@@ -1320,6 +1320,39 @@ indépendantes (nappes, textures).
 
 <figure><img src="img/v140/pc-orbi-batterie.jpg" alt="L'Orbitorium sur une boîte à rythmes : 16 orbites, la variation d'ensemble, le premier temps, les préréglages par style"><figcaption>Sur une boîte à rythmes : chaque orbite joue un son du kit</figcaption></figure>
 
+### 22. Pianos et guitares : quatre instruments modélisés (1.5)
+
+Quatre instruments joués au clavier ou par le séquenceur, construits par **modélisation physique** (aucun
+échantillon) : la corde, le marteau, le micro et la caisse sont calculés en temps réel.
+
+- **Piano de concert** (famille **Claviers**) : cordes raides (1 à 3 par note, légèrement désaccordées entre elles),
+  marteau en feutre dont la dureté suit la force de frappe, table d'harmonie, étouffoirs. Réglages : **Feutres**
+  (dureté), **Couvercle** (ouvert : plus d'aigus), **Table d'harmonie**, **Unisson**, **Raideur des cordes**,
+  **Accord étiré**, **Résonance**, **Étouffoirs**, **Mécanique** (bruits), **Sourdine**.
+- **Piano électrique** (famille **Claviers**) : tiges frappées et barres lues par un micro magnétique, ou lames et
+  micro électrostatique (**Modèle**). **Métal** (le tintement de la tige), **Barre**, **Claquement** (le petit clic
+  de l'attaque), **Distance du micro** (proche : plus de grognement), **Couleur FM**, **Air**, **Préampli**,
+  trémolo et chorus.
+- **Guitare acoustique** (famille **Guitares**) : **Cordes nylon ou acier (folk)** sur le même instrument, pincé à
+  la **pulpe**, à l'**ongle** ou au **médiator**, **Position du pincé**, **Caisse** et **Taille de la caisse**,
+  **Étouffé** (paume).
+- **Guitare électrique** (famille **Guitares**) : micros **manche**, **les deux** ou **chevalet**, en **simple** ou
+  **double** bobinage, **Ton** ; ampli **clair**, **crunch** ou **saturé** (gain, grave, médium, aigu), chorus. Chaque
+  corde est saturée séparément : les accords restent nets, et la saturation s'éteint avec la note.
+
+Ce que les deux guitares ont en commun :
+
+- **Accords comme un guitariste** : un accord joué au clavier est rejoué comme sur une guitare — une note par corde,
+  position ouverte ou barrée, la note grave jouée reste à la basse (renversements). Une nouvelle note sur une corde
+  étouffe la précédente. « Tels quels » garde l'accord tel que vous le jouez.
+- **Grattage** : la main traverse les cordes (le réglage donne le temps sur l'accord), **vers le bas**, **vers le
+  haut** ou **alterné** ; écarts et force légèrement irréguliers, comme une vraie main.
+- **Style de jeu** : **Plaqué** (chaque accord gratté une fois), ou l'accord tenu joué en rythme au tempo :
+  **arpège aux doigts**, **picking pouce alterné**, **basse + accord**, **grattage rythmique** ; **Valeur** :
+  croches, doubles croches ou triolets.
+- **Jeu mono lié** (liés de la main gauche), tirés et vibrato par le pitch bend.
+- **Égaliseur 4 bandes** intégré (grave, bas-médium, haut-médium, aigu) en plus des autres réglages.
+
 ## Contrôleur MIDI
 
 ### Brancher un contrôleur : prêt à jouer

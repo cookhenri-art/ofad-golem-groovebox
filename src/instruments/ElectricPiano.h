@@ -44,7 +44,7 @@ namespace epiano
             m.principle = "Mod\xC3\xA9lisation physique : tiges frapp\xC3\xA9" "es et barres coupl\xC3\xA9" "es lues par un micro \xC3\xA9lectromagn\xC3\xA9tique non lin\xC3\xA9" "aire, ou lames et micro \xC3\xA9lectrostatique ; marteau, \xC3\xA9touffoir, couleur FM, pr\xC3\xA9" "ampli, tr\xC3\xA9molo, chorus";
             m.params = {
                 C ("model", "Mod\xC3\xA8le", { "Tiges", "Lames" }, 0),
-                P ("level", "Niveau", "dB", -24, 6, -2),
+                P ("level", "Niveau", "dB", -24, 6, -3.5f),
                 P ("dyn", "Plage dynamique", "%", 0, 100, 65),
                 P ("hardness", "Marteau", "%", 0, 100, 40),
                 P ("bell", "M\xC3\xA9tal", "%", 0, 100, 28),
@@ -76,22 +76,22 @@ namespace epiano
                 { "fx", "Tr\xC3\xA9molo et chorus", "env", { "trem", "tremrate", "tremsync", "chorus", "width", "level" }, "global" },
             };
             m.presets = {
-                { "Tiges classique", {}, "Tiges" },
-                { "Tiges douces (ballade)", { { "hardness", 22 }, { "bell", 18 }, { "pickdist", 70 }, { "dyn", 55 }, { "treble", -2 }, { "air", 30 }, { "level", 0 } }, "Tiges" },
+                { "Tiges classique", { { "level", -3.5 } }, "Tiges" },
+                { "Tiges douces (ballade)", { { "hardness", 22 }, { "bell", 18 }, { "pickdist", 70 }, { "dyn", 55 }, { "treble", -2 }, { "air", 30 }, { "level", -3.5 } }, "Tiges" },
                 { "Tiges qui grognent", { { "hardness", 65 }, { "pickdist", 22 }, { "voicing", 55 }, { "drive", 35 }, { "bell", 35 }, { "level", -5 } }, "Tiges" },
-                { "Tiges cristallines", { { "hardness", 55 }, { "bell", 60 }, { "pickdist", 65 }, { "treble", 3 }, { "air", 45 }, { "voicing", 20 } }, "Tiges" },
-                { "Tiges en trémolo (valise)", { { "trem", 50 }, { "tremrate", 4.2f }, { "width", 70 }, { "bass", 2 } }, "Tiges" },
-                { "Tiges trémolo lent", { { "trem", 40 }, { "tremrate", 1.2f }, { "bell", 22 }, { "width", 80 }, { "air", 35 } }, "Tiges" },
+                { "Tiges cristallines", { { "hardness", 55 }, { "bell", 60 }, { "pickdist", 65 }, { "treble", 3 }, { "air", 45 }, { "voicing", 20 }, { "level", -3.5 } }, "Tiges" },
+                { "Tiges en trémolo (valise)", { { "trem", 50 }, { "tremrate", 4.2f }, { "width", 70 }, { "bass", 2 }, { "level", -4.5 } }, "Tiges" },
+                { "Tiges trémolo lent", { { "trem", 40 }, { "tremrate", 1.2f }, { "bell", 22 }, { "width", 80 }, { "air", 35 }, { "level", -4 } }, "Tiges" },
                 { "Tiges funk", { { "hardness", 70 }, { "pickdist", 30 }, { "decay", 35 }, { "release", 90 }, { "drive", 20 }, { "treble", 3 }, { "level", -4 } }, "Tiges" },
-                { "Tiges sombres", { { "hardness", 18 }, { "bell", 12 }, { "treble", -6 }, { "bass", 3 }, { "air", 5 } }, "Tiges" },
-                { "Tiges électro-jazz (chorus)", { { "hardness", 35 }, { "bell", 30 }, { "chorus", 45 }, { "air", 35 }, { "trem", 20 }, { "tremrate", 3 } }, "Tiges" },
-                { "Tiges aériennes", { { "hardness", 30 }, { "bell", 25 }, { "air", 75 }, { "chorus", 30 }, { "width", 85 }, { "pickdist", 70 } }, "Tiges" },
-                { "Piano FM (années 80)", { { "fm", 80 }, { "bell", 20 }, { "pickdist", 75 }, { "chorus", 35 }, { "air", 40 } }, "FM" },
+                { "Tiges sombres", { { "hardness", 18 }, { "bell", 12 }, { "treble", -6 }, { "bass", 3 }, { "air", 5 }, { "level", -4 } }, "Tiges" },
+                { "Tiges électro-jazz (chorus)", { { "hardness", 35 }, { "bell", 30 }, { "chorus", 45 }, { "air", 35 }, { "trem", 20 }, { "tremrate", 3 }, { "level", -3 } }, "Tiges" },
+                { "Tiges aériennes", { { "hardness", 30 }, { "bell", 25 }, { "air", 75 }, { "chorus", 30 }, { "width", 85 }, { "pickdist", 70 }, { "level", -3 } }, "Tiges" },
+                { "Piano FM (années 80)", { { "fm", 80 }, { "bell", 20 }, { "pickdist", 75 }, { "chorus", 35 }, { "air", 40 }, { "level", -4 } }, "FM" },
                 { "Tiges et FM", { { "fm", 45 }, { "bell", 25 }, { "chorus", 25 }, { "air", 30 } }, "FM" },
-                { "Lames classique", { { "model", 1 }, { "pickdist", 45 }, { "drive", 18 }, { "bell", 30 }, { "level", -3 } }, "Lames" },
-                { "Lames qui mordent", { { "model", 1 }, { "hardness", 65 }, { "pickdist", 18 }, { "drive", 40 }, { "level", -6 } }, "Lames" },
-                { "Lames trémolo", { { "model", 1 }, { "trem", 50 }, { "tremrate", 5.5f }, { "drive", 18 }, { "level", -3 } }, "Lames" },
-                { "Lames douces", { { "model", 1 }, { "hardness", 22 }, { "pickdist", 70 }, { "drive", 5 }, { "treble", -2 }, { "level", -1 } }, "Lames" },
+                { "Lames classique", { { "model", 1 }, { "pickdist", 45 }, { "drive", 18 }, { "bell", 30 }, { "level", -7 } }, "Lames" },
+                { "Lames qui mordent", { { "model", 1 }, { "hardness", 65 }, { "pickdist", 18 }, { "drive", 40 }, { "level", -7 } }, "Lames" },
+                { "Lames trémolo", { { "model", 1 }, { "trem", 50 }, { "tremrate", 5.5f }, { "drive", 18 }, { "level", -5 } }, "Lames" },
+                { "Lames douces", { { "model", 1 }, { "hardness", 22 }, { "pickdist", 70 }, { "drive", 5 }, { "treble", -2 }, { "level", -7.5 } }, "Lames" },
             };
             HubSpec hub;
             hub.envs = 0; hub.lfos = 0; hub.slots = 4; hub.arp = true;
