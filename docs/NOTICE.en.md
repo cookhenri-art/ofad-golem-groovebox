@@ -1152,10 +1152,15 @@ half bar) set to **·** (it rests), **A** (it plays its figure) or **B** (its va
 steps, the current cell lights up. A ring **answers** its mother (the root, or a lower ring to chain 3 → 5 → 8): all
 its hits, the first, the last, every other or the strong beats; it is **placed** in note values (with, a 64th, 32nd,
 triplet, 16th or 8th after, on the offbeat, a 32nd or a 16th before) and plays its **figure** (the note, repeated
-3-3-3, rise 3-4-5, arpeggio 3-5-8, fall, neighbour, trill, octave bounce, appoggiatura, doubled) in its **value**
-(8th… 64th), with **glide** (notes overlap: the pitch slides on a monophonic synth) and **accent**. **Variant B**:
-higher landing, octave, inverted, as a triplet, doubled, glided, first note +1. **Motif return**: the first note rises
-to the third every other cell, the last one hangs on the fifth then resolves. One harmony for everything (scale,
+3-3-3, rise 3-4-5, arpeggio 3-5-8, fall, neighbour, trill, octave bounce, appoggiatura, doubled… **61 figures**:
+scales, arpeggios every way, turn, mordent, suspensions, pedals, spiral, steps, thirds, leaps, question / answer,
+cascade, rocket, acid, psy, goa, hoover…) in its **value** (8th… 64th), with **glide** (notes overlap: the pitch slides on a monophonic synth) and **accent**. **Variant B**: figure A transformed
+(higher or lower landing, octave up or down, inverted, backwards, as a triplet, doubled, glided, accented, slower,
+faster, last note an octave up, a third higher or lower, first note +1) or **any other figure** (A B A B = rise /
+fall), with its own **value B**. **Chain**: figure A changes by itself (up to 4 figures, each for 2, 3, 4 or 8
+cells). A figure runs up to the mother's next hit that the note answers. **Motif return**: the first note rises
+to the third every other cell, the last one hangs on the fifth then resolves; you choose how each one changes: an interval above or below (2nd…
+octave) or a figure (the note becomes a rise, a cascade, an octave bounce…). One harmony for everything (scale,
 progression, chord voicing, circle of fifths). Safeguards: at most 3 notes on the same step, a figure stops before its
 mother's next hit, never two B cells side by side. Life models (Rare, Answer, Lively, Question / answer, Phrase end,
 Always, Silent), **circle presets** by style (acid, techno, trance, psy, goa, hardcore, free party, deep house,

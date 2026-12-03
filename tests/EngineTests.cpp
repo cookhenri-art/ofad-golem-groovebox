@@ -192,7 +192,7 @@ static void testOrbitsKeptWithSounds()
             CHECK (flagged == expected);
             if (flagged) ++orbi;
         }
-        const auto want = std::string (type) == "sampler" ? 0 : (std::string (type).rfind ("drum", 0) == 0 || std::string (type) == "kickforge") ? 330 : 431; // 2 déc. 2026 : + le cercle (3 globaux, 8 × 16) ; 30 nov. 2026 : 195 + 7 globaux et 4 × 8 réglages d'orbite (« Composition ») ; 1er déc. : fin de phrase (4 par orbite) et Mon motif A / B (2 × 17)
+        const auto want = std::string (type) == "sampler" ? 0 : (std::string (type).rfind ("drum", 0) == 0 || std::string (type) == "kickforge") ? 330 : 473; // 3 déc. 2026 : + enchaînement et valeur B (8 × 5), retour du motif (2) ; 2 déc. 2026 : + le cercle (3 globaux, 8 × 16) ; 30 nov. 2026 : 195 + 7 globaux et 4 × 8 réglages d'orbite (« Composition ») ; 1er déc. : fin de phrase (4 par orbite) et Mon motif A / B (2 × 17)
         CHECK (orbi == want);
     }
     for (const auto* type : { "acid", "kickforge" })

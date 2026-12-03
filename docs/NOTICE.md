@@ -1160,11 +1160,16 @@ figure) ou **B** (sa variante) ; on les touche comme les pas d'un séquenceur, l
 **répond** à sa mère (la fondamentale, ou un anneau plus bas pour chaîner 3 → 5 → 8) : à tous ses coups, au premier,
 au dernier, un sur deux ou aux temps forts ; il se **place** en valeurs de notes (avec, après une quadruple, une triple,
 un triolet, une double, une croche, au contretemps, avant une triple ou une double) et joue sa **figure** (la note,
-répétée 3-3-3, montée 3-4-5, arpège 3-5-8, descente, broderie, trille, rebond d'octave, appoggiature, doublée) dans sa
-**valeur** (croche… quadruple croche), avec **glissé** (les notes se chevauchent : la hauteur glisse sur un synthé
-monophonique) et **accent**. **Variante B** : arrivée plus haute, octave, renversée, en triolet, doublée, glissée,
-première note +1. **Retour du motif** : la première note monte à la tierce une case sur deux, la dernière reste en
-suspens sur la quinte puis se résout. Une seule harmonie pour tout (gamme, progression, voix des accords, cycle des
+répétée 3-3-3, montée 3-4-5, arpège 3-5-8, descente, broderie, trille, rebond d'octave, appoggiature, doublée… **61 figures** :
+gammes, arpèges dans tous les sens, gruppetto, mordant, retards, pédales, spirale, escaliers, tierces, sauts, question /
+réponse, cascade, fusée, acid, psy, goa, hoover…) dans sa **valeur** (croche… quadruple croche), avec **glissé** (les notes se chevauchent : la hauteur glisse sur un synthé
+monophonique) et **accent**. **Variante B** : la figure A transformée (arrivée plus haute ou plus basse, octave au-dessus ou
+en dessous, renversée, à l'envers, en triolet, doublée, glissée, accentuée, plus lente, plus rapide, dernière note à
+l'octave, une tierce plus haut ou plus bas, première note +1) ou **n'importe quelle autre figure** (A B A B = montée /
+descente), avec sa propre **valeur B**. **Enchaînement** : la figure A change toute seule (jusqu'à 4 figures, chacune
+pendant 2, 3, 4 ou 8 cases). Une figure court jusqu'au prochain coup de la mère auquel la note répond. **Retour du motif** : la première note monte à la tierce une case sur deux, la dernière reste en
+suspens sur la quinte puis se résout ; on choisit comment chacune change : un intervalle au-dessus ou en dessous (2de…
+octave) ou une figure (la note devient une montée, une cascade, un rebond d'octave…). Une seule harmonie pour tout (gamme, progression, voix des accords, cycle des
 quintes). Garde-fous : au plus 3 notes sur le même pas, une figure s'arrête avant le coup suivant de sa mère, jamais
 deux cases B côte à côte. Modèles de vie (Rare, Réponse, Vivant, Question / réponse, Fin de phrase, Toujours, Muette),
 **préréglages du cercle** par style (acid, techno, trance, psy, goa, hardcore, free party, deep house, liquid, piano,

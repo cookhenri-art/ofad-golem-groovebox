@@ -40,7 +40,7 @@ import { CHORD_Q, CM_MAX, CM_REST, ENS_BARS, EVOL_Q, FIN_BARS, FREE, GRID_SPQ, K
 import { OrbiFifths } from "./OrbiFifths";
 import { DRUM_PRESETS, MEL_PRESETS, STYLES, STYLE_DRUM, STYLE_MEL, resolveRoles, roleAccent, type OrbPreset } from "./orbiPresets";
 import { initValues, presetValues } from "./orbiApply";
-import { CIRCLE_PRESETS, RING_NAMES, circCell, circleNotes, circleSpan, circlePresetValues, readCircle, type CirclePreset } from "./orbiCircle";
+import { CIRCLE_PRESETS, N_FIGS, N_TRANS, RING_NAMES, circCell, circleNotes, circleSpan, circlePresetValues, readCircle, type CirclePreset } from "./orbiCircle";
 
 /** 29 nov. 2026 (soir) : nombre de degrés de chaque accordage de Mycélium (src/synth/Tuning.h, même ordre). */
 const TUN_COUNT = [12, 12, 12, 12, 12, 24, 19, 22, 31, 7, 5, 5, 7, 7, 8, 13];
@@ -466,9 +466,9 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
       const k = pick(pool), id = `om${k + 1}c`;
       switch (rnd(4)) {
         case 0: lifeModel(k, pick(LIFE_MODELS.slice(0, 5))[1]); break;
-        case 1: set(`${id}fig`, pick([0, 1, 2, 3, 5, 7, 8])); break;
+        case 1: set(`${id}fig`, rnd(N_FIGS)); break;
         case 2: set(`${id}place`, pick([0, 2, 4, 6, 7])); break;
-        default: set(`${id}varb`, pick([0, 1, 2, 3, 5])); break;
+        default: set(`${id}varb`, rnd(2) ? pick([0, 1, 2, 3, 5, 7, 10, 11, 12]) : N_TRANS + rnd(N_FIGS)); break;
       }
     }
   };
@@ -1188,16 +1188,23 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
   }) : null;
   const cName = (f: string) => { const id = `om${s}c${f}`; const q = m.params.find((x) => x.id === id); return q?.choices?.[Math.round(get(id))] ?? ""; };
   const ringNote = (k: number) => { const n = SCALES[Math.max(0, Math.min(SCALES.length - 1, scale))].length; return noteName(melNote(k >= 7 ? n : Math.min(k, n))); };
+  // 3 déc. 2026 (Henrico) : une valeur pour A et une pour B ; la variante B peut être n'importe quelle figure ;
+  // l'enchaînement automatique des figures A (2, 3, 4 ou 8 cases chacune)
+  const chainOn = has(`om${s}cchain`) && Math.round(get(`om${s}cchain`)) > 0;
+  const figCtls: Ctl[] = [
+    { id: `om${s}cfig`, k: "menu", label: chainOn ? "Figure A (1re)" : "Figure A", tip: "Ce que joue la note sur une case A : la note seule ou une figure (61 : répétée, montées, descentes, gammes, arpèges, broderies, gruppetto, trilles, pédales, spirale, escaliers, tierces, sauts, question / réponse, cascade, acid, psy, goa…). Une figure s'arrête avant le coup suivant de la mère" },
+    { id: `om${s}cval`, k: "menu", label: "Valeur A", tip: "Vitesse des notes de la figure A : croche, double, triolet de doubles, triple, quadruple" },
+    { id: `om${s}cvarb`, k: "menu", label: "Variante B", tip: "Ce que joue une case B : la figure A transformée (arrivée plus haute ou plus basse, octave au-dessus ou en dessous, renversée, à l'envers, en triolet, doublée, glissée, accentuée, plus lente, plus rapide, dernière note à l'octave, une tierce plus haut ou plus bas) ou n'importe quelle autre figure (« Figure : … ») — A B A B = montée / descente" },
+    ...(has(`om${s}cvalb`) ? [{ id: `om${s}cvalb`, k: "menu", label: "Valeur B", tip: "Vitesse des notes de la variante B : comme A, ou croche… quadruple (A en croches, B en triples croches…)" } as Ctl] : []),
+    ...(has(`om${s}cchain`) ? [{ id: `om${s}cchain`, k: "menu", label: "Enchaînement", tip: "La figure A change toute seule : la 1re, puis la 2e, la 3e, la 4e (les « — » sont sautées), chacune pendant 2, 3, 4 ou 8 cases. Les cases B gardent leur variante" } as Ctl] : []),
+    ...(chainOn ? [2, 3, 4].map((j) => ({ id: `om${s}cfig${j}`, k: "menu", label: `Figure A (${j}e)`, tip: "La figure suivante de l'enchaînement (« — » : sautée)" } as Ctl)) : []),
+  ];
   const circCtls: Ctl[] = sel === 0
-    ? [{ id: `om${s}cfig`, k: "menu", label: "Figure", tip: "Ce que joue la fondamentale à chaque coup : la note seule, ou une petite figure (répétée, montée, rebond d'octave…)" },
-       { id: `om${s}cval`, k: "menu", label: "Valeur", tip: "Vitesse des notes de la figure" },
-       { id: `om${s}cvarb`, k: "menu", label: "Variante B", tip: "Ce qui change sur une case B : première note +1, arrivée plus haute, octave, renversée, en triolet, doublée, glissée" }]
+    ? figCtls
     : [{ id: `om${s}cmoth`, k: "menu", label: "Mère", tip: "La note à laquelle elle répond : la fondamentale, ou un anneau plus bas (pour chaîner 3 → 5 → 8). Une mère plus haute compte comme la fondamentale" },
        { id: `om${s}cans`, k: "menu", label: "Répond à", tip: "Quels coups de la mère, dans la case : tous, le premier, le dernier, un sur deux, ceux des temps forts" },
        { id: `om${s}cplace`, k: "menu", label: "Placement", tip: "Où elle se place par rapport au coup de la mère, en valeurs de notes : avec (accord), après une quadruple… une croche, au contretemps (milieu de l'écart), avant une triple ou une double (appoggiature)" },
-       { id: `om${s}cfig`, k: "menu", label: "Figure", tip: "La note seule, répétée 3-3-3, montée courte 3-4-5, arpège 3-5-8 (notes de l'accord), descente 5-4-3, broderie 3-4-3, trille, rebond d'octave, appoggiature, doublée. Une figure s'arrête avant le coup suivant de la mère" },
-       { id: `om${s}cval`, k: "menu", label: "Valeur", tip: "Vitesse des notes de la figure : croche, double, triolet de doubles, triple, quadruple" },
-       { id: `om${s}cvarb`, k: "menu", label: "Variante B", tip: "Ce qui change sur une case B : arrivée plus haute (3 → 5 → 8), octave, renversée (montée ↔ descente), en triolet, doublée, glissée, première note +1" },
+       ...figCtls,
        { id: `om${s}gate`, label: "Durée", tip: "Durée de la dernière note de la figure : part de l'écart jusqu'au coup suivant de la mère" },
        { id: `om${s}vel`, label: "Vélocité" }];
   const circToggles: Ctl[] = [
@@ -1207,7 +1214,8 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
   const circLine = !cs ? "" : (() => {
     const used = cs.life[sel].some((v) => v > 0);
     if (!used) return tr("Elle se tait (toutes les cases à « · ») : touchez une case pour la faire vivre.");
-    const fig = cName("fig"), val = cName("val").toLowerCase(), vb = cName("varb").toLowerCase();
+    const fig = cName("fig") + (chainOn ? ` → ${[2, 3, 4].map((j) => cName(`fig${j}`)).filter((x) => x && x !== "—").join(" → ")} (${cName("chain").toLowerCase()})` : ""),
+      val = cName("val").toLowerCase(), vb = cName("varb").replace(/^Figure : /, "").toLowerCase();
     if (sel === 0) return `${tr("La fondamentale joue sur son rythme d'orbite")} · ${tr(fig)}${cs.fig[0] > 0 ? ` ${tr("en")} ${tr(val)}` : ""} · ${tr("case B")} : ${tr(vb)}`;
     const mo = cs.mother[sel] < sel ? cs.mother[sel] : 0;
     return `${tr(RING_NAMES[sel])} (${ringNote(sel)}) ${tr("répond à")} ${tr(RING_NAMES[mo]).toLowerCase()} — ${tr(cName("ans")).toLowerCase()}, ${tr(cName("place")).toLowerCase()} : ${tr(fig).toLowerCase()}${cs.fig[sel] > 0 ? ` ${tr("en")} ${tr(val)}` : ""} · ${tr("case B")} : ${tr(vb)}`;
@@ -1245,6 +1253,8 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
           {!mel && pads.length > 1 && <Control channel={channel} module={m} ctl={{ id: "orbigrav", k: "small", label: "Gravité", tip: "À chaque coup du centre, les autres sons sont un instant baissés" }} />}
           {mel && has("omcircle") && <Control channel={channel} module={m} ctl={{ id: "omcircle", k: "menu", label: "Mode", tip: "Cercle : la fondamentale au centre et ses sept écarts (2de… octave) ; chaque note répond à une autre et a sa ligne de vie. Libre : les orbites indépendantes d'avant (nappes, textures)" }} />}
           {circ && <Control channel={channel} module={m} ctl={{ id: "omret", k: "menu", label: "Retour du motif", tip: "Le motif revient, mais pas à l'identique : la première note monte à la tierce une case sur deux, la dernière reste en suspens sur la quinte (question) puis se résout (réponse), ou les deux" }} />}
+          {circ && has("omretf") && cs && (cs.ret === 1 || cs.ret === 3) && <Control channel={channel} module={m} ctl={{ id: "omretf", k: "menu", label: "1re note devient", tip: "Comment change la première note, une case sur deux : par défaut à la tierce, un intervalle au-dessus ou en dessous (2de… octave), ou une figure (la note devient une montée, une broderie, un rebond d'octave…)" }} />}
+          {circ && has("omretl") && cs && (cs.ret === 2 || cs.ret === 3) && <Control channel={channel} module={m} ctl={{ id: "omretl", k: "menu", label: "Dernière note devient", tip: "Comment change la dernière note, l'autre case : par défaut en suspens sur la quinte, un intervalle au-dessus ou en dessous (2de… octave), ou une figure (une cascade, une fin de phrase, une chute d'octave…)" }} />}
           {circ && <Control channel={channel} module={m} ctl={{ id: "omlife", k: "menu", label: "Case de vie", tip: "Durée d'une case de la ligne de vie : une mesure (8 cases = 8 mesures), deux mesures ou une demi-mesure" }} />}
         </div>
         {v2 && <div className="orbi-presets">
