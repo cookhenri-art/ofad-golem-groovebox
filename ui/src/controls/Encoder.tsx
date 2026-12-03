@@ -54,6 +54,8 @@ export type EncoderBinding = BindingCtl & (
       label: string;
       text: string;
       normalised: number;
+      base?: number;                 // 3 déc. 2026 : la valeur réglée (point de départ de la modulation) ; normalised = valeur jouée
+      baseText?: string;             // texte de la valeur réglée
       bipolar?: boolean;
       locked?: "A" | "B" | null;     // le réglage écrit dans une scène ou un pas
       hint?: string;                 // explication (réglage remplacé par une scène…)
@@ -108,6 +110,15 @@ function useModulation(target: { channel: number; local: number } | undefined) {
 }
 
 
+/** Polarité d'une source de modulation : 0 = ± autour de la valeur, 1 = + (vers le haut), 2 = − (vers le bas).
+    Seul le LFO peut être ± ; fonction, suiveur, séquenceur et vélocité vont de 0 à 1 (+). */
+export function modPolarity(src: number[] | undefined, source: number) {
+  if (source >= 6 || !src) return 1;
+  if (Math.min(3, Math.floor((src[0] ?? 0) * 4)) !== 0) return 1;
+  return Math.max(0, Math.min(2, Math.round((src[MS_POLARITY] ?? 0) * 2)));
+}
+const MS_POLARITY = 23;
+
 /** Nom d'une source : son type (LFO, fonction…) d'après ses réglages. */
 export function sourceLabel(channel: number, i: number) {
   if (i >= 6) return "Vélocité";
@@ -125,6 +136,7 @@ export function Encoder({ binding, variant = "hw" }: { binding: EncoderBinding |
   const depthDrag = useRef<{ y: number; value: number } | null>(null);
   const modTarget = binding?.mod;
   const { mod, assign, setAmount } = useModulation(modTarget);
+  const pol = useStore((s) => (mod && modTarget ? modPolarity(s.channels[modTarget.channel]?.mod[mod.source], mod.source) : 1));
   const [menu, setMenu] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -180,8 +192,14 @@ export function Encoder({ binding, variant = "hw" }: { binding: EncoderBinding |
   const lit = binding ? Math.round(n * (LEDS - 1)) : -1;
   const centre = (LEDS - 1) / 2;
 
-  const valueAngle = START + n * SWEEP;
-  const modEnd = mod ? START + Math.max(0, Math.min(1, n + mod.amount)) * SWEEP : valueAngle;
+  // 3 déc. 2026 (Henrico) : la plage de modulation est FIXE — elle part de la valeur réglée (le point de départ,
+  // marqué d'un trait) et dépend de la polarité de la source ; seul le bouton bouge dedans au rythme du LFO
+  const baseN = mod && binding?.kind === "continuous" && binding.base !== undefined ? binding.base : n;
+  const baseAngle = START + baseN * SWEEP;
+  const clampN = (v: number) => Math.max(0, Math.min(1, v));
+  const modLo = mod ? clampN(pol === 0 ? baseN - Math.abs(mod.amount) : pol === 2 ? Math.min(baseN, baseN - mod.amount) : Math.min(baseN, baseN + mod.amount)) : baseN;
+  const modHi = mod ? clampN(pol === 0 ? baseN + Math.abs(mod.amount) : pol === 2 ? Math.max(baseN, baseN - mod.amount) : Math.max(baseN, baseN + mod.amount)) : baseN;
+  const modA = START + modLo * SWEEP, modB = START + modHi * SWEEP;
   const modColor = mod ? MOD_SOURCE_COLORS[mod.source] : undefined;
 
   return (
@@ -191,13 +209,14 @@ export function Encoder({ binding, variant = "hw" }: { binding: EncoderBinding |
       {isKnob && <FitText className="knob-label" text={binding?.label ?? ""} />}
       {isKnob && binding?.locked && <span className={`knob-lock knob-lock--${binding.locked}`} aria-hidden />}
       <svg viewBox="0 0 80 80" className="encoder-ring" aria-hidden>
-        {mod && Math.abs(modEnd - valueAngle) > 0.5 && (
-          <path d={arc(39, valueAngle, modEnd)} className="mod-arc" style={{ stroke: modColor }} />
+        {mod && Math.abs(modB - modA) > 0.5 && (
+          <path d={arc(39, modA, modB)} className="mod-arc" style={{ stroke: modColor }} />
         )}
+        {mod && (() => { const p = polar(32, baseAngle), q = polar(40, baseAngle); return <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} className="mod-base" />; })()}
         {isKnob && <path d={arc(35, START, START + SWEEP)} className="knob-track" />}
         {isKnob && binding && (binding.kind === "continuous" && binding.bipolar
-          ? Math.abs(valueAngle) > 0.5 && <path d={arc(35, 0, valueAngle)} className="knob-arc" />
-          : n > 0.002 && <path d={arc(35, START, valueAngle)} className="knob-arc" />)}
+          ? Math.abs(baseAngle) > 0.5 && <path d={arc(35, 0, baseAngle)} className="knob-arc" />
+          : baseN > 0.002 && <path d={arc(35, START, baseAngle)} className="knob-arc" />)}
         {!isKnob && Array.from({ length: LEDS }, (_, i) => {
           const a = ((START + (i / (LEDS - 1)) * SWEEP) * Math.PI) / 180;
           const on = binding
@@ -229,7 +248,7 @@ export function Encoder({ binding, variant = "hw" }: { binding: EncoderBinding |
       >
         <span className="encoder-mark" />
       </button>
-      {isKnob && <FitText className="knob-value tabular" text={binding?.text ?? ""} />}
+      {isKnob && <FitText className="knob-value tabular" text={(mod && binding?.kind === "continuous" && binding.baseText) || (binding?.text ?? "")} />}
 
       {mod && (
         <button

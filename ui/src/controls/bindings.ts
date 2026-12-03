@@ -219,6 +219,8 @@ export function useParam(global: number | null, label?: string): EncoderBinding 
     label: label ?? d.name,
     text: formatNorm(d, shown),
     normalised: shown,
+    base: target.kind === "base" ? base : undefined,
+    baseText: target.kind === "base" ? formatNorm(d, base) : undefined,
     bipolar: isBipolar(d) || d.unit === "pan",
     locked: lockedFlag,
     hint,

@@ -1257,6 +1257,17 @@ static void testOrbiCircle (const ModuleDesc& d)
     CHECK (ob::barPlays (ob::wh123of4, 0) && ob::barPlays (ob::wh123of4, 2) && ! ob::barPlays (ob::wh123of4, 3) && ob::barPlays (ob::wh123of4, 4)
            && ! ob::barPlays (ob::wh17of8, 7) && ob::barPlays (ob::wh17of8, 6) && ob::barPlays (ob::wh1of4, 4) && ! ob::barPlays (ob::wh234of4, 0),
            "orbitorium : joue 1-2-3 sur 4 (coupure sur la 4e)");
+    // 3 déc. 2026 : le glissé ne lie que des hauteurs différentes (une note répétée relance l'enveloppe du filtre)
+    {
+        ob::CircleSet g = s; for (int k = 1; k < ob::melOrbits; ++k) for (int i = 0; i < 8; ++i) g.life[k][i] = 0;
+        g.glide[0] = true;
+        bool tiedSame = false;
+        ob::circleNotes (f, x, g, 0, [&] (int k, const ob::Hit& h) { if (k == 0 && h.len < 0.0f) tiedSame = true; });
+        g.life[7][0] = 1; g.ans[7] = ob::caFirst; g.place[7] = 4; g.glide[7] = true;
+        bool ringSlides = false;
+        ob::circleNotes (f, x, g, 0, [&] (int k, const ob::Hit& h) { if (k == 7 && h.len < 0.0f) ringSlides = true; });
+        CHECK (! tiedSame && ringSlides, "cercle : gliss\xC3\xA9 seulement vers une autre hauteur");
+    }
     // réglages à la fin, puis un synthé qui joue le cercle (le réglage de départ)
     CHECK (d.indexOf ("omcircle") >= 0 && d.params[(size_t) d.indexOf ("omcircle")].def == 1.0f && d.indexOf ("om1cmoth") == d.indexOf ("omcircle") + ob::circGlobals
            && d.indexOf ("om2cmoth") == d.indexOf ("om1cmoth") + ob::circFields, "cercle : r\xC3\xA9glages \xC3\xA0 la fin, en marche par d\xC3\xA9part");

@@ -207,10 +207,11 @@ export function circleNotes(f: Orb, x: Ctx, s: CircleSet, cyc: number, emit: (k:
   for (let i = 1; i < ev.length; ++i) { const e = ev[i]; let j = i - 1; while (j >= 0 && e.t < ev[j].t) { ev[j + 1] = ev[j]; --j; } ev[j + 1] = e; }
   const idx: number[] = [];
   let nextT = t1 + cq;
+  let nextV = -99999;
   for (let i = 0; i < ev.length; ++i) {
     if (ev[i].kind !== 0) continue;
     if (ev[i].t < t1 - 1e-9) { if (idx.length < 64) idx.push(i); }
-    else { nextT = ev[i].t; break; }
+    else { nextT = ev[i].t; nextV = ev[i].value; break; }
   }
   const ni = idx.length;
   const starts: number[] = [];
@@ -221,7 +222,7 @@ export function circleNotes(f: Orb, x: Ctx, s: CircleSet, cyc: number, emit: (k:
     emit(k, { t, vel: Math.min(1, Math.max(0.02, vel)), value, gapSec: Math.max(1 / 64, gsQ) / x.qps, j, len, alt, kind: 0, ci: 0 });
     return true;
   };
-  const figure = (k: number, t: number, base: number, d: number, cell: number, until: number, vel: number, alt: number, jBase: number, last?: { t: number }, figOv = -1, nextHit = -1) => {
+  const figure = (k: number, t: number, base: number, d: number, cell: number, until: number, vel: number, alt: number, jBase: number, last?: { t: number }, figOv = -1, nextHit = -1, nextVal = -99999) => {
     const vq = cell === 2 && s.valb[k] > 0 ? s.valb[k] - 1 : s.val[k];
     let fg = circFigA(s, k, cyc), vb = -1;
     if (figOv >= 0) fg = figOv;
@@ -237,8 +238,12 @@ export function circleNotes(f: Orb, x: Ctx, s: CircleSet, cyc: number, emit: (k:
       const tt = t + i * stepQ;
       const lastN = i === cnt - 1;
       let gsQ = lastN ? Math.min(cnt > 1 ? Math.max(stepQ, 1) : 4, Math.max(stepQ, until - tt)) : stepQ;
-      let len = glide && !lastN ? -1.15 : 1;
-      if (glide && lastN && nextHit > tt + 1e-6) { gsQ = Math.min(4, nextHit - tt); len = -1.12; }
+      // glissé seulement vers une hauteur différente (comme le moteur)
+      const vNow = circAdd(x, base, d + fr.off[i]);
+      const vNext = lastN ? nextVal : circAdd(x, base, d + fr.off[i + 1]);
+      const slide = glide && vNext !== vNow;
+      let len = slide && !lastN ? -1.15 : 1;
+      if (slide && lastN && nextHit > tt + 1e-6) { gsQ = Math.min(4, nextHit - tt); len = -1.12; }
       let v = vel * (i === 0 ? 1 : 0.85);
       if (accF && i === 0) { v = Math.min(1, v * 1.2 + 0.15); if (len > 0) len *= 1.25; }
       if (note(k, tt, v, circAdd(x, base, d + fr.off[i]), gsQ, len, alt, jBase + i)) { any = true; if (last) last.t = tt; }
@@ -264,7 +269,7 @@ export function circleNotes(f: Orb, x: Ctx, s: CircleSet, cyc: number, emit: (k:
       }
       const until = q + 1 < ni ? ev[idx[q + 1]].t : nextT;
       if (figOv < 0 && circFigA(s, 0, cyc) === CF.note && cell === 1 && !s.acc[0] && !s.glide[0]) note(0, e.t, e.vel, value, e.gs * x.qps, e.len, e.alt, q);
-      else figure(0, e.t, value, 0, cell, until, e.vel, e.alt, q * 8, undefined, figOv, until);
+      else figure(0, e.t, value, 0, cell, until, e.vel, e.alt, q * 8, undefined, figOv, until, q + 1 < ni ? ev[idx[q + 1]].value : nextV);
     }
     if (cell !== 0)
       for (let i = 0; i < ev.length; ++i)
@@ -298,7 +303,7 @@ export function circleNotes(f: Orb, x: Ctx, s: CircleSet, cyc: number, emit: (k:
       if (t < t0 - 1 || t >= nextMother - 1e-9) continue;
       const last = { t };
       const vel = s.vel[k] * Math.min(1, Math.max(0.6, a.vel / Math.max(0.05, s.vel[0])));
-      if (figure(k, t, a.base, d, cell, until, vel, a.alt, k * 1000 + q * 8, last, -1, nextMother) && anc[k].length < 64)
+      if (figure(k, t, a.base, d, cell, until, vel, a.alt, k * 1000 + q * 8, last, -1, nextMother, q + 1 < cntM ? list[q + 1].base : a.base) && anc[k].length < 64)
         anc[k].push({ t: last.t, base: a.base, alt: a.alt, vel: a.vel });
     }
   }
