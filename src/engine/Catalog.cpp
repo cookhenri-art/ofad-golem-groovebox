@@ -40,6 +40,9 @@
 #include "../instruments/Vocoders.h"
 #include "../instruments/FmPlayer.h"
 #include "../instruments/MidiTrack.h"
+#include "../instruments/ElectricPiano.h"
+#include "../instruments/AcousticPiano.h"
+#include "../instruments/Guitars.h"
 #include "../effects/Distortion.h"
 #include "../effects/Delay.h"
 #include "../effects/Reverb.h"
@@ -122,6 +125,10 @@ namespace
             { [] { return &gamer::desc(); },   [] { return std::make_unique<GamerLover>(); } },    // 1.3 : Gamer Lover, à la fin
             { [] { return &croc::desc(); },    [] { return std::make_unique<CrocGlace>(); } },     // 1.3 : Croc Glacé, à la fin
             { [] { return &myc::desc(); },     [] { return std::make_unique<Mycelium>(); } },      // 28 nov. 2026 : Mycélium, à la fin
+            { [] { return &epiano::desc(); },      [] { return std::make_unique<EpianoSynth>(); } },   // 1.5 : piano électrique, à la fin
+            { [] { return &piano::desc(); },       [] { return std::make_unique<PianoSynth>(); } },    // 1.5 : piano de concert
+            { [] { return &gtr::nylonDesc(); },    [] { return std::make_unique<NylonGuitar>(); } },   // 1.5 : guitare nylon
+            { [] { return &gtr::electricDesc(); }, [] { return std::make_unique<ElectricGuitar>(); } },// 1.5 : guitare électrique
         };
         return e;
     }
