@@ -206,6 +206,9 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
   });
   // 2 déc. 2026 (soir) : le cercle — la fondamentale (orbite 0) et ses sept écarts (orbites 1 à 7), comme le moteur
   const cs = mel ? readCircle(get, has) : null;
+  // 3 déc. 2026 (Henrico : « qu'il n'y ait que le Cercle ») : le mode Libre est retiré ; un réglage resté en Libre passe au Cercle
+  const libreLeft = mel && has("omcircle") && get("omcircle") < 0.5;
+  useEffect(() => { if (libreLeft) set("omcircle", 1); }, [libreLeft]); // eslint-disable-line react-hooks/exhaustive-deps
   const circ = !!cs && cs.on && (LEN_Q[orbits[0]?.len ?? 2] ?? 1) > 0;
   const cycNow = circ && cs && tPos >= 0 ? Math.floor(tPos / cs.cycQ) : 0;
   const cycNotes = (cyc: number) => { const out: [number, { t: number; value: number }][] = []; if (circ && cs) circleNotes(coreOrb(orbits[0], 0), ctx, cs, cyc, (k, h) => out.push([k, h])); return out; };
@@ -1274,14 +1277,6 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
           <Control channel={channel} module={m} ctl={{ id: ON, k: "toggle", label: "Orbitorium", on: 1, tip: mel ? "Les orbites jouent leurs notes pendant la lecture (le séquenceur à pas et le clavier jouent aussi)" : "Les orbites jouent la batterie pendant la lecture (le séquenceur à pas joue aussi)" }} />
           <Control channel={channel} module={m} ctl={{ id: SW, k: "small", label: "Swing", tip: "Retarde la deuxième double croche de chaque croche (50 % : droit, 66 % : ternaire)" }} />
           {!mel && pads.length > 1 && <Control channel={channel} module={m} ctl={{ id: "orbigrav", k: "small", label: "Gravité", tip: "À chaque coup du centre, les autres sons sont un instant baissés" }} />}
-          {/* 3 déc. 2026 (Henrico : « enlever Libre, sinon ça va embrouiller ») : plus de choix de mode, le Cercle seul ;
-              un projet d'avant resté en Libre continue de jouer tel quel, avec un bouton pour passer au Cercle */}
-          {mel && has("omcircle") && Math.round(get("omcircle")) === 0 && (
-            <button type="button" className="orbi-oldmode" onClick={() => set("omcircle", 1)}
-              title={tr("Ce projet utilise l'ancien mode Libre (orbites indépendantes) : il joue comme avant. Passez au Cercle pour le régler avec la fondamentale et ses écarts.")}>
-              {tr("Ancien mode Libre · passer au Cercle")}
-            </button>
-          )}
           {circ && <Control channel={channel} module={m} ctl={{ id: "omret", k: "menu", label: "Retour du motif", tip: "Le motif revient, mais pas à l'identique : la première note monte à la tierce une case sur deux, la dernière reste en suspens sur la quinte (question) puis se résout (réponse), ou les deux" }} />}
           {circ && has("omretf") && cs && (cs.ret === 1 || cs.ret === 3) && <Control channel={channel} module={m} ctl={{ id: "omretf", k: "menu", label: "1re note devient", tip: "Comment change la première note, une case sur deux : par défaut à la tierce, un intervalle au-dessus ou en dessous (2de… octave), ou une figure (la note devient une montée, une broderie, un rebond d'octave…)" }} />}
           {circ && has("omretl") && cs && (cs.ret === 2 || cs.ret === 3) && <Control channel={channel} module={m} ctl={{ id: "omretl", k: "menu", label: "Dernière note devient", tip: "Comment change la dernière note, l'autre case : par défaut en suspens sur la quinte, un intervalle au-dessus ou en dessous (2de… octave), ou une figure (une cascade, une fin de phrase, une chute d'octave…)" }} />}
