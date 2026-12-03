@@ -372,8 +372,8 @@ export function circleSpan(f: Orb, x: Ctx, s: CircleSet, q0: number, q1: number)
 // l'Orbitorium mélodique (gamme, tonique, octave, accords, swing, notes) : le même préréglage donne toujours la même
 // chose. Modèles génériques seulement (jamais une ligne reconnaissable d'un morceau).
 
-export type Role = "Basse" | "Lead" | "Pluck / stab" | "Arpège" | "Nappe";
-export const ROLES: Role[] = ["Basse", "Lead", "Pluck / stab", "Arpège", "Nappe"];
+export type Role = "Basse" | "Lead" | "Pluck / stab" | "Arpège" | "Nappe" | "Piano / guitare";
+export const ROLES: Role[] = ["Basse", "Lead", "Pluck / stab", "Arpège", "Nappe", "Piano / guitare"];
 /** Une note du cercle : ce qu'on ne donne pas reste au neutre (muette, note simple, après une double). life : 8 cases
     « ·AB ». valb : valeur de B (1 = croche… 5 = quadruple ; 0 = comme A) ; chain : enchaînement (0, 2, 3, 4, 8 cases). */
 export type CNote = { life: string; moth?: number; ans?: number; place?: number; fig?: number; val?: number; glide?: boolean; varb?: number; acc?: boolean; vel?: number; gate?: number;
@@ -407,7 +407,7 @@ const AC = { none: 0, first: 1, strong: 2, off: 3, psy: 7, goa: 9, trance: 10, g
 const FG = { none: 0, roll: 9, rise: 12, fall: 13, octave: 15 } as const;
 const FP = { no: 0, bar: 1, b2: 2, b4: 3, b8: 4 } as const;
 // progressions (indices du moteur)
-const PR = { none: 0, trance: 1, trance2: 2, harm: 5, techno: 6, psyII: 8, goaPedal: 9, major: 10, epic: 11, uplift: 13, descent: 14 } as const;
+const PR = { none: 0, trance: 1, trance2: 2, harm: 5, techno: 6, dub: 7, psyII: 8, goaPedal: 9, major: 10, epic: 11, uplift: 13, descent: 14, andalusian: 18 } as const;
 const CH = { half: 0, bar: 1, two: 2, four: 3, threeOne: 11 } as const;
 // tonique
 const K = { C: 0, D: 2, E: 4, F: 5, Fs: 6, G: 7, A: 9, B: 11 } as const;
@@ -656,6 +656,51 @@ export const CIRCLE_PRESETS: CirclePreset[] = [
     line: "1 1 . 1 | 1 . 1 1 | . 1 1 . | 1 . 1 1",
     f: { len: LEN.bar, hits: 16, grid: GR.d16, motif: MO.mineA, accent: AC.tribe, gate: 35, life: "AAAAAAAA" },
     r: { 7: { life: "AAAAAAAA", ans: CA.last, place: P.with, glide: true, acc: true, vel: 95 }, 1: { life: "···A···A", ans: CA.first, place: P.with, fig: CF.doubled, vel: 85 } } },
+  //================================================================ PIANO / GUITARE (4 déc. 2026, Henrico : accords plaqués, toutes les notes)
+  // Pour le piano de concert, le piano électrique et les deux guitares (les guitares rejouent les accords « comme un
+  // guitariste »). Accords brisés et motifs écrits en degrés depuis la fondamentale de l'accord en cours (ils suivent
+  // la progression). Modèles génériques (compétence « Écriture mélodique » § 5.5).
+  { name: "Piano — ballade, accords brisés", style: "Piano", role: "Piano / guitare", bpm: 72, root: K.C, oct: 2, scale: SC.major, prog: PR.major, chord: CH.bar,
+    tip: "La main gauche brise l'accord en croches (1-5-8-10-8-5-8-10) sur I – V – vi – IV ; la dernière mesure de la phrase remonte à la 6te",
+    line: "1 5 8 10 8 5 8 10", ret: CR.last, retL: 6,
+    f: { len: LEN.bar, hits: 8, grid: GR.e8, motif: MO.mineA, gate: 95, life: "AAAAAAAA" },
+    r: { 7: { life: "AAAAAAAA", place: P.with, vel: 62, gate: 95 }, 2: { life: "·A·A·A·A", ans: CA.first, place: P.off, vel: 58, gate: 90 } } },
+  { name: "Piano — pop, accords plaqués", style: "Piano", role: "Piano / guitare", bpm: 96, root: K.G, oct: 3, scale: SC.major, prog: PR.major, chord: CH.bar,
+    tip: "L'accord entier plaqué en croches régulières (main droite), la basse au premier temps ; l'accent sur les temps",
+    f: { len: LEN.beat, hits: 2, grid: GR.e8, accent: AC.strong, gate: 80, life: "AAAAAAAA" },
+    r: { 2: { life: "AAAAAAAA", place: P.with, vel: 72, gate: 80 }, 4: { life: "AAAAAAAA", place: P.with, vel: 70, gate: 80 }, 7: { life: "AAAAAAAA", place: P.with, vel: 66, gate: 80 } } },
+  { name: "Piano — house (3-3-2, septièmes)", style: "Piano", role: "Piano / guitare", bpm: 124, root: K.F, oct: 3, scale: SC.minor, prog: PR.dub, chord: CH.two, sev: true,
+    tip: "Accords de septième plaqués sur le rythme 3-3-2 (croches pointées), i – iv deux mesures chacun : le piano house",
+    f: { len: LEN.half, hits: 3, grid: GR.d16, accent: AC.first, gate: 45, life: "AAAAAAAA" },
+    r: { 2: { life: "AAAAAAAA", place: P.with, vel: 80, gate: 45 }, 4: { life: "AAAAAAAA", place: P.with, vel: 76, gate: 45 }, 6: { life: "AAAAAAAA", place: P.with, vel: 72, gate: 45 } } },
+  { name: "Piano — Alberti (grave, aigu, milieu, aigu)", style: "Piano", role: "Piano / guitare", bpm: 88, root: K.D, oct: 3, scale: SC.major, prog: PR.major, chord: CH.bar,
+    tip: "La basse d'Alberti en doubles croches : 1-5-3-5 sur chaque temps, qui suit I – V – vi – IV",
+    line: "1 5 3 5 1 5 3 5 1 5 3 5 1 5 3 5",
+    f: { len: LEN.bar, hits: 16, grid: GR.d16, motif: MO.mineA, accent: AC.strong, gate: 70, life: "AAAAAAAA" }, r: {} },
+  { name: "Piano — électro-jazz (accords de 7e)", style: "Piano", role: "Piano / guitare", bpm: 110, root: K.A, oct: 3, scale: SC.dorian, prog: PR.dub, chord: CH.bar, sev: true, swing: 58,
+    tip: "Accords de septième en dorien, i – iv, plaqués en syncope (1, le « et » du 2, le 4) avec du swing : électro-jazz, nu-jazz",
+    f: { len: LEN.bar, hits: 3, grid: GR.e8, rot: 0, accent: AC.first, gate: 55, life: "AAAAAAAA" },
+    r: { 2: { life: "AAAAAAAA", place: P.with, vel: 74, gate: 55 }, 4: { life: "AAAAAAAA", place: P.with, vel: 70, gate: 55 }, 6: { life: "AAAAAAAA", place: P.with, vel: 72, gate: 55 }, 1: { life: "···A···A", ans: CA.last, place: P.d16, fig: CF.appog, vel: 60 } } },
+  { name: "Guitare — grattage pop (bas, bas-haut…)", style: "Guitare", role: "Piano / guitare", bpm: 100, root: K.G, oct: 3, scale: SC.major, prog: PR.major, chord: CH.bar,
+    tip: "Les accords grattés en croches sur le rythme pop x.xx.xx. (la guitare les rejoue comme un guitariste, réglez « Sens » sur Alterné pour l'aller-retour)",
+    f: { len: LEN.bar, hits: 5, grid: GR.e8, accent: AC.first, gate: 85, life: "AAAAAAAA" },
+    r: { 2: { life: "AAAAAAAA", place: P.with, vel: 78, gate: 85 }, 4: { life: "AAAAAAAA", place: P.with, vel: 76, gate: 85 }, 7: { life: "AAAAAAAA", place: P.with, vel: 74, gate: 85 } } },
+  { name: "Guitare — arpège aux doigts", style: "Guitare", role: "Piano / guitare", bpm: 84, root: K.E, oct: 2, scale: SC.minor, prog: PR.descent, chord: CH.bar,
+    tip: "Basse, puis les cordes aiguës en croches (1-5-8-10-8-5-8-10) sur i – III – VII – VI : la ballade aux doigts",
+    line: "1 5 8 10 8 5 8 10",
+    f: { len: LEN.bar, hits: 8, grid: GR.e8, motif: MO.mineA, gate: 98, life: "AAAAAAAA" }, r: {} },
+  { name: "Guitare — picking pouce alterné", style: "Guitare", role: "Piano / guitare", bpm: 96, root: K.C, oct: 2, scale: SC.major, prog: PR.major, chord: CH.bar,
+    tip: "Le pouce alterne la basse (1 puis 5) sur les temps, les doigts jouent la 10e et l'octave sur les contretemps (picking folk)",
+    line: "1 10 5 8 1 10 5 8",
+    f: { len: LEN.bar, hits: 8, grid: GR.e8, motif: MO.mineA, accent: AC.strong, gate: 98, life: "AAAAAAAA" }, r: {} },
+  { name: "Guitare — contretemps (reggae, funk)", style: "Guitare", role: "Piano / guitare", bpm: 92, root: K.A, oct: 3, scale: SC.minor, prog: PR.dub, chord: CH.bar,
+    tip: "L'accord court et étouffé sur chaque contretemps (le « skank ») ; i – iv",
+    f: { len: LEN.beat, hits: 1, rot: 50, grid: GR.d16, gate: 25, life: "AAAAAAAA" },
+    r: { 2: { life: "AAAAAAAA", place: P.with, vel: 80, gate: 25 }, 4: { life: "AAAAAAAA", place: P.with, vel: 78, gate: 25 }, 7: { life: "AAAAAAAA", place: P.with, vel: 74, gate: 25 } } },
+  { name: "Guitare — andalouse (flamenca)", style: "Guitare", role: "Piano / guitare", bpm: 104, root: K.A, oct: 2, scale: SC.minor, prog: PR.andalusian, chord: CH.bar,
+    tip: "La descente andalouse i – VII – VI – v en accords grattés sur chaque temps, la dernière mesure de la phrase en coups doublés (rasgueado)",
+    f: { len: LEN.bar, hits: 4, grid: GR.e8, accent: AC.first, gate: 70, life: "AAAAAAAB", varb: CB.doubled },
+    r: { 2: { life: "AAAAAAAA", place: P.with, vel: 80, gate: 70 }, 4: { life: "AAAAAAAA", place: P.with, vel: 78, gate: 70 }, 7: { life: "AAAAAAAA", place: P.with, vel: 74, gate: 70 } } },
 ];
 export const CIRCLE_STYLES = [...new Set(CIRCLE_PRESETS.map((p) => p.style))];
 
