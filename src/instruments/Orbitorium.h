@@ -1959,7 +1959,7 @@ namespace grv::instruments::orbi
     enum CircField { cMother = 0, cAns, cPlace, cFig, cVal, cGlide, cVarB, cAcc, cLife, circFields = cLife + 8 };
     enum CircGlobal { cgOn = 0, cgRet, cgLife, circGlobals };
     enum CircAns { caAll = 0, caFirst, caLast, caEveryOther, caStrong, numCircAns };
-    enum CircFig { cfNote = 0, cfRepeat, cfRiseShort, cfArp, cfFall, cfBrod, cfTrill, cfOctBounce, cfAppog, cfDoubled, numCircFigs = 70 };
+    enum CircFig { cfNote = 0, cfRepeat, cfRiseShort, cfArp, cfFall, cfBrod, cfTrill, cfOctBounce, cfAppog, cfDoubled, numCircFigs = 94 };
     // les variantes B : d'abord des transformations de la figure A, puis n'importe quelle autre figure (3 déc. 2026, Henrico :
     // « dans les variantes il faut les mêmes que dans les figures », pour A B A B = montée / descente, A A A B…)
     enum CircVarB { cbHigher = 0, cbOctave, cbInvert, cbTriplet, cbDoubled, cbGlide, cbFirstUp, cbRetro, cbOctDown, cbAccent, cbSlower, cbFaster,
@@ -2069,6 +2069,31 @@ namespace grv::instruments::orbi
             { "Appel long quarte (1-1-1-4)", 4, { 0, 0, 0, 3 }, false },
             { "Appel long quinte (1-1-1-5)", 4, { 0, 0, 0, 4 }, false },
             { "Appel long octave (1-1-1-8)", 4, { 0, 0, 0, 1000 }, false },
+            // 3 déc. 2026 (Henrico) : cellules courantes des styles (sauts de tierce, sixte, septième, sensible, riffs techno, acid, psy, goa, tekno)
+            { "Saut de tierce (1-3-1)", 3, { 0, 2, 0 }, false },
+            { "Saut de sixte (1-6-1)", 3, { 0, 5, 0 }, false },
+            { "Saut de septi\xC3\xA8me (1-7-1)", 3, { 0, 6, 0 }, false },
+            { "Septi\xC3\xA8me en dessous (1-7\xE2\x86\x93-1)", 3, { 0, -1, 0 }, false },
+            { "Septi\xC3\xA8me en dessous \xC3\x97" "2 (1-7\xE2\x86\x93-1-7\xE2\x86\x93)", 4, { 0, -1, 0, -1 }, false },
+            { "Quinte en dessous (1-5\xE2\x86\x93-1)", 3, { 0, -3, 0 }, false },
+            { "Octave en dessous (1-8\xE2\x86\x93-1)", 3, { 0, -1000, 0 }, false },
+            { "Mont\xC3\xA9" "e par la sensible (7\xE2\x86\x93-1-2-3)", 4, { -1, 0, 1, 2 }, false },
+            { "Envol\xC3\xA9" "e (5-6-7-8)", 4, { 4, 5, 6, 1000 }, false },
+            { "Retomb\xC3\xA9" "e (5-4-3-1)", 4, { 4, 3, 2, 0 }, false },
+            { "Question longue (1-3-5-4)", 4, { 0, 2, 4, 3 }, false },
+            { "Chant (1-1-6-5)", 4, { 0, 0, 5, 4 }, false },
+            { "R\xC3\xA9ponse courte (1-3-2-1)", 4, { 0, 2, 1, 0 }, false },
+            { "Sensible (7-8)", 2, { 6, 1000 }, false },
+            { "Techno (1-7\xE2\x86\x93-1-5)", 4, { 0, -1, 0, 4 }, false },
+            { "Techno tierce-septi\xC3\xA8me (3-1-1-7\xE2\x86\x93)", 4, { 2, 0, 0, -1 }, false },
+            { "Acid quinte (1-1-5-1)", 4, { 0, 0, 4, 0 }, false },
+            { "Acid septi\xC3\xA8me (1-7\xE2\x86\x93-1-8)", 4, { 0, -1, 0, 1000 }, false },
+            { "Psy octave (1-1-8-1)", 4, { 0, 0, 1000, 0 }, false },
+            { "Psy tierce (1-1-3-2)", 4, { 0, 0, 2, 1 }, false },
+            { "Goa quinte (1-5-8-5)", 4, { 0, 4, 1000, 4 }, false },
+            { "Goa descente (1-8-7-5)", 4, { 0, 1000, 6, 4 }, false },
+            { "Hardtek (1-8-1-7\xE2\x86\x93)", 4, { 0, 1000, 0, -1 }, false },
+            { "Tribe (1-7\xE2\x86\x93-1-3)", 4, { 0, -1, 0, 2 }, false },
         };
         return f;
     }
