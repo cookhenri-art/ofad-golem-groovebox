@@ -153,7 +153,8 @@ function Strip({ channel }: { channel: number }) {
           onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") setRenaming(false); }} />
       ) : (
       <button type="button" className="strip-name" onClick={() => void actions.focus(channel)}
-        onDoubleClick={() => { if (group) setRenaming(true); }} title={group ? "Double-clic : renommer le groupe" : undefined}>
+        onDoubleClick={() => { if (group) setRenaming(true); else if (isTrack) { void actions.focus(channel); setUi({ screen: "tracks" }); } }}
+        title={group ? "Double-clic : renommer le groupe" : isTrack ? "Double-clic : ouvrir l'écran Piste (choisir un synthé…)" : undefined}>
         <span className={`strip-led${lit ? " on" : ""}`} aria-hidden />
         <span className="strip-num">{busTag(L, channel)}</span>
         <span className="strip-label">{name}</span>
