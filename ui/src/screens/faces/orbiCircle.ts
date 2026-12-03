@@ -407,7 +407,7 @@ const AC = { none: 0, first: 1, strong: 2, off: 3, psy: 7, goa: 9, trance: 10, g
 const FG = { none: 0, roll: 9, rise: 12, fall: 13, octave: 15 } as const;
 const FP = { no: 0, bar: 1, b2: 2, b4: 3, b8: 4 } as const;
 // progressions (indices du moteur)
-const PR = { none: 0, trance: 1, trance2: 2, harm: 5, psyII: 8, goaPedal: 9, major: 10, epic: 11, uplift: 13, descent: 14 } as const;
+const PR = { none: 0, trance: 1, trance2: 2, harm: 5, techno: 6, psyII: 8, goaPedal: 9, major: 10, epic: 11, uplift: 13, descent: 14 } as const;
 const CH = { half: 0, bar: 1, two: 2, four: 3, threeOne: 11 } as const;
 // tonique
 const K = { C: 0, D: 2, E: 4, F: 5, Fs: 6, G: 7, A: 9, B: 11 } as const;
@@ -422,6 +422,9 @@ export function ml(s: string): number[] {
   });
 }
 
+/** 3 déc. 2026 : figures utiles aux préréglages (index dans CIRC_FIGS). */
+const FX = { note: 0, octBounce: 7, oct18: 37, leap5: 39, leap4: 40, call5: 44, repeat4: 61, call8: 64, callLong8: 69, leap3: 70, leap7: 72,
+  sev7Down: 73, fifthDown: 75, oct8Down: 76, soar: 78, song: 81, answerShort: 82, techno1715: 84, techno3117: 85, acid7: 87 } as const;
 export const CIRCLE_PRESETS: CirclePreset[] = [
   //================================================================ ACID (303)
   { name: "Acid — classique 303", style: "Acid", role: "Basse", bpm: 130, root: K.A, oct: 2, scale: SC.minor, swing: 54,
@@ -574,29 +577,61 @@ line: ". 1 1 1 | . 1 1 1 | . 1 1 1 | . 1 1 1",
     tip: "Arpège 1-3-5 en triolets de croches qui suit i – iv – VI – V",
     f: { len: LEN.beat, hits: 3, grid: GR.tri8, motif: MO.arp135, gate: 50, life: "AAAAAAAA" },
     r: {} },
+  // 3 déc. 2026 (Henrico) : hardcore et frenchcore bougent moins — trois mesures pareilles, la 4e change
+  { name: "Hardcore — offbeat, la 4e bouge", style: "Hardcore", role: "Lead", bpm: 175, root: K.A, oct: 3, scale: SC.harmMinor,
+    tip: "La note au contretemps de chaque temps, trois mesures pareilles ; la 4e, une envolée 5-6-7-8 en triolets",
+    f: { len: LEN.bar, hits: 4, rot: 12.5, grid: GR.d16, accent: AC.off, gate: 50, life: "AAABAAAB",
+         fig: FX.note, val: V.e8, varb: BF(FX.soar), valb: V.tri16 + 1 }, r: {} },
+  { name: "Frenchcore — basse offbeat, la 4e saute", style: "Hardcore", role: "Basse", bpm: 200, root: K.F, oct: 2, scale: SC.major,
+    tip: "Contretemps, trois mesures pareilles ; la 4e, un saut de tierce en triples croches",
+    f: { len: LEN.bar, hits: 4, rot: 12.5, grid: GR.d16, accent: AC.off, gate: 40, life: "AAABAAAB",
+         fig: FX.note, val: V.d16, varb: BF(FX.leap3), valb: V.t32 + 1 }, r: {} },
+  { name: "Hardcore — chant 1-1-6-5, réponse à la 4e", style: "Hardcore", role: "Lead", bpm: 172, root: K.D, oct: 3, scale: SC.harmMinor,
+    tip: "Le chant 1-1-6-5 deux fois par mesure, trois mesures ; la 4e répond 1-3-2-1",
+    f: { len: LEN.bar, hits: 2, grid: GR.d16, accent: AC.strong, gate: 55, life: "AAABAAAB",
+         fig: FX.song, val: V.e8, varb: BF(FX.answerShort) }, r: {} },
   //================================================================ TECHNO
-  { name: "Techno — hypnotique 5 sur 16", style: "Techno", role: "Basse", bpm: 130, root: K.F, oct: 2, scale: SC.dorian,
-    tip: "Une seule note, cinq coups courts répartis sur 16 doubles ; la quinte plaquée une mesure sur deux, à l'octave la 8e",
-    f: { len: LEN.bar, hits: 5, grid: GR.d16, accent: AC.first, gate: 25, life: "AAAAAAAA" },
-    r: { 4: { life: "·A·A·A·B", ans: CA.everyOther, place: P.with, varb: CB.octave, vel: 70 } } },
-  { name: "Techno — stab dub (m7)", style: "Techno", role: "Pluck / stab", bpm: 122, root: K.D, oct: 3, scale: SC.dorian,
-    tip: "Accord m7 court en 3-3-2 (dub techno) : fondamentale, tierce, quinte, septième",
-    f: { len: LEN.half, hits: 3, grid: GR.d16, gate: 25, life: "AAAAAAAA" },
-    r: { 2: { life: "AAAAAAAA", place: P.with, vel: 70 }, 4: { life: "AAAAAAAA", place: P.with, vel: 65 }, 6: { life: "AAAAAAAA", place: P.with, vel: 60 } } },
-  { name: "Techno — basse rumble 1-7-1-5", style: "Techno", role: "Basse", bpm: 132, root: K.A, oct: 2, scale: SC.minor,
-    tip: "Trois doubles entre les coups de grosse caisse, la ♭7 et la quinte en dessous pour faire tourner la tonique",
-    line: ". 1 1 7, | . 1 1 1 | . 1 1 5, | . 1 1 1",
-    f: { len: LEN.bar, hits: 16, grid: GR.d16, motif: MO.mineA, accent: AC.psy, gate: 35, life: "AAAAAAAA" },
-    r: {} },
-  { name: "Techno mélodique — arpège sombre", style: "Techno", role: "Arpège", bpm: 124, root: K.C, oct: 3, scale: SC.minor, prog: PR.descent, chord: CH.two,
-    tip: "Arpège 1-3-5-8 en doubles qui suit i – III – VII – VI, deux mesures par accord",
-    f: { len: LEN.beat, hits: 4, grid: GR.d16, motif: MO.arp1358, accent: AC.balanced, gate: 40, life: "AAAAAAAA" },
-    r: {} },
-  { name: "Hard techno — stab quinte offbeat", style: "Techno", role: "Pluck / stab", bpm: 150, root: K.E, oct: 3, scale: SC.phrygian,
-    tip: "Quinte et octave plaquées sur chaque contretemps (accord de puissance) ; une mesure sur quatre, la dernière passe un demi-ton au-dessus (♭II)",
-    prog: PR.psyII, chord: CH.threeOne,
-    f: { len: LEN.beat, hits: 1, rot: 50, grid: GR.d16, gate: 30, life: "AAAAAAAA" },
-    r: { 4: { life: "AAAAAAAA", place: P.with, vel: 75 }, 7: { life: "AAAAAAAA", place: P.with, vel: 70 } } },
+  // 3 déc. 2026 (méthode d'Henrico) : la fondamentale seule, toute en A, et un enchaînement de sauts case par case
+  // (tierce → quarte → octave → quarte…), sans changer de tonalité ; la variante B (autre figure, triolets, quadruples)
+  // en fin de phrase ; au plus une octave ou une tierce à côté, ou deux accords simples (i – ♭VII)
+  { name: "Techno — sauts qui tournent (3ce, 4te, 8ve)", style: "Techno", role: "Basse", bpm: 128, root: K.A, oct: 2, scale: SC.minor,
+    tip: "Deux coups par mesure au contretemps ; chaque mesure son saut : tierce, quarte, octave, quarte ; la 8e mesure tombe à l'octave en dessous",
+    f: { len: LEN.bar, hits: 2, rot: 12.5, grid: GR.d16, accent: AC.first, gate: 35, life: "AAAAAAAB",
+         fig: FX.leap3, val: V.d16, chain: 1, figs: [FX.leap4, FX.octBounce, FX.leap4], varb: BF(FX.oct8Down) }, r: {} },
+  { name: "Techno — offbeat et 7e en dessous", style: "Techno", role: "Basse", bpm: 130, root: K.F, oct: 2, scale: SC.minor,
+    tip: "La basse au contretemps de chaque temps ; une mesure sur deux elle passe par la 7e puis la quinte en dessous ; la 8e, un appel à l'octave",
+    f: { len: LEN.bar, hits: 4, rot: 12.5, grid: GR.d16, accent: AC.off, gate: 30, life: "AAAAAAAB",
+         fig: FX.note, val: V.d16, chain: 1, figs: [FX.sev7Down, FX.note, FX.fifthDown], varb: BF(FX.call8) }, r: {} },
+  { name: "Techno — appels 1-1-5 / 1-1-8", style: "Techno", role: "Lead", bpm: 130, root: K.D, oct: 3, scale: SC.minor,
+    tip: "Deux appels par mesure en doubles : à la quinte, à l'octave, à la quinte, puis trois notes et l'octave ; la 8e mesure monte d'une octave en triolets",
+    f: { len: LEN.bar, hits: 2, grid: GR.d16, accent: AC.first, gate: 40, life: "AAAAAAAB",
+         fig: FX.call5, val: V.d16, chain: 1, figs: [FX.call8, FX.call5, FX.callLong8], varb: CB.octave, valb: V.tri16 + 1 }, r: {} },
+  { name: "Techno — riff 1-7-1-5 qui tourne", style: "Techno", role: "Basse", bpm: 134, root: K.A, oct: 2, scale: SC.minor,
+    tip: "Le riff 1-7↓-1-5 deux fois par mesure, puis 3-1-1-7↓ deux mesures ; la 8e mesure, le riff acid 1-7↓-1-8",
+    f: { len: LEN.bar, hits: 2, rot: 12.5, grid: GR.d16, accent: AC.first, gate: 35, life: "AAAAAAAB",
+         fig: FX.techno1715, val: V.d16, chain: 2, figs: [FX.techno3117], varb: BF(FX.acid7) }, r: {} },
+  { name: "Techno — hypnotique, la quinte", style: "Techno", role: "Basse", bpm: 128, root: K.E, oct: 2, scale: SC.minor,
+    tip: "Trois coups en 3-3-2 ; une mesure sur deux, saut de quinte ou octave en dessous ; la 8e mesure, saut de septième",
+    f: { len: LEN.bar, hits: 3, grid: GR.d16, accent: AC.first, gate: 25, life: "AAAAAAAB",
+         fig: FX.note, val: V.d16, chain: 1, figs: [FX.leap5, FX.note, FX.oct8Down], varb: BF(FX.leap7) }, r: {} },
+  { name: "Techno — rebond et octave", style: "Techno", role: "Basse", bpm: 130, root: K.G, oct: 2, scale: SC.minor,
+    tip: "Contretemps de chaque temps ; saut de tierce, puis de quarte, une mesure sur deux ; l'octave glissée répond toutes les 4 mesures ; la 8e mesure se répète en quadruples croches",
+    f: { len: LEN.bar, hits: 4, rot: 12.5, grid: GR.d16, accent: AC.off, gate: 30, life: "AAAAAAAB",
+         fig: FX.note, val: V.d16, chain: 1, figs: [FX.leap3, FX.note, FX.leap4], varb: BF(FX.repeat4), valb: V.q64 + 1 },
+    r: { 7: { life: "···A···A", ans: CA.last, place: P.off, glide: true, vel: 80 } } },
+  { name: "Techno — tierce en réponse", style: "Techno", role: "Lead", bpm: 126, root: K.C, oct: 3, scale: SC.minor,
+    tip: "Deux coups par mesure : saut d'octave, note, saut de quinte, note ; la tierce répond une mesure sur deux ; la 8e mesure en triolets",
+    f: { len: LEN.bar, hits: 2, grid: GR.d16, accent: AC.first, gate: 45, life: "AAAAAAAB",
+         fig: FX.oct18, val: V.e8, chain: 1, figs: [FX.note, FX.leap5, FX.note], varb: CB.triplet },
+    r: { 2: { life: "·A·A·A·B", ans: CA.last, place: P.e8, varb: CB.octave, vel: 70 } } },
+  { name: "Techno — deux accords (i – ♭VII)", style: "Techno", role: "Basse", bpm: 128, root: K.A, oct: 2, scale: SC.minor, prog: PR.techno, chord: CH.two,
+    tip: "La tonique puis la ♭VII, deux mesures chacune ; contretemps, saut de tierce et d'octave en alternance ; la 8e mesure, une envolée 5-6-7-8 en triolets",
+    f: { len: LEN.bar, hits: 4, rot: 12.5, grid: GR.d16, accent: AC.off, gate: 30, life: "AAAAAAAB",
+         fig: FX.note, val: V.d16, chain: 1, figs: [FX.leap3, FX.note, FX.oct18], varb: BF(FX.soar), valb: V.tri16 + 1 }, r: {} },
+  { name: "Hard techno — quinte et octave en dessous", style: "Techno", role: "Basse", bpm: 150, root: K.E, oct: 2, scale: SC.phrygian,
+    tip: "Contretemps serrés ; quinte en dessous et octave en dessous une mesure sur deux ; la 8e mesure se répète en triples croches",
+    f: { len: LEN.bar, hits: 4, rot: 12.5, grid: GR.d16, accent: AC.off, gate: 25, life: "AAAAAAAB",
+         fig: FX.note, val: V.d16, chain: 1, figs: [FX.fifthDown, FX.note, FX.oct8Down], varb: BF(FX.repeat4), valb: V.t32 + 1 }, r: {} },
   //================================================================ HARDTEK / FREE PARTY
   { name: "Hardtek — basse offbeat octave", style: "Hardtek", role: "Basse", bpm: 180, root: K.E, oct: 2, scale: SC.minor,
     tip: "Une double sur chaque contretemps ; les temps 2 et 4 montent à l'octave ; la 7e en dessous en fin de phrase",
