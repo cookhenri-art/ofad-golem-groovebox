@@ -1958,7 +1958,7 @@ namespace grv::instruments::orbi
     enum CircField { cMother = 0, cAns, cPlace, cFig, cVal, cGlide, cVarB, cAcc, cLife, circFields = cLife + 8 };
     enum CircGlobal { cgOn = 0, cgRet, cgLife, circGlobals };
     enum CircAns { caAll = 0, caFirst, caLast, caEveryOther, caStrong, numCircAns };
-    enum CircFig { cfNote = 0, cfRepeat, cfRiseShort, cfArp, cfFall, cfBrod, cfTrill, cfOctBounce, cfAppog, cfDoubled, numCircFigs = 62 };
+    enum CircFig { cfNote = 0, cfRepeat, cfRiseShort, cfArp, cfFall, cfBrod, cfTrill, cfOctBounce, cfAppog, cfDoubled, numCircFigs = 70 };
     // les variantes B : d'abord des transformations de la figure A, puis n'importe quelle autre figure (3 déc. 2026, Henrico :
     // « dans les variantes il faut les mêmes que dans les figures », pour A B A B = montée / descente, A A A B…)
     enum CircVarB { cbHigher = 0, cbOctave, cbInvert, cbTriplet, cbDoubled, cbGlide, cbFirstUp, cbRetro, cbOctDown, cbAccent, cbSlower, cbFaster,
@@ -2058,6 +2058,16 @@ namespace grv::instruments::orbi
             { "Fin de phrase (5-4-2-1)", 4, { 0, -1, -3, -4 }, false },
             // 3 déc. 2026 (Henrico) : la même note répétée 4 fois, à la valeur choisie (2 fois : « Stab répété (1-1) »)
             { "R\xC3\xA9p\xC3\xA9t\xC3\xA9" "e \xC3\x97" "4 (1-1-1-1)", 4, { 0, 0, 0, 0 }, false },
+            // 3 déc. 2026 (Henrico) : deux fois la note puis un saut (1-1-5 existe déjà : « Appel »)
+            { "Appel tierce (1-1-3)", 3, { 0, 0, 2 }, false },
+            { "Appel quarte (1-1-4)", 3, { 0, 0, 3 }, false },
+            { "Appel octave (1-1-8)", 3, { 0, 0, 1000 }, false },
+            // trois fois la note puis un saut
+            { "Appel long seconde (1-1-1-2)", 4, { 0, 0, 0, 1 }, false },
+            { "Appel long tierce (1-1-1-3)", 4, { 0, 0, 0, 2 }, false },
+            { "Appel long quarte (1-1-1-4)", 4, { 0, 0, 0, 3 }, false },
+            { "Appel long quinte (1-1-1-5)", 4, { 0, 0, 0, 4 }, false },
+            { "Appel long octave (1-1-1-8)", 4, { 0, 0, 0, 1000 }, false },
         };
         return f;
     }

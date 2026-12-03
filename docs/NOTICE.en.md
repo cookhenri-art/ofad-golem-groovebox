@@ -1152,7 +1152,7 @@ half bar) set to **·** (it rests), **A** (it plays its figure) or **B** (its va
 steps, the current cell lights up. A ring **answers** its mother (the root, or a lower ring to chain 3 → 5 → 8): all
 its hits, the first, the last, every other or the strong beats; it is **placed** in note values (with, a 64th, 32nd,
 triplet, 16th or 8th after, on the offbeat, a 32nd or a 16th before) and plays its **figure** (the note,
-repeated ×3 (3-3-3), ×4, repeated stab (1-1), rise 3-4-5, arpeggio 3-5-8, fall, neighbour, trill, octave bounce, appoggiatura, doubled… **62 figures**:
+repeated ×3 (3-3-3), ×4, repeated stab (1-1), calls 1-1-3, 1-1-4, 1-1-5, 1-1-8, 1-1-1-2… 1-1-1-8, rise 3-4-5, arpeggio 3-5-8, fall, neighbour, trill, octave bounce, appoggiatura, doubled… **70 figures**:
 scales, arpeggios every way, turn, mordent, suspensions, pedals, spiral, steps, thirds, leaps, question / answer,
 cascade, rocket, acid, psy, goa, hoover…) in its **value** (8th… 64th), with **glide** (notes overlap: the pitch slides on a monophonic synth) and **accent**. **Variant B**: figure A transformed
 (higher or lower landing, octave up or down, inverted, backwards, as a triplet, doubled, glided, accented, slower,

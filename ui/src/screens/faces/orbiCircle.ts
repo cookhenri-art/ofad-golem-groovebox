@@ -76,6 +76,14 @@ export const CIRC_FIGS: [string, number[], number][] = [
   ["Basse marchée (1-2-3-5)", [0, 1, 2, 4], 0],
   ["Fin de phrase (5-4-2-1)", [0, -1, -3, -4], 0],
   ["Répétée ×4 (1-1-1-1)", [0, 0, 0, 0], 0],
+  ["Appel tierce (1-1-3)", [0, 0, 2], 0],
+  ["Appel quarte (1-1-4)", [0, 0, 3], 0],
+  ["Appel octave (1-1-8)", [0, 0, 1000], 0],
+  ["Appel long seconde (1-1-1-2)", [0, 0, 0, 1], 0],
+  ["Appel long tierce (1-1-1-3)", [0, 0, 0, 2], 0],
+  ["Appel long quarte (1-1-1-4)", [0, 0, 0, 3], 0],
+  ["Appel long quinte (1-1-1-5)", [0, 0, 0, 4], 0],
+  ["Appel long octave (1-1-1-8)", [0, 0, 0, 1000], 0],
 ];
 export const CIRC_TRANS = ["Arrivée plus haute (3 → 5 → 8)", "À l'octave", "Renversée", "En triolet", "Notes doublées", "Glissée", "Première note +1", "À l'envers (rétrograde)", "Octave en dessous", "Accentuée", "Plus lente (valeur × 2)", "Plus rapide (valeur ÷ 2)", "Dernière note à l'octave", "Une tierce plus haut", "Une tierce plus bas", "Arrivée plus basse"];
 export const N_TRANS = CIRC_TRANS.length;

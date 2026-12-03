@@ -1160,7 +1160,7 @@ figure) ou **B** (sa variante) ; on les touche comme les pas d'un séquenceur, l
 **répond** à sa mère (la fondamentale, ou un anneau plus bas pour chaîner 3 → 5 → 8) : à tous ses coups, au premier,
 au dernier, un sur deux ou aux temps forts ; il se **place** en valeurs de notes (avec, après une quadruple, une triple,
 un triolet, une double, une croche, au contretemps, avant une triple ou une double) et joue sa **figure** (la note,
-répétée ×3 (3-3-3), ×4, stab répété (1-1), montée 3-4-5, arpège 3-5-8, descente, broderie, trille, rebond d'octave, appoggiature, doublée… **62 figures** :
+répétée ×3 (3-3-3), ×4, stab répété (1-1), appels 1-1-3, 1-1-4, 1-1-5, 1-1-8, 1-1-1-2… 1-1-1-8, montée 3-4-5, arpège 3-5-8, descente, broderie, trille, rebond d'octave, appoggiature, doublée… **70 figures** :
 gammes, arpèges dans tous les sens, gruppetto, mordant, retards, pédales, spirale, escaliers, tierces, sauts, question /
 réponse, cascade, fusée, acid, psy, goa, hoover…) dans sa **valeur** (croche… quadruple croche), avec **glissé** (les notes se chevauchent : la hauteur glisse sur un synthé
 monophonique) et **accent**. **Variante B** : la figure A transformée (arrivée plus haute ou plus basse, octave au-dessus ou
