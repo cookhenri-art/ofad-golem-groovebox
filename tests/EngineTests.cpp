@@ -1826,6 +1826,46 @@ static void testPadOutputs()
     std::printf ("  sorties des pads : piste %.3f, groupe %.3f, groupe coup\xC3\xA9 %.6f, retour piste %.3f\n", onTrack.peak, onGroup.peak, groupMuted.peak, backOnTrack.peak);
     CHECK (onTrack.peak > 0.05f && onGroup.peak > 0.05f && groupMuted.peak < 0.001f && backOnTrack.peak > 0.05f);
 }
+static void testPadOutputsOthers()
+{
+    // 4 déc. 2026 : sorties séparées aussi sur Micro Tonnerre (canal 1) et le sampler à pads (pad 1)
+    for (const char* type : { "microton", "sp" })
+    {
+        Engine e;
+        e.prepare (48000.0, 256);
+        e.setInstrument (0, type, 0.0);
+        const auto out = e.findParam (0, "inst", std::string (type) == "sp" ? "z01_out" : "p01_out");
+        const auto* d = e.describe (out);
+        CHECK (out >= 0 && d != nullptr && d->choices.size() == 8);
+        if (out < 0 || d == nullptr) continue;
+        if (std::string (type) == "sp")
+        {
+            // un échantillon calculé sur le pad 1
+            auto smp = std::make_unique<SampleBuffer>();
+            smp->sampleRate = 48000.0; smp->data.resize (24000);
+            for (size_t i = 0; i < smp->data.size(); ++i) smp->data[i] = 0.5f * std::sin ((float) i * 0.05f) * (1.0f - (float) i / 24000.0f);
+            e.setSample (0, 0, std::move (smp), 0.0);
+            e.applyPreset (0, -1, "Sans effet");   // le vinyle du bus 1 craque même sans note : on l'enlève pour la mesure
+        }
+        for (int i = 0; i < 16; i += 4) e.sequencer().setStep (0, 0, i, 120);
+        e.sequencer().requestPlay();
+        const auto onTrack = run (e, 100);
+        // tous les canaux / pads vers le groupe 1 (la ligne 1 du séquenceur ne joue pas forcément le pad 1)
+        for (int z = 0; z < 16; ++z)
+        {
+            char id[16]; std::snprintf (id, sizeof id, "%c%02d_out", std::string (type) == "sp" ? 'z' : 'p', z + 1);
+            if (const auto o = e.findParam (0, "inst", id); o >= 0) e.setParam (o, d->toNorm (1.0f));
+        }
+        e.setBusMute (groupBase, true);
+        run (e, 120);   // la fin du son joué sur la piste s'éteint (échantillon d'une demi-seconde)
+        const auto groupMuted = run (e, 100);
+        e.setBusMute (groupBase, false);
+        run (e, 8);
+        const auto onGroup = run (e, 100);
+        std::printf ("  sorties s\xC3\xA9par\xC3\xA9" "es (%s) : piste %.3f, groupe coup\xC3\xA9 %.6f, groupe %.3f\n", type, onTrack.peak, groupMuted.peak, onGroup.peak);
+        CHECK (onTrack.peak > 0.01f && groupMuted.peak < 0.001f && onGroup.peak > 0.01f);
+    }
+}
 static void testBusMuteSolo31()
 {
     // v0.31 : coupure et solo d'un groupe, coupure d'un retour
@@ -2704,6 +2744,7 @@ int main()
     testGroups24();
     testBusMuteSolo31();
     testPadOutputs();
+    testPadOutputsOthers();
     testAudioTap32();
     testCopyStepRange31();
     testSongLoopForever();

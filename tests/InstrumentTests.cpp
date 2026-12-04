@@ -1867,7 +1867,7 @@ static void testOrbitoriumToutesBatteries()
         if (base < 0) continue;
         ++n;
         const auto t = d.type;
-        CHECK (d.indexOf ("orbiensfpad") + 1 == d.indexOf ("ob1fper") && (d.indexOf ("p01_sretrig") < 0 ? d.indexOf ("ob16fmot") == (int) d.params.size() - 1 : d.indexOf ("ob16fmot") + 1 == d.indexOf ("p01_sretrig") && d.indexOf ("kitcut") + 1 == d.indexOf ("p01_out") && d.indexOf ("p16_out") == (int) d.params.size() - 1) && d.params[(size_t) base].def == 0.0f
+        CHECK (d.indexOf ("orbiensfpad") + 1 == d.indexOf ("ob1fper") && (d.indexOf ("p01_sretrig") < 0 ? (d.indexOf ("ob16fmot") == (int) d.params.size() - 1 || (d.indexOf ("ob16fmot") + 1 == d.indexOf ("p01_out") && d.params.back().id.size() > 4 && d.params.back().id.compare (d.params.back().id.size() - 4, 4, "_out") == 0)) : d.indexOf ("ob16fmot") + 1 == d.indexOf ("p01_sretrig") && d.indexOf ("kitcut") + 1 == d.indexOf ("p01_out") && d.indexOf ("p16_out") == (int) d.params.size() - 1) && d.params[(size_t) base].def == 0.0f
                && d.params[(size_t) d.indexOf ("ob1pad")].choices.size() >= 1, (t + " : r\xC3\xA9glages \xC3\xA0 la fin, \xC3\xA0 l'arr\xC3\xAAt").c_str());
         auto energy = [&] (bool on, int* stCount) {
             auto inst = createInstrument (t);
@@ -1947,7 +1947,7 @@ static void testOrbitorium()
            && d.indexOf ("ob1rmotif") == d.indexOf ("ob1grid") + ob::xMotif, "v2 : positions (\xC3\xA0 la fin)");
     // v3 (29 nov. 2026) : variation d'ensemble, après la v2
     CHECK (d.indexOf ("orbiensphr") == d.indexOf ("orbiensvar") + ob::enPhrase && d.indexOf ("orbiensfpad") == d.indexOf ("orbiensvar") + ob::enFirstPad
-           && d.indexOf ("orbiensfpad") + 1 == d.indexOf ("ob1fper") && (d.indexOf ("p01_sretrig") < 0 ? d.indexOf ("ob16fmot") == (int) d.params.size() - 1 : d.indexOf ("ob16fmot") + 1 == d.indexOf ("p01_sretrig") && d.indexOf ("kitcut") + 1 == d.indexOf ("p01_out") && d.indexOf ("p16_out") == (int) d.params.size() - 1), "v3 : variation d'ensemble (\xC3\xA0 la fin)");
+           && d.indexOf ("orbiensfpad") + 1 == d.indexOf ("ob1fper") && (d.indexOf ("p01_sretrig") < 0 ? (d.indexOf ("ob16fmot") == (int) d.params.size() - 1 || (d.indexOf ("ob16fmot") + 1 == d.indexOf ("p01_out") && d.params.back().id.size() > 4 && d.params.back().id.compare (d.params.back().id.size() - 4, 4, "_out") == 0)) : d.indexOf ("ob16fmot") + 1 == d.indexOf ("p01_sretrig") && d.indexOf ("kitcut") + 1 == d.indexOf ("p01_out") && d.indexOf ("p16_out") == (int) d.params.size() - 1), "v3 : variation d'ensemble (\xC3\xA0 la fin)");
     CHECK (d.params[(size_t) d.indexOf ("orbiensroll")].choices.size() == 16 && d.params[(size_t) d.indexOf ("orbiensvar")].def == 0.0f
            && (int) d.params[(size_t) d.indexOf ("orbiensroll")].def >= 0, "v3 : sons du roulement et du premier temps");
     {

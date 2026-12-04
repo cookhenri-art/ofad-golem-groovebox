@@ -97,6 +97,16 @@ namespace sp
             m.params.push_back (C ("busroute", "Bus", { "Parall\xC3\xA8les", "Bus 1 puis bus 2" }));
             // un seul échantillon sur le pad 1 : les pads qui n'en ont pas jouent chacun sa part
             m.params.push_back (C ("slices", "D\xC3\xA9" "coupage", { "\xC3\x89" "chantillon entier", "16 parts \xC3\xA9" "gales", "Sur les attaques" }, 1));
+            // 4 déc. 2026 (Henrico) : sortie séparée de chaque pad (la piste ou un bus de groupe), à la fin
+            {
+                std::vector<std::string> outs { "Piste" };
+                for (int g = 1; g <= 7; ++g) outs.push_back ("Groupe " + std::to_string (g));
+                for (int z = 0; z < numPads; ++z)
+                {
+                    m.params.push_back (C (padId (z, "out"), "Sortie", outs, 0));
+                    for (auto& sc : m.sections) if (sc.id == "zone" + std::to_string (z + 1)) sc.params.push_back (padId (z, "out"));
+                }
+            }
             m.sections.insert (m.sections.begin(), SectionDesc { "bus2", "Bus 2", "global", { "b2type", "b2c1", "b2c2", "b2c3", "busroute" }, "global" });
             m.sections.insert (m.sections.begin(), SectionDesc { "bus1", "Bus 1", "global", { "b1type", "b1c1", "b1c2", "b1c3" }, "global" });
             m.sections.insert (m.sections.begin(), SectionDesc { "global", "Global", "global", { "level", "velamp", "ftype", "choke", "slices" }, "global" });
@@ -328,7 +338,9 @@ class SpSampler final : public Instrument
 {
 public:
     const ModuleDesc& desc() const noexcept override { return sp::desc(); }
-    void prepare (double s, int) override { sr = s; for (auto& z : zones) z.prepare (s); for (auto& b : bus) b.prepare (s); }
+    void prepare (double s, int) override { sr = s; for (auto& z : zones) z.prepare (s); for (auto& b : bus) b.prepare (s); padOutIndex = sp::desc().indexOf ("z01_out"); }
+    bool hasPadOutputs() const noexcept override { return padOutIndex >= 0; }
+    void setPadOutputBuses (float* const* L, float* const* R) noexcept override { outBusL = L; outBusR = R; }
     void reset() noexcept override { for (auto& z : zones) z.reset(); for (auto& b : bus) b.reset(); sliced.fill (false); }
 
     void setSample (int index, const SampleBuffer* s) noexcept override
@@ -358,7 +370,10 @@ public:
     {
         params = p;
         for (int done = 0; done < n; done += maxChunk)
+        {
+            chunkOff = done;
             renderChunk (L + done, R + done, std::min (maxChunk, n - done), p);
+        }
     }
 
     bool isActive() const noexcept override
@@ -377,6 +392,8 @@ private:
     std::array<const SampleBuffer*, sp::numPads> samples {};
     std::array<SpBusFx, 2> bus;
     std::array<float, maxChunk> b1L {}, b1R {}, b2L {}, b2R {};
+    float* const* outBusL = nullptr; float* const* outBusR = nullptr;   // sorties séparées (bus de groupe)
+    int padOutIndex = -1, chunkOff = 0;
     std::array<std::array<float, sp::padParams>, sp::numPads> zoneP {};
     std::array<bool, sp::numPads> sliced {};
     std::array<float, sp::numPads> partA {}, partB {};
@@ -425,6 +442,12 @@ private:
             std::copy (p + z * sp::padParams, p + (z + 1) * sp::padParams, zoneP[(size_t) z].begin());
             if (sliced[(size_t) z]) applyPart (z);
             const auto* zp = zoneP[(size_t) z].data();
+            // sortie séparée : le pad va droit dans un bus de groupe (sans les bus d'effets du sampler)
+            if (const int og = padOutIndex >= 0 && outBusL != nullptr ? std::clamp ((int) p[padOutIndex + z], 0, 7) : 0; og > 0 && outBusL[og - 1] != nullptr)
+            {
+                zones[(size_t) z].render (outBusL[og - 1] + chunkOff, outBusR[og - 1] + chunkOff, n, zp, ft, gain, bpm);
+                continue;
+            }
             switch (std::clamp ((int) zp[sp::pBus], 0, 2))
             {
                 case 0:  zones[(size_t) z].render (b1L.data(), b1R.data(), n, zp, ft, gain, bpm); break;

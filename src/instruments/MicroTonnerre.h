@@ -251,7 +251,7 @@ public:
 
     const ModuleDesc& desc() const noexcept override { return mt::desc(); }
 
-    void prepare (double s, int) override { sr = s > 0.0 ? s : 48000.0; orbiHost.bind (mt::desc()); reset(); }
+    void prepare (double s, int) override { sr = s > 0.0 ? s : 48000.0; orbiHost.bind (mt::desc()); padOutIndex = mt::desc().indexOf ("p01_out"); reset(); }
     // 29 nov. 2026 : Orbitorium (toutes les boîtes à rythmes)
     void setTempo (double b) noexcept override { bpm = b; }
     void setPosition (double ppq, bool playing) noexcept override { orbiHost.setPosition (ppq, playing); }
@@ -285,6 +285,8 @@ public:
 
     bool hasPadSends() const noexcept override { return true; }
     void setPadSendBuses (float* aL, float* aR, float* bL, float* bR) noexcept override { busAL = aL; busAR = aR; busBL = bL; busBR = bR; }
+    bool hasPadOutputs() const noexcept override { return padOutIndex >= 0; }
+    void setPadOutputBuses (float* const* L, float* const* R) noexcept override { outBusL = L; outBusR = R; }
     void setPadInserts (const std::array<std::array<Effect*, 2>, 16>* fx, const float* params, const float* bypass, double bpm) noexcept override
     { padChain = fx; padChainParams = params; padChainBypass = bypass; padChainBpm = bpm; }
     void setSidechainSources (const float* const* l, const float* const* r) noexcept override { scSrcL = l; scSrcR = r; }
@@ -306,6 +308,7 @@ public:
         for (int done = 0; done < n;)
         {
             const int m = std::min (maxChunk, n - done);
+            chunkOff = done;
             renderChunk (left + done, right + done, m, p);
             done += m;
         }
@@ -456,10 +459,14 @@ private:
                     }
 
             const auto dl = (tl - l0) * inv, dr = (tr - r0) * inv;
+            // sortie du canal : la piste, ou un bus de groupe (4 déc. 2026, sorties séparées)
+            const int og = padOutIndex >= 0 && outBusL != nullptr ? std::clamp ((int) p[padOutIndex + c], 0, 7) : 0;
+            float* outL = og > 0 && outBusL[og - 1] != nullptr ? outBusL[og - 1] + chunkOff : left;
+            float* outR = og > 0 && outBusR[og - 1] != nullptr ? outBusR[og - 1] + chunkOff : right;
             for (int i = 0; i < n; ++i)
             {
-                left[i] += bufL[(size_t) i] * (l0 + dl * (float) i);
-                right[i] += bufR[(size_t) i] * (r0 + dr * (float) i);
+                outL[i] += bufL[(size_t) i] * (l0 + dl * (float) i);
+                outR[i] += bufR[(size_t) i] * (r0 + dr * (float) i);
             }
             if (busAL != nullptr && (ga > 0.0f || a0 > 0.0f))
                 for (int i = 0; i < n; ++i)
@@ -494,6 +501,8 @@ private:
     float nextAccent = 0.0f;
     std::array<float, maxChunk> bufL {}, bufR {};
     float* busAL = nullptr; float* busAR = nullptr; float* busBL = nullptr; float* busBR = nullptr;
+    float* const* outBusL = nullptr; float* const* outBusR = nullptr;   // sorties séparées (bus de groupe)
+    int padOutIndex = -1, chunkOff = 0;
     const std::array<std::array<Effect*, 2>, 16>* padChain = nullptr;
     const float* padChainParams = nullptr;
     const float* padChainBypass = nullptr;
@@ -585,6 +594,16 @@ namespace grv::instruments::mt
             m.presets.push_back (init0);
             addFactoryKits (m);
             orbi::addDrumAll (m); // 29 nov. 2026 : Orbitorium sur toutes les boîtes à rythmes (réglages à la fin)
+            // 4 déc. 2026 (Henrico) : sorties séparées des canaux (la piste ou un bus de groupe), à la fin
+            {
+                std::vector<std::string> outs { "Piste" };
+                for (int g = 1; g <= 7; ++g) outs.push_back ("Groupe " + std::to_string (g));
+                for (int c = 0; c < numChannels; ++c)
+                {
+                    m.params.push_back (C (prefix (c) + "out", "Sortie", outs, 0));
+                    for (auto& sc : m.sections) if (sc.id == "padfx" + std::to_string (c + 1)) sc.params.push_back (prefix (c) + "out");
+                }
+            }
             return m;
         }();
         return d;

@@ -625,10 +625,11 @@ exact value.
 A strip's EQ acts after its insert effects; on the **master** it acts before them: a limiter in the last
 insert stays the last stage of the sound and keeps its ceiling.
 
-**Separate pad outputs (1.5)**: on a drum machine, each pad has its own **Output** (the pad's **Effect · sends** tab):
+**Separate pad outputs (1.5)**: on the drum machines (Micro Tonnerre included) and the pad sampler, each pad has its own
+**Output** (the pad's **Effect · sends** tab; pad sampler: the pad's settings):
 **Track** (with the other pads, through the track's effects and volume) or **Group 1 to 7**. A pad sent to a group
 arrives there after its level, pan and pad effects, bypassing the track's effects and volume: the kick in a
-compressed group, the hats in another. It follows its track's mute and solo; a soloed group plays the pads sent to it.
+compressed group, the hats in another. On the pad sampler, a pad sent to a group also bypasses the sampler's two effect buses. It follows its track's mute and solo; a soloed group plays the pads sent to it.
 
 <figure><img src="img/mixeur.jpg" alt="MIXER screen: tracks and groups, returns and master"><figcaption>MIXER screen: tracks and groups, returns and master</figcaption></figure>
 
