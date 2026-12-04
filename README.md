@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/⬇_Télécharger_1.4.0-Windows_·_Mac_·_Android_·_iPhone-F5A623?style=for-the-badge" alt="Télécharger la 1.4.0 pour Windows, Mac, Android et iPhone"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/⬇_Télécharger_1.5.0-Windows_·_Mac_·_Android_·_iPhone-F5A623?style=for-the-badge" alt="Télécharger la 1.5.0 pour Windows, Mac, Android et iPhone"></a>
   <a href="docs/NOTICE.pdf"><img src="https://img.shields.io/badge/📘_Notice-PDF-2B2F3A?style=for-the-badge" alt="Notice de prise en main (PDF)"></a>
   <a href="docs/NOTICE-EN.pdf"><img src="https://img.shields.io/badge/📘_Manual_(English)-PDF-2B2F3A?style=for-the-badge" alt="Manual in English (PDF)"></a>
   <a href="docs/CATALOGUE.pdf"><img src="https://img.shields.io/badge/🎹_Catalogue-PDF-2B2F3A?style=for-the-badge" alt="Catalogue des sons et effets (PDF)"></a>
@@ -29,14 +29,30 @@
   <b><a href="../../releases/latest">Télécharger</a></b> ·
   <b><a href="docs/NOTICE.pdf">Notice de prise en main et raccourcis (PDF)</a></b> ·
   <b><a href="docs/NOTICE-EN.pdf">Manual in English (PDF)</a></b> ·
-  <b><a href="docs/CATALOGUE.pdf">Catalogue des 44 instruments et 54 effets (PDF)</a></b>
+  <b><a href="docs/CATALOGUE.pdf">Catalogue des 49 instruments et 54 effets (PDF)</a></b>
 </p>
 
 <p align="center"><b>🇬🇧 English speakers: <a href="#-english-summary">English summary below ↓</a></b></p>
 
 ---
 
-## 🆕 Nouveautés de la 1.4.0 — Mycélium et l'Orbitorium
+## 🆕 Nouveautés de la 1.5.0 — pianos, guitares, le Cercle et Acid Crunch
+
+<p align="center"><b><a href="../../releases/tag/v1.5.0">Tout le détail et les téléchargements sur la page de la version 1.5.0</a></b></p>
+
+- **Pianos et guitares** : quatre instruments **modélisés** (aucun échantillon) — **piano de concert** (cordes, marteaux en feutre, table d'harmonie, couvercle), **piano électrique** (tiges ou lames, distance et alignement du micro, trémolo, chorus), **guitare nylon ou acier** (pulpe, ongle ou médiator, prise de son : micro, capteur, pièce) et **guitare électrique** (micros, ampli clair, crunch ou saturé, corde par corde). Les guitares rejouent les accords **comme un guitariste** (une note par corde, grattage, arpège aux doigts, picking, basse + accord).
+- **L'Orbitorium mélodique revu : le Cercle** — la fondamentale au centre et un anneau par écart, une **ligne de vie** par note (A, B, silence), **94 figures**, enchaînement de figures avec une valeur par étape ; nouveau : la **note** de chaque ligne (de -2 à +3 octaves), son **rythme propre**, **Copier / Coller / Ranger** ; **59 préréglages** par style, dont piano et guitare.
+- **Acid Crunch** : une nouvelle basse acide très réglable (carré fidèle, filtre à diodes, accents qui s'additionnent, glissé, vibrato à deux notes, 6 distorsions, écho) ; l'**Acid Lover** retouché (accent plus franc, glissé plus long).
+- **Téléphones modestes** : Réglages › Son › **Sortie audio Stable**, proposée toute seule quand le processeur sature (plus de son qui craque ou distord).
+- Aussi : craquements corrigés (pianos, guitare nylon), **Ctrl+Z** qui garde l'Orbitorium et le son, **Insérer au-dessus** dans les clips, niveaux des pianos et guitares remontés.
+
+<table>
+<tr><td align="center" colspan="2"><a href="docs/img/v150/pc-piano.jpg"><img src="docs/img/v150/pc-piano.jpg" alt="Piano de concert"></a><br><b>Piano de concert</b> · cordes, marteaux et table modélisés</td></tr>
+<tr><td align="center"><a href="docs/img/v150/pc-nylon.jpg"><img src="docs/img/v150/pc-nylon.jpg" alt="Guitare nylon"></a><br><b>Guitare nylon</b> · main droite et prise de son</td><td align="center"><a href="docs/img/v150/pc-electrique.jpg"><img src="docs/img/v150/pc-electrique.jpg" alt="Guitare électrique"></a><br><b>Guitare électrique</b> · micros et ampli</td></tr>
+<tr><td align="center"><a href="docs/img/v150/pc-cercle.jpg"><img src="docs/img/v150/pc-cercle.jpg" alt="Le Cercle de l'Orbitorium"></a><br><b>Le Cercle</b> · la fondamentale et ses écarts</td><td align="center"><a href="docs/img/v150/pc-crunch.jpg"><img src="docs/img/v150/pc-crunch.jpg" alt="Acid Crunch"></a><br><b>Acid Crunch</b> · la basse acide très réglable</td></tr>
+</table>
+
+## Nouveautés de la 1.4.0 — Mycélium et l'Orbitorium
 
 <p align="center"><b><a href="../../releases/tag/v1.4.0">Tout le détail et les téléchargements sur la page de la version 1.4.0</a></b></p>
 
@@ -132,7 +148,7 @@ vocodeurs, sampler de performance, échos à bande, réverbérations, compresseu
 
 - **Application Windows et Mac** (autonome), **plugins VST3 et AU** pour les logiciels de musique, **application Android** pour téléphone et tablette et version **iPhone / iPad** (essai), avec **contrôleur MIDI** USB ou Bluetooth prêt à jouer.
 - **Interface en français ou en anglais** (*English interface*) : la langue se choisit à l'installation sur Windows, au premier lancement sur Android, et se change dans Réglages.
-- **44 instruments**, **2905 sons d'usine**, **54 effets**, 16 pistes, 16 patterns par piste (A à P), 32 scènes.
+- **49 instruments**, **2981 sons d'usine**, **54 effets**, 16 pistes, 16 patterns par piste (A à P), 32 scènes.
 - **Vue live** pour le jeu en direct : crossfader ou **pavé vectoriel** à quatre scènes (formes en mouvement, taille, hauteur, rotation), console des 16 pistes avec faders, FX et M / S, et les **16 boutons assignables** avec leurs propres modulations.
 - Logiciel **libre** (AGPL-3.0) : les sources de chaque version sont fournies avec elle.
 
@@ -160,7 +176,7 @@ manque, un effet, une fonction de séquenceur, un geste de jeu ? Dites-le dans l
 
 <p align="center"><i>Les repères numérotés sont expliqués dans la <a href="docs/NOTICE.md">notice</a>.</i></p>
 
-### 🎹 Les 44 instruments
+### 🎹 Les 49 instruments
 
 <p align="center">
   <img src="docs/img/galerie/instruments-1.jpg" alt="Instruments : batteries et basses">
@@ -291,7 +307,7 @@ contrôleur.
 ## 🎹 Instruments
 
 <details>
-<summary><b>Les 44 instruments</b> (cliquer pour déplier)</summary>
+<summary><b>Les 49 instruments</b> (cliquer pour déplier)</summary>
 
 <!-- CATALOGUE:INSTRUMENTS -->
 49 instruments, 2981 sons d'usine rangés par catégories. Le détail (vignettes, principe, sons par catégorie) est dans [docs/CATALOGUE.md](docs/CATALOGUE.md).
@@ -552,10 +568,17 @@ In English: **[Manual (PDF)](docs/NOTICE-EN.pdf)** · [text version](docs/NOTICE
 **OFAD GOLEM** is a complete groovebox for your computer, phone or tablet, made for all electronic music
 (techno, house, acid, hardtek, drum & bass, electro, ambient, beatmaking…). It follows the workflow of
 standalone pad-based production stations: 16 tracks, 16 pads, patterns launched like clips, scenes on a
-crossfader, song mode and audio editing. Its **44 instruments** and **54 effects** follow the architecture of
+crossfader, song mode and audio editing. Its **49 instruments** and **54 effects** follow the architecture of
 the machines that made this music, rebuilt from scratch with their own names, panels and sounds. The whole
 interface is available **in English** (choose it when installing on Windows, at first launch on Android, or in
 Settings). Free software (AGPL-3.0).
+
+**What's new in 1.5.0 — pianos, guitars, the Circle and Acid Crunch** ([1.5.0 page](../../releases/tag/v1.5.0)):
+- **Pianos and guitars**: four **physically modelled** instruments (no samples) — **concert piano** (strings, felt hammers, soundboard, lid), **electric piano** (tines or reeds, pickup distance and alignment, tremolo, chorus), **nylon or steel guitar** (flesh, nail or pick, miking: mic, pickup, room) and **electric guitar** (pickups, clean / crunch / high-gain amp, string by string). The guitars replay chords **like a guitarist** (one note per string, strumming, fingerpicking, picking, bass + chord).
+- **The melodic Orbitorium, reworked: the Circle** — the root in the centre and one ring per interval, a **life line** per note (A, B, rest), **94 figures**, chained figures with a note value per step; new: each line's **note** (-2 to +3 octaves), its **own rhythm**, **Copy / Paste / Store**; **59 style presets**, piano and guitar included.
+- **Acid Crunch**: a new, deeply tweakable acid bass (faithful square, diode filter, stacking accents, glide, two-note vibrato, 6 distortions, echo); **Acid Lover** touched up (punchier accent, longer glide).
+- **Modest phones**: Settings › Sound › **Stable audio output**, suggested automatically when the processor is overloaded (no more crackling or distorted sound).
+- Also: crackles fixed (pianos, nylon guitar), **Ctrl+Z** keeps the Orbitorium and the sound, **Insert above** in the clips, pianos and guitars levels raised.
 
 **What's new in 1.4.0 — Mycelium and the Orbitorium**:
 - **Mycelium**: an instrument **invented** for GOLEM — a **spark** (12 to choose from: strikes, breath, bow, showers, spores, sample) travels through **three nested chambers** (delays inside delays) that sing the note, resonate or echo, and the sound **mutates on every pass** of the loop following a growth law (Fern, Lichen, Roots, Storm, Path). **16 gestures** that move several settings at once, an **ORB** with gestures in its corners, **FM between the chambers**, memory, entangled voices, a **living network** (an echo fed by every note, with its auto-rhythm, stutter freeze, stutter and glitch), dual filter, real reverb, **16 tunings** (slendro and pelog included); **88 factory sounds**, including a **Gamelan** bank.
@@ -590,7 +613,7 @@ Settings). Free software (AGPL-3.0).
 Previous releases: [what's new in 1.3.0](../../releases/tag/v1.3.0) · [what's new in 1.2.0](../../releases/tag/v1.2.0) · [what's new in 1.1.0](../../releases/tag/v1.1.0) · [what's new in 1.0.0](../../releases/tag/v1.0.0) (FM Player and free FM-1 firmwares, single-view workflow, Play view, Big mode…).
 
 <p align="center">
-  <b><a href="../../releases/tag/v1.4.0">Download 1.4.0 (Windows · Mac · Android · iPhone)</a></b> ·
+  <b><a href="../../releases/tag/v1.5.0">Download 1.5.0 (Windows · Mac · Android · iPhone)</a></b> ·
   <b><a href="docs/NOTICE-EN.pdf">Manual in English (PDF)</a></b> ·
   <b><a href="docs/CATALOGUE.pdf">Catalogue (PDF)</a></b>
 </p>
@@ -674,7 +697,7 @@ latence (AAudio) ; un appui long vaut un clic droit ; un contrôleur MIDI USB br
 GROOVEBOX/
 ├── src/
 │   ├── engine/        moteur : pistes, séquenceur, scènes, morceau, modulations
-│   ├── instruments/   les 44 instruments
+│   ├── instruments/   les 49 instruments
 │   ├── effects/       les 54 effets
 │   ├── dsp/, synth/   briques de traitement et de synthèse
 │   ├── Montage.*      montage audio
