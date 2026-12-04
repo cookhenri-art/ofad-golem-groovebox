@@ -2516,6 +2516,22 @@ void Engine::process (const float* inL, const float* inR, float* outL, float* ou
     while (pos < numSamples)
     {
         midiOut.at = pos; // après la 1.1 : position des messages MIDI de ce bloc
+        // 5 déc. 2026 : une fin de note due à moins de 2 échantillons près part AVANT les notes de ce moment.
+        // Les positions des pas sont arrondies à l'échantillon : une note qui dure exactement jusqu'au pas
+        // suivant finissait parfois un échantillon après le début de la suivante, qui partait alors liée
+        // (synthés mono : plus d'attaque, ni d'enveloppe qui repart). Les vrais liés (glissé, durée qui
+        // dépasse) dépassent d'au moins 12 % d'un pas : ils restent liés.
+        if (ei < numEvs && evs[(size_t) ei].offset <= pos)
+            for (int i = 0; i < numPendingOffs;)
+            {
+                auto& po = pendingOffs[(size_t) i];
+                if (po.remaining <= 2.0)
+                {
+                    dispatch (*g, po.track, po.note, 0.0f, false);
+                    po = pendingOffs[(size_t) --numPendingOffs];
+                }
+                else ++i;
+            }
         // déclenche les événements arrivés
         while (ei < numEvs && evs[(size_t) ei].offset <= pos)
         {

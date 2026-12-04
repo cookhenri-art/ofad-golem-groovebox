@@ -17,6 +17,7 @@
 #include "StandaloneInput.h"
 #include "engine/RemoteProtocol.h"
 #include "CrashGuard.h"
+#include "StableAudioDevice.h"
 
 #include <vector>
 
@@ -221,7 +222,10 @@ const bool registered = []
         // Renvoie 30 ou 31 (mode en place), -1 si le changement a échoué.
         if (op == 30 || op == 31 || op == 32)
         {
-            static const juce::String stableType ("Android Audio");
+            static const juce::String stableType (grv::StableOboeDevice::typeName());
+            // 5 déc. 2026 : la sortie Java d'Android n'existe pas quand Oboe est là : GOLEM ajoute la sienne
+            static bool stableAdded = false;
+            if (! stableAdded) { dm.addAudioDeviceType (std::make_unique<grv::StableOboeType>()); stableAdded = true; }
             const auto isStable = [&dm] { return dm.getCurrentAudioDeviceType() == stableType; };
             if (op != 32 && (op == 31) != isStable())
             {
