@@ -179,7 +179,8 @@ crossfader, scenes, vector pad and macros always respond.
 1. The **Grid**, **Song**, **Audio** tabs.
 2. The **grid**: one column per track, one cell per pattern; ▶ launches a row, ■ stops a track. The 16 rows (A to P)
    are shown 8 at a time: **A–H** / **I–P** in the top left corner.
-3. Copy, clear or edit the selected pattern or row.
+3. Copy, clear or edit the selected pattern or row. After "Copy the row", **Insert above** (1.5) slides the copy
+   above the touched row: the following rows move down one letter, with their linked scene.
 4. The values at the bottom: track, edited pattern, **launch quantise**, row, **linked scene**.
 
 ### CLIPS screen › Song and curves
@@ -237,6 +238,11 @@ crossfader, scenes, vector pad and macros always respond.
   it at any time in Settings › Project (**Français / English**).
 - Sound card: **Options** (top left of the window) › Audio/MIDI Settings. For the lowest latency: the
   sound card's ASIO driver or "Windows Audio (Low Latency Mode)", buffer of 128 to 256 samples.
+- **Android: audio output** (1.5): Settings › **Sound** › **Audio output**. **Fast** (default) gives the shortest
+  latency; the phone then computes the sound in very small blocks (often 1 ms, which is what the CPU meter shows: it
+  is not the latency). On a **modest phone**, if the sound crackles or distorts, choose **Stable**: 1024-sample
+  blocks and a large reserve, no more crackles, the pads respond with a slight delay (about 50 to 100 ms). GOLEM
+  suggests it by itself when the processor is overloaded.
 
 > **On Mac**: **⌘** replaces **Ctrl** in the shortcuts (⌘ Z, ⌘ Y…); **right-click** is **Ctrl + click** or a
 > **two-finger click** on the trackpad. Install the app by **dragging it to Applications** (the VST3 plugin to

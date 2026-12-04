@@ -4,7 +4,7 @@ Fichier écrit par `scripts/gen-docs.py` à partir du catalogue du moteur (`groo
 Les noms sont propres au Groovebox ; chaque module reprend le **principe** d'une famille de machines, jamais son nom,
 sa façade ni ses sons.
 
-**44 instruments** (2905 sons d'usine) et **54 effets**.
+**49 instruments** (2981 sons d'usine) et **54 effets**.
 
 ## Instruments
 
@@ -29,6 +29,7 @@ sa façade ni ses sons.
 | <img src="../ui/public/thumbs/mono.webp" width="120" alt=""> | **Fatsub** | Monophonique / duo analogique : 2 oscillateurs, réinjection, filtre en échelle 6 à 24 dB, 2 bus de modulation, DAHDSR bouclables | 90 (Basses 41, Leads 25, Plucks 10, Arpèges 6, Effets 8) |
 | <img src="../ui/public/thumbs/ms20.webp" width="120" alt=""> | **Hurleur 200** | Deux oscillateurs, filtres passe-haut et passe-bas 12 dB à réinjection saturée qui crient, générateur de modulation à forme réglable, échantillonneur-bloqueur | 94 (Basses 20, Leads 16, Nappes 6, Plucks 12, Claviers 4, Cordes 3, Cuivres 4, Effets 10, Acide 4) |
 | <img src="../ui/public/thumbs/sh101.webp" width="120" alt=""> | **Mono First** | Un oscillateur, mélangeur impulsion / scie / sous-oscillateur / bruit, filtre 24 dB résonant, enveloppe déclenchée par la porte ou le LFO, arpège | 90 (Basses 22, Leads 18, Nappes 5, Plucks 10, Claviers 3, Cordes 2, Cuivres 3, Arpèges 4, Effets 8, Acide 4) |
+| <img src="../ui/public/thumbs/crunch.webp" width="120" alt=""> | **Acid Crunch** | Basse acide à filtre à diodes, accent, glissé, vibrato et distorsion, très réglable | 31 (Basses 3, Effets 3, Acid trance 6, Psytrance 6, Goa 3, Acid techno 4, Free party 3, Acid house 3) |
 
 ### Polys
 
@@ -101,6 +102,20 @@ sa façade ni ses sons.
 | | Instrument | Principe | Sons d'usine |
 |---|---|---|---|
 | <img src="../ui/public/thumbs/midiext.webp" width="120" alt=""> | **Piste MIDI** | Joue un appareil MIDI externe : notes, CC, programme, avec le séquenceur, les verrous et les effets MIDI | — |
+
+### Claviers
+
+| | Instrument | Principe | Sons d'usine |
+|---|---|---|---|
+| <img src="../ui/public/thumbs/epiano.webp" width="120" alt=""> | **Piano électrique** | Modélisation physique : tiges frappées et barres couplées lues par un micro électromagnétique non linéaire, ou lames et micro électrostatique ; marteau, étouffoir, couleur FM, préampli, trémolo, chorus | 16 (Tiges 10, FM 2, Lames 4) |
+| <img src="../ui/public/thumbs/piano.webp" width="120" alt=""> | **Piano de concert** | Modélisation physique d'un piano à queue : cordes raides à guide d'onde (1 à 3 par note, couplées), marteau en feutre non linéaire, table d'harmonie, étouffoirs | 8 (Piano 8) |
+
+### Guitares
+
+| | Instrument | Principe | Sons d'usine |
+|---|---|---|---|
+| <img src="../ui/public/thumbs/gtrny.webp" width="120" alt=""> | **Guitare nylon** | Modélisation physique : cordes à guide d'onde (deux plans de vibration), pincé à la pulpe, à l'ongle ou au médiator, caisse de résonance, grattage des accords | 12 (Nylon 8, Folk 4) |
+| <img src="../ui/public/thumbs/gtrel.webp" width="120" alt=""> | **Guitare électrique** | Modélisation physique : cordes d'acier à guide d'onde, micros simple ou double bobinage lus à leur place, ampli clair / crunch / saturé, baffle, chorus, grattage | 9 (Clair 5, Crunch 2, Saturé 2) |
 
 ## Effets
 

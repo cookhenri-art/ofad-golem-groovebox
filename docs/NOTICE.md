@@ -163,7 +163,8 @@ tempo, le swing, le crossfader, les scènes, le pavé et les macros répondent t
 1. Les onglets **Grille**, **Morceau**, **Audio**.
 2. La **grille** : une colonne par piste, une case par pattern ; ▶ lance une rangée, ■ arrête une piste. Les 16 rangées (A à P)
    se montrent 8 à la fois : **A–H** / **I–P** dans le coin en haut à gauche.
-3. Copier, effacer ou éditer le pattern ou la rangée choisis.
+3. Copier, effacer ou éditer le pattern ou la rangée choisis. Après « Copier la rangée », **Insérer au-dessus** (1.5)
+   glisse la copie au-dessus de la rangée touchée : les rangées suivantes descendent d'une lettre, avec leur scène liée.
 4. Les valeurs du bas : piste, pattern édité, **quantification du lancement**, rangée, **scène liée**.
 
 ### Écran CLIPS › Morceau et courbes
@@ -221,6 +222,11 @@ tempo, le swing, le crossfader, les scènes, le pavé et les macros répondent t
   elle se change à tout moment dans Réglages › Projet (**Français / English**).
 - Carte son : **Options** (en haut à gauche de la fenêtre) › Audio/MIDI Settings. Pour la latence la plus faible :
   pilote ASIO de la carte son ou « Windows Audio (Low Latency Mode) », tampon de 128 à 256 échantillons.
+- **Android : sortie audio** (1.5) : Réglages › **Son** › **Sortie audio**. **Rapide** (par défaut) donne la latence
+  la plus courte ; le téléphone calcule alors le son en tout petits blocs (souvent 1 ms, c'est ce qu'affiche le témoin
+  CPU : ce n'est pas la latence). Sur un **téléphone modeste**, si le son craque ou distord, choisissez **Stable** :
+  blocs de 1024 échantillons et grande réserve, plus de craquements, les pads répondent avec un léger retard (environ
+  50 à 100 ms). GOLEM le propose tout seul quand le processeur sature.
 
 > **Sur Mac** : **⌘** remplace **Ctrl** dans les raccourcis (⌘ Z, ⌘ Y…) ; le **clic droit** se fait par
 > **Ctrl + clic** ou par un **clic à deux doigts** sur le pavé tactile. On installe l'application en la
