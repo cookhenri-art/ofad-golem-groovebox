@@ -109,14 +109,16 @@ public:
         const auto ampCoef = std::exp (std::log (0.05) / std::max (1.0, p[ampDecay] * 0.001 * sr));
         const auto relCoef = std::exp (std::log (0.001) / (0.008 * sr));
         const auto attackCoef = std::exp (-1.0 / (0.003 * sr));
-        const auto glideCoef = sliding ? std::exp (-1.0 / std::max (1.0, p[acid::glide] * 0.001 * sr * 0.5)) : 0.0;
+        const auto glideCoef = sliding ? std::exp (-1.0 / std::max (1.0, p[acid::glide] * 0.001 * sr * 0.7)) : 0.0; // 4 déc. : glissé plus long, plus audible
         const auto accentCapCoef = std::exp (-1.0 / (0.12 * sr));
         const auto res = p[reso] / 100.0;
         const auto envAmt = p[envmod] / 100.0;
         const auto baseNote = (double) p[tune] + (double) p[fine] / 100.0;
         const auto driveGain = dbToGain (p[drive]);
         const auto distAmt = p[dist] / 100.0;
-        const auto gain = dbToGain (p[acid::level]) * (1.0 + 0.6 * accAmt) / (1.0 + 0.8 * res * res);
+        // 4 déc. 2026 : moins de perte de niveau quand la résonance monte (le cri reste devant) ; l'accent de
+        // volume suit l'enveloppe de l'accent (coup franc sur l'attaque) au lieu d'un gain fixe
+        const auto gain = 0.68 * dbToGain (p[acid::level]) / (1.0 + 0.35 * res * res); // 0,68 : même niveau moyen qu'avant
         const auto pw = 0.5;
         const auto waveform = p[wave] < 0.5f ? Osc::saw : Osc::pulse;
 
@@ -133,16 +135,16 @@ public:
             // accent cumulé : charge d'un condensateur par les accents (effet « sweep » sur les accents rapprochés)
             accentCap = (accentOn ? menv * accAmt : 0.0) + (accentCap - (accentOn ? menv * accAmt : 0.0)) * accentCapCoef;
 
-            const auto octaves = envAmt * 4.0 * menv + accAmt * 2.5 * menv + accentCap * 2.0
+            const auto octaves = envAmt * 4.0 * menv + accAmt * 2.8 * menv + accentCap * 2.2
                                + (p[keytrack] / 100.0) * (note - 48.0) / 12.0;
             const auto fc = std::clamp ((double) p[cutoff] * fastExp2 (octaves), 20.0, 0.45 * sr);
 
             auto x = osc.next (waveform, hz / sr, pw);
-            x = filter.process (x * driveGain * 0.5, fc, res);
+            x = filter.process (x * driveGain * 0.62, fc, std::min (1.0, res + 0.07 * accAmt * menv)); // 4 déc. : un peu plus de grain, l'accent pousse la résonance
             // saturation anti-repliée (ADAA, v0.22)
             if (distAmt > 0.0) x = x * (1.0 - distAmt) + distClip.process (x * (1.0 + distAmt * 11.0)) * 0.6 * distAmt;
             else distClip.reset();
-            const auto y = dc.process (x) * a * gain;
+            const auto y = dc.process (x) * a * gain * (1.0 + accAmt * (0.25 + 1.1 * menv));
             L[i] += (float) y;
             R[i] += (float) y;
         }

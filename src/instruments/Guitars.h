@@ -35,7 +35,7 @@ namespace gtr
     // réglages communs aux deux guitares (mêmes positions au début), puis ceux propres à chacune
     enum Common { level = 0, dyn, pluck, position, bright, sustain, mute, release, noise, strum, strumDir, playMode, chords, style, styleRate, tune, width, eqLow, eqLowMid, eqHighMid, eqHigh, commonCount };
     enum Style { stChord = 0, stArp, stTravis, stBassChord, stRhythm, numStyles };
-    enum Nylon { body = commonCount, bodySize, strings, nylonCount };
+    enum Nylon { body = commonCount, bodySize, strings, mic, micDist, room, nylonCount };
     enum Electric { pickup = commonCount, coil, toneKnob, ampMode, gain, ampBass, ampMid, ampTreble, chorusAmt, electricCount };
 
     inline void addCommon (ModuleDesc& m, int pluckDef, double sustainDef, double brightDef, double strumDef)
@@ -78,29 +78,35 @@ namespace gtr
             m.family = "Guitares";
             m.principle = "Mod\xC3\xA9lisation physique : cordes \xC3\xA0 guide d'onde (deux plans de vibration), pinc\xC3\xA9 \xC3\xA0 la pulpe, \xC3\xA0 l'ongle ou au m\xC3\xA9" "diator, caisse de r\xC3\xA9sonance, grattage des accords";
             addCommon (m, 0, 50, 45, 40);
-            m.params[(size_t) level].def = -2.0f;   // niveaux mesurés (PresetCheck)
+            m.params[(size_t) level].def = 0.0f;    // niveaux mesurés (PresetCheck) ; 4 déc. : +2 dB (joué note à note)
             m.params.push_back (P ("body", "Caisse", "%", 0, 100, 55));
             m.params.push_back (P ("bodysize", "Taille de la caisse", "%", 0, 100, 50));
             // 3 déc. 2026 (Henrico) : la même guitare acoustique en cordes nylon (classique) ou acier (folk)
             m.params.push_back (C ("strings", "Cordes", { "Nylon", "Acier (folk)" }, 0));
+            // 4 déc. 2026 (Henrico) : la prise de son — micro devant la rosace, capteur sous le chevalet, ou les deux ; distance
+            // du micro (près : plus de grave et de caisse ; loin : plus de pièce) ; pièce autour de la guitare
+            m.params.push_back (C ("mic", "Prise de son", { "Micro (rosace)", "Capteur (chevalet)", "Les deux" }, 0));
+            m.params.push_back (P ("micdist", "Distance du micro", "%", 0, 100, 40));
+            m.params.push_back (P ("room", "Pi\xC3\xA8" "ce", "%", 0, 100, 0));
             m.sections = {
                 { "play", "Jeu", "osc", { "pluck", "position", "dyn", "style", "stylerate", "strum", "strumdir", "chords", "playmode", "noise" }, "osc" },
                 { "string", "Cordes et caisse", "filter", { "strings", "bright", "sustain", "mute", "release", "body", "bodysize", "tune", "width", "level" }, "filter" },
                 { "eq", "\xC3\x89galiseur", "env", { "eqlow", "eqlowmid", "eqhighmid", "eqhigh" }, "global" },
+                { "mic", "Prise de son", "fx", { "mic", "micdist", "room" }, "fx" },
             };
             m.presets = {
-                { "Nylon classique", { { "level", -2 } }, "Nylon" },
-                { "Nylon à l'ongle", { { "pluck", 1 }, { "bright", 60 }, { "position", 25 }, { "level", -4 } }, "Nylon" },
-                { "Nylon doux (bossa)", { { "pluck", 0 }, { "position", 50 }, { "bright", 32 }, { "body", 65 }, { "level", -1 } }, "Nylon" },
-                { "Nylon grattée", { { "strum", 28 }, { "strumdir", 2 }, { "pluck", 1 }, { "bright", 50 }, { "level", -4 } }, "Nylon" },
-                { "Nylon étouffée", { { "mute", 70 }, { "pluck", 0 }, { "bright", 40 }, { "level", 1.5 } }, "Nylon" },
-                { "Nylon flamenca", { { "pluck", 1 }, { "bright", 75 }, { "position", 18 }, { "strum", 14 }, { "strumdir", 2 }, { "body", 45 }, { "level", -4 } }, "Nylon" },
-                { "Nylon mélodie (liée)", { { "playmode", 1 }, { "pluck", 1 }, { "bright", 55 }, { "level", 4 } }, "Nylon" },
-                { "Nylon grande caisse", { { "bodysize", 85 }, { "body", 70 }, { "bright", 42 }, { "level", -2 } }, "Nylon" },
-                { "Folk (acier)", { { "strings", 1 }, { "pluck", 1 }, { "bodysize", 70 }, { "level", -2 } }, "Folk" },
-                { "Folk grattée (médiator)", { { "strings", 1 }, { "pluck", 2 }, { "bodysize", 75 }, { "strumdir", 2 }, { "level", 2.5 } }, "Folk" },
-                { "Folk aux doigts (picking)", { { "strings", 1 }, { "pluck", 0 }, { "style", 2 }, { "bodysize", 70 }, { "level", 3 } }, "Folk" },
-                { "Folk rythmique", { { "strings", 1 }, { "pluck", 2 }, { "style", 4 }, { "bodysize", 75 }, { "level", 1.5 } }, "Folk" },
+                { "Nylon classique", { { "level", 0 } }, "Nylon" },
+                { "Nylon à l'ongle", { { "pluck", 1 }, { "bright", 60 }, { "position", 25 }, { "level", -2 } }, "Nylon" },
+                { "Nylon doux (bossa)", { { "pluck", 0 }, { "position", 50 }, { "bright", 32 }, { "body", 65 }, { "level", 2 } }, "Nylon" },
+                { "Nylon grattée", { { "strum", 28 }, { "strumdir", 2 }, { "pluck", 1 }, { "bright", 50 }, { "level", -1 } }, "Nylon" },
+                { "Nylon étouffée", { { "mute", 70 }, { "pluck", 0 }, { "bright", 40 }, { "level", 3.5 } }, "Nylon" },
+                { "Nylon flamenca", { { "pluck", 1 }, { "bright", 75 }, { "position", 18 }, { "strum", 14 }, { "strumdir", 2 }, { "body", 45 }, { "level", -2 } }, "Nylon" },
+                { "Nylon mélodie (liée)", { { "playmode", 1 }, { "pluck", 1 }, { "bright", 55 }, { "level", 6 } }, "Nylon" },
+                { "Nylon grande caisse", { { "bodysize", 85 }, { "body", 70 }, { "bright", 42 }, { "level", 0 } }, "Nylon" },
+                { "Folk (acier)", { { "strings", 1 }, { "pluck", 1 }, { "bodysize", 70 }, { "level", 1 } }, "Folk" },
+                { "Folk grattée (médiator)", { { "strings", 1 }, { "pluck", 2 }, { "bodysize", 75 }, { "strumdir", 2 }, { "level", 5.5 } }, "Folk" },
+                { "Folk aux doigts (picking)", { { "strings", 1 }, { "pluck", 0 }, { "style", 2 }, { "bodysize", 70 }, { "level", 6 } }, "Folk" },
+                { "Folk rythmique", { { "strings", 1 }, { "pluck", 2 }, { "style", 4 }, { "bodysize", 75 }, { "level", 5 } }, "Folk" },
             };
             HubSpec hub;
             hub.envs = 0; hub.lfos = 0; hub.slots = 4; hub.arp = true;
@@ -123,7 +129,7 @@ namespace gtr
             m.principle = "Mod\xC3\xA9lisation physique : cordes d'acier \xC3\xA0 guide d'onde, micros simple ou double bobinage lus \xC3\xA0 leur place, ampli clair / crunch / satur\xC3\xA9, baffle, chorus, grattage";
             addCommon (m, 2, 52, 55, 30);
             m.params[(size_t) release].def = 80.0f;
-            m.params[(size_t) level].def = -1.0f;   // niveaux mesurés (PresetCheck)   // 3 déc. : lâcher plus net (enveloppe ciselée)
+            m.params[(size_t) level].def = -1.0f;   // niveaux mesurés (PresetCheck) ; 4 déc. : gardé (crêtes de l attaque au médiator déjà à -1 dB)   // 3 déc. : lâcher plus net (enveloppe ciselée)
             m.params.push_back (C ("pickup", "Micro", { "Manche", "Manche + chevalet", "Chevalet" }, 0));
             m.params.push_back (C ("coil", "Bobinage", { "Simple", "Double" }, 0));
             m.params.push_back (P ("tone", "Ton", "%", 0, 100, 75));
@@ -140,14 +146,14 @@ namespace gtr
                 { "eq", "\xC3\x89galiseur", "env", { "eqlow", "eqlowmid", "eqhighmid", "eqhigh" }, "global" },
             };
             m.presets = {
-                { "Électrique claire (manche)", { { "level", -1 } }, "Clair" },
-                { "Électrique claire (chevalet)", { { "pickup", 2 }, { "tone", 85 } }, "Clair" },
-                { "Funk (manche + chevalet)", { { "pickup", 1 }, { "mute", 35 }, { "position", 20 }, { "tone", 90 }, { "level", -1.5 } }, "Clair" },
-                { "Jazz (double, manche)", { { "coil", 1 }, { "pickup", 0 }, { "tone", 35 }, { "pluck", 0 }, { "ampbass", 3 }, { "amptreble", -3 }, { "level", 4.5 } }, "Clair" },
-                { "Clair chorus", { { "chorus", 50 }, { "pickup", 1 }, { "tone", 80 }, { "level", -1.5 } }, "Clair" },
-                { "Crunch", { { "ampmode", 1 }, { "gain", 45 }, { "coil", 1 }, { "pickup", 2 }, { "level", -2 } }, "Crunch" },
-                { "Crunch grattée", { { "ampmode", 1 }, { "gain", 40 }, { "strum", 22 }, { "strumdir", 2 }, { "level", -2.5 } }, "Crunch" },
-                { "Saturée (rythmique étouffée)", { { "ampmode", 2 }, { "gain", 60 }, { "coil", 1 }, { "pickup", 2 }, { "mute", 55 }, { "level", -4 } }, "Saturé" },
+                { "Électrique claire (manche)", { { "level", 2 } }, "Clair" },
+                { "Électrique claire (chevalet)", { { "pickup", 2 }, { "tone", 85 }, { "level", -2 } }, "Clair" },
+                { "Funk (manche + chevalet)", { { "pickup", 1 }, { "mute", 35 }, { "position", 20 }, { "tone", 90 }, { "level", 1 } }, "Clair" },
+                { "Jazz (double, manche)", { { "coil", 1 }, { "pickup", 0 }, { "tone", 35 }, { "pluck", 0 }, { "ampbass", 3 }, { "amptreble", -3 }, { "level", 6 } }, "Clair" },
+                { "Clair chorus", { { "chorus", 50 }, { "pickup", 1 }, { "tone", 80 }, { "level", 1.5 } }, "Clair" },
+                { "Crunch", { { "ampmode", 1 }, { "gain", 45 }, { "coil", 1 }, { "pickup", 2 }, { "level", 0.5 } }, "Crunch" },
+                { "Crunch grattée", { { "ampmode", 1 }, { "gain", 40 }, { "strum", 22 }, { "strumdir", 2 }, { "level", 0.5 } }, "Crunch" },
+                { "Saturée (rythmique étouffée)", { { "ampmode", 2 }, { "gain", 60 }, { "coil", 1 }, { "pickup", 2 }, { "mute", 55 }, { "level", -1.5 } }, "Saturé" },
                 { "Saturée lead (liée)", { { "ampmode", 2 }, { "gain", 75 }, { "coil", 1 }, { "pickup", 2 }, { "playmode", 1 }, { "sustain", 90 }, { "ampmid", 3 }, { "level", 6 } }, "Saturé" },
             };
             HubSpec hub;
@@ -248,6 +254,13 @@ public:
         for (int i = 0; i < n; ++i)
         {
             const double x = excPos < excLen ? (double) exc[(size_t) excPos++] : 0.0;
+            if (dampLeft > 0)
+            {
+                --dampLeft;
+                const double kd = 1.0 / (0.008 * sr);
+                h.loss.g += (gTgtH - h.loss.g) * kd; v.loss.g += (gTgtV - v.loss.g) * kd;
+                if (dampLeft == 0) { h.loss.g = gTgtH; v.loss.g = gTgtV; }
+            }
             const auto yh = h.tick (x * 0.82), yv = v.tick (x * 0.42);
             double y = yh + (Electric ? 0.25 : 0.55) * yv;
             if constexpr (Electric)
@@ -261,7 +274,7 @@ public:
                 const auto neck = read (pickNeck), bridge = read (pickBridge);
                 y = pickupSel == 0 ? neck : pickupSel == 2 ? bridge * 1.35 : 0.65 * (neck + bridge * 1.2);
             }
-            if (relNoise > 1.0e-6) { relLp += (nz.next() - relLp) * 0.15; y += relLp * relNoise * noiseAmt; relNoise *= 0.996; }
+            if (relNoise > 1.0e-6) { relRise += (1.0 - relRise) * (1.0 / (0.003 * sr)); relLp += (nz.next() - relLp) * 0.15; y += relLp * relNoise * relRise * noiseAmt; relNoise *= 0.996; }
             y *= outGain;
             if constexpr (Electric) y = ampStage (y);
             L[i] += (float) (y * gl);
@@ -333,7 +346,7 @@ private:
         // étouffé de la paume : la chair touche la corde près du chevalet (tenue et aigus coupés)
         t60 = t60 * (1.0 - 0.93 * muteAmt); t60h = t60h * (1.0 - 0.97 * muteAmt);
         t60h = std::clamp (t60h, 0.02, t60);
-        h.clear(); v.clear();
+        h.clear(); v.clear(); dampLeft = 0;
         h.tune (f0, B, t60, t60h, sr);
         vDetune = std::pow (2.0, 0.35 / 1200.0);                       // plan perpendiculaire : un peu plus haut
         v.tune (f0 * vDetune, B, t60 * 0.6, t60h * 0.6, sr);
@@ -407,11 +420,16 @@ private:
     {
         // la main lâche la note : la corde est étouffée (pulpe), petit bruit
         const auto t = std::max (0.02, p[gtr::release] * 0.001);
-        h.loss.g = std::min (h.loss.g, std::pow (10.0, -3.0 / (t * h.hz)));
-        v.loss.g = std::min (v.loss.g, std::pow (10.0, -3.0 / (t * 0.8 * v.hz)));
-        relNoise = 0.004 * (0.4 + velocity);
+        // 4 déc. 2026 (Henrico : « petit craquement ») : le doigt se pose en 8 ms (le saut de perte d'un coup claquait),
+        // et le petit bruit du doigt monte en 3 ms au lieu de partir d'un coup
+        gTgtH = std::min (h.loss.g, std::pow (10.0, -3.0 / (t * h.hz)));
+        gTgtV = std::min (v.loss.g, std::pow (10.0, -3.0 / (t * 0.8 * v.hz)));
+        dampLeft = (int) (0.04 * sr);
+        relNoise = 0.004 * (0.4 + velocity); relRise = 0.0;
     }
 
+    double gTgtH = 0.999, gTgtV = 0.999, relRise = 0.0;
+    int dampLeft = 0;                          // 4 déc. 2026 : doigt en train de se poser (échantillons)
     double sr = 48000.0, curHz = 110.0, vDetune = 1.0, outGain = 0.6, relNoise = 0.0, relLp = 0.0, pickNeck = 0.26, pickBridge = 0.085;
     GuitarString h, v;
     phys::Biquad vPk, vPre, vAa;
@@ -516,8 +534,9 @@ public:
     {
         Base::prepare (s, b);
         chorusFx.prepare (s);
-        sb.prepare (s);
+        sb.prepare (s); roomFx.prepare (s); lastDist = -1.0f;
         ready = false;
+        limAtk = 1.0 - std::exp (-1.0 / (0.0003 * s)); limRel = 1.0 - std::exp (-1.0 / (0.08 * s)); limG = 1.0;
         for (auto& q : queue) q = {};
         for (auto& in : inbox) in = {};
         for (auto& g : groups) g = {};
@@ -753,6 +772,12 @@ protected:
         g = {};
     }
 
+    static double safePeak (double x) noexcept
+    {
+        const auto a = std::abs (x);
+        return a < 0.95 ? x : std::copysign (0.95 + 0.05 * std::tanh ((a - 0.95) / 0.05), x);
+    }
+    double limG = 1.0, limAtk = 0.07, limRel = 0.0003;
     static double softPeak (double x) noexcept
     {
         const auto a = std::abs (x);
@@ -810,17 +835,42 @@ protected:
                 p3L.peak (3500.0, 0.9, st ? 2.0 : 5.0, this->sr); p3R.peak (3500.0, 0.9, st ? 2.0 : 5.0, this->sr);   // + 2e référence (« Road Trippin' ») : brillance des cordes vers 3-5 kHz
                 prL.highShelf (2400.0, st ? 5.0 : 10.5, this->sr); prR.highShelf (2400.0, st ? 5.0 : 10.5, this->sr);
                 sb.setDecay (0.35, 0.08);
+                // capteur sous le chevalet : la corde presque sans la caisse, médium nasillard, aigus coupés
+                pzHpL.highpass (90.0, 0.7, this->sr); pzHpR.highpass (90.0, 0.7, this->sr);
+                pzPkL.peak (1200.0, 1.0, 4.0, this->sr); pzPkR.peak (1200.0, 1.0, 4.0, this->sr);
+                pzLpL.lowpass (7000.0, 0.7, this->sr); pzLpR.lowpass (7000.0, 0.7, this->sr);
+                roomFx.setDecay (0.7, 0.25);
                 lastSize = p[bodySize]; ready = true;
             }
             const auto wet = p[body] / 100.0;
+            const int micSel = std::clamp ((int) std::lround (p[mic]), 0, 2);
+            const double micW = micSel == 1 ? 0.0 : micSel == 2 ? 0.55 : 1.0, pzW = 1.0 - micW;
+            if (p[micDist] != lastDist) { const double prox = (40.0 - p[micDist]) / 40.0 * 3.0; pxL.lowShelf (160.0, prox, this->sr); pxR.lowShelf (160.0, prox, this->sr); lastDist = p[micDist]; }
+            const double roomW = std::min (1.0, p[room] / 100.0 * 0.6 + std::max (0.0, (p[micDist] - 40.0) / 60.0) * 0.15);
             for (int i = 0; i < n; ++i)
             {
                 double l = L[i], r = R[i], bl = 0.0, br = 0.0;
                 for (int k = 0; k < 8; ++k) { bl += bodyL[(size_t) k].process (l) * bodyG[(size_t) k]; br += bodyR[(size_t) k].process (r) * bodyG[(size_t) k]; }
                 double al, ar; sb.process (l * 0.5, r * 0.5, al, ar);
+                const double dl = l, dr = r;
                 l = p3L.process (prL.process (mdL.process (lsL.process (hpL.process (l * (1.0 - 0.35 * wet) + wet * (bl * 1.6 + al * 0.35))))));
                 r = p3R.process (prR.process (mdR.process (lsR.process (hpR.process (r * (1.0 - 0.35 * wet) + wet * (br * 1.6 + ar * 0.35))))));
-                L[i] = (float) softPeak (l * out); R[i] = (float) softPeak (r * out);   // 3 déc. : les crêtes des accords grattés arrondies (pas d'écrêtage)
+                l = pxL.process (l); r = pxR.process (r);
+                if (pzW > 0.0)
+                {
+                    const double ql = pzLpL.process (pzPkL.process (pzHpL.process (dl * 1.8 + wet * bl * 0.3)));
+                    const double qr = pzLpR.process (pzPkR.process (pzHpR.process (dr * 1.8 + wet * br * 0.3)));
+                    l = micW * l + pzW * ql; r = micW * r + pzW * qr;
+                }
+                if (roomW > 0.001) { double rl, rr; roomFx.process (l * 0.4, r * 0.4, rl, rr); l += roomW * rl; r += roomW * rr; }
+                // 4 déc. 2026 (Henrico : « petit craquement » du nylon) : l'arrondi des crêtes se faisait échantillon par échantillon,
+                // sur un son aux aigus poussés (+15 dB) : il déformait les attaques (craquement). Un limiteur à enveloppe
+                // (attaque 0,3 ms, retour 80 ms) baisse le gain en douceur ; l'arrondi ne reste qu'en sécurité au-dessus de 0,95
+                l *= out; r *= out;
+                const double pk = std::max (std::abs (l), std::abs (r));
+                const double want = pk > 0.75 ? 0.75 / pk : 1.0;
+                limG = want < limG ? limG + (want - limG) * limAtk : limG + (want - limG) * limRel;
+                L[i] = (float) safePeak (l * limG); R[i] = (float) safePeak (r * limG);
             }
         }
         else
@@ -862,7 +912,9 @@ private:
     BbdChorus chorusFx;
     std::array<phys::Reso, 8> bodyL {}, bodyR {};
     std::array<double, 8> bodyG {};
-    phys::Soundboard sb;
+    phys::Soundboard sb, roomFx;
+    phys::Biquad pzHpL, pzHpR, pzPkL, pzPkR, pzLpL, pzLpR, pxL, pxR;
+    float lastDist = -1.0f;
     phys::Biquad hpL, hpR, bL, bR, mL, mR, tL, tR, cab1L, cab1R, cab2L, cab2R, cab3L, cab3R, bodyShL, bodyShR, lsL, lsR, prL, prR, mdL, mdR, p3L, p3R;
     std::array<std::array<phys::Biquad, 4>, 2> eqB {};
     std::array<float, 4> eqLast { 99.0f, 99.0f, 99.0f, 99.0f };

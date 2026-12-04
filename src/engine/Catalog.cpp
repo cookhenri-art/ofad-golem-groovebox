@@ -43,6 +43,7 @@
 #include "../instruments/ElectricPiano.h"
 #include "../instruments/AcousticPiano.h"
 #include "../instruments/Guitars.h"
+#include "../instruments/AcidCrunch.h"
 #include "../effects/Distortion.h"
 #include "../effects/Delay.h"
 #include "../effects/Reverb.h"
@@ -129,6 +130,7 @@ namespace
             { [] { return &piano::desc(); },       [] { return std::make_unique<PianoSynth>(); } },    // 1.5 : piano de concert
             { [] { return &gtr::nylonDesc(); },    [] { return std::make_unique<NylonGuitar>(); } },   // 1.5 : guitare nylon
             { [] { return &gtr::electricDesc(); }, [] { return std::make_unique<ElectricGuitar>(); } },// 1.5 : guitare électrique
+            { [] { return &crunch::desc(); },     [] { return std::make_unique<AcidCrunch>(); } },   // 1.5 : Acid Crunch
         };
         return e;
     }

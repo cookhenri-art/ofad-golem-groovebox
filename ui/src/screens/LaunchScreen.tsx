@@ -34,6 +34,7 @@ export function LaunchScreen() {
   const pageRows = Array.from({ length: ROW_PAGE }, (_, i) => rowPage * ROW_PAGE + i);
   const [copyFrom, setCopyFrom] = useState<{ track: number; pattern: number } | null>(null);
   const [rowCopy, setRowCopy] = useState<number | null>(null);
+  const [rowInsert, setRowInsert] = useState(false); // 4 déc. 2026 : la rangée copiée s'insère au-dessus de celle qu'on touche
   const [confirmClear, setConfirmClear] = useState(false);
   const view = useStore((s) => s.ui.launchView);
   const all = useStore((s) => s.ui.launchAll); // les 16 pistes en défilement (réglage)
@@ -173,7 +174,7 @@ export function LaunchScreen() {
             <div key={p} className="launch-row" style={{ display: "contents" }}>
               <button type="button" className={`launch-rowbtn${row === p ? " is-sel" : ""}${rowCopy === p ? " is-source" : ""}${rowCopy !== null && rowCopy !== p ? " is-target" : ""}`}
                 onClick={() => {
-                  if (rowCopy !== null) { if (rowCopy !== p) void actions.copyRow(rowCopy, p); setRowCopy(null); setRow(p); return; }
+                  if (rowCopy !== null) { if (rowInsert) void actions.insertRow(rowCopy, p); else if (rowCopy !== p) void actions.copyRow(rowCopy, p); setRowCopy(null); setRowInsert(false); setRow(p); return; }
                   setRow(p); setConfirmClear(false); void actions.launchRow(p);
                 }}
                 title={`Lancer ${name} sur toutes les pistes${(launch.rowScenes[p] ?? -1) >= 0 ? ` et la scène ${launch.rowScenes[p] + 1}` : ""}`}>
@@ -222,9 +223,11 @@ export function LaunchScreen() {
           <button type="button" className="touch touch--quiet" onClick={() => void actions.clearPattern(ft, editing)}>Effacer le pattern {PATTERN_NAMES[editing]}</button>
           <button type="button" className="touch touch--quiet" onClick={() => setUi({ screen: "sequence" })}>Éditer dans SÉQUENCE</button>
           <span className="launch-sep" aria-hidden />
-          <button type="button" className={`touch${rowCopy !== null ? " touch--on" : ""}`} onClick={() => { setRowCopy(rowCopy !== null ? null : row); setConfirmClear(false); setCopyFrom(null); }}>
-            {rowCopy !== null ? `Rangée ${PATTERN_NAMES[rowCopy]} vers… touchez une rangée` : `Copier la rangée ${PATTERN_NAMES[row]}`}
+          <button type="button" className={`touch${rowCopy !== null ? " touch--on" : ""}`} onClick={() => { setRowCopy(rowCopy !== null ? null : row); setRowInsert(false); setConfirmClear(false); setCopyFrom(null); }}>
+            {rowCopy !== null ? (rowInsert ? `Rangée ${PATTERN_NAMES[rowCopy]} : touchez la rangée au-dessus de laquelle l'insérer` : `Rangée ${PATTERN_NAMES[rowCopy]} vers… touchez une rangée`) : `Copier la rangée ${PATTERN_NAMES[row]}`}
           </button>
+          {rowCopy !== null && <button type="button" className={`touch${rowInsert ? " touch--on" : " touch--quiet"}`} onClick={() => setRowInsert(!rowInsert)}
+            title="Au lieu de remplacer la rangée touchée, la copie s'insère juste au-dessus : les rangées suivantes descendent d'une lettre (la dernière, P, est remplacée)">Insérer au-dessus</button>}
           {confirmClear
             ? <>
                 <button type="button" className="touch touch--on" onClick={() => { void actions.clearRow(row); setConfirmClear(false); }}>Effacer {PATTERN_NAMES[row]} sur les 16 pistes</button>

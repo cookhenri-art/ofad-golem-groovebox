@@ -2583,93 +2583,197 @@ const myc: FaceLayout = {
 
 
 // 1.5 (3 déc. 2026) : pianos et guitares (modèles physiques ; dessin propre, aucune façade existante reprise)
+// 4 déc. 2026 (Henrico) : pianos et guitares d'après la maquette — rendu 3D de l'instrument en tête, boutons en relief de
+// matières différentes (crème, ivoire, cuivre, laiton, bronze, noir), vumètre et volume à droite, rangée de boutons en bas
+const MA_OUT: Panel = { title: "Sortie", cols: 1, grow: 0.55, custom: "vu", ctl: [{ id: "level", k: "big", label: "Volume", knob: "ma-noir" }] };
 const epiano: FaceLayout = {
   theme: "tiges",
   wheels: true,
   pages: [{ id: "sound", label: "Son", rows: [[
-    { title: "Mécanique", cols: 4, grow: 1.2, ctl: [
-      { id: "model", k: "vswitch", label: "Modèle", short: ["Tiges", "Lames"] }, { id: "hardness", k: "big", label: "Dureté" },
-      { id: "bell", label: "Métal", tip: "Le tintement des modes aigus de la tige (la « cloche »)" }, { id: "tonebar", label: "Barre" },
-      { id: "click", label: "Claquement", tip: "Le petit clic de l'attaque" }, { id: "decay", label: "Tenue" }, { id: "detune", k: "small", label: "Battement" }, { id: "tune", k: "small", label: "Accord" },
+    { title: "Mécanique", cols: 4, grow: 1.3, ctl: [
+      { id: "model", k: "vswitch", label: "Modèle", short: ["Tiges", "Lames"] }, { id: "hardness", k: "big", label: "Dureté", knob: "ma-creme" },
+      { id: "bell", k: "big", label: "Métal", knob: "ma-laiton", tip: "Le tintement des modes aigus de la tige (la « cloche »)" }, { id: "tonebar", k: "big", label: "Barre", knob: "ma-laiton" },
+      { id: "click", k: "big", label: "Claquement", knob: "ma-cuivre", tip: "Le petit clic de l'attaque" }, { id: "decay", k: "big", label: "Tenue", knob: "ma-bronze" }, { id: "detune", k: "small", label: "Battement", knob: "ma-bronze" }, { id: "tune", k: "small", label: "Accord", knob: "ma-noir" },
     ] },
     { title: "Micro et touche", cols: 3, grow: 1, ctl: [
-      { id: "pickdist", k: "big", label: "Distance du micro", tip: "Proche : plus de grognement" }, { id: "voicing", label: "Alignement" }, { id: "dyn", label: "Dynamique" },
-      { id: "release", k: "small", label: "Étouffoir" }, { id: "hamnoise", k: "small", label: "Bruit marteau" }, { id: "relnoise", k: "small", label: "Bruit étouffoir" },
+      { id: "pickdist", k: "big", label: "Distance du micro", knob: "ma-ivoire", tip: "Proche : plus de grognement" }, { id: "voicing", k: "big", label: "Alignement", knob: "ma-cuivre" }, { id: "dyn", k: "big", label: "Toucher", knob: "ma-cuivre" },
+      { id: "release", k: "small", label: "Étouffoir", knob: "ma-noir" }, { id: "hamnoise", k: "small", label: "Bruit marteau", knob: "ma-noir" }, { id: "relnoise", k: "small", label: "Bruit étouffoir", knob: "ma-noir" },
     ] },
     { title: "Couleur", cols: 3, grow: 1, ctl: [
-      { id: "fm", k: "big", label: "Couleur FM" }, { id: "air", label: "Air" }, { id: "drive", label: "Préampli" },
-      { id: "bass", k: "small", label: "Grave" }, { id: "treble", k: "small", label: "Aigu" },
+      { id: "fm", k: "big", label: "Couleur FM", knob: "ma-ivoire" }, { id: "air", k: "big", label: "Air", knob: "ma-cuivre" }, { id: "drive", k: "big", label: "Préampli", knob: "ma-laiton" },
+      { id: "bass", k: "small", label: "Grave", knob: "ma-noir" }, { id: "treble", k: "small", label: "Aigu", knob: "ma-noir" },
     ] },
+    MA_OUT,
   ], [
-    { title: "Trémolo et chorus", cols: 5, grow: 1.4, ctl: [
-      { id: "trem", k: "big", label: "Trémolo" }, { id: "tremrate", label: "Vitesse", dimUnless: { id: "tremsync", eq: 0 } }, { id: "tremsync", k: "menu", label: "Synchro" },
-      { id: "chorus", label: "Chorus" }, { id: "width", label: "Largeur" },
+    { title: "Trémolo et chorus", cols: 5, grow: 1, ctl: [
+      { id: "trem", k: "big", label: "Trémolo", knob: "ma-creme" }, { id: "tremrate", k: "big", label: "Vitesse", knob: "ma-cuivre", dimUnless: { id: "tremsync", eq: 0 } }, { id: "tremsync", k: "menu", label: "Synchro" },
+      { id: "chorus", k: "big", label: "Chorus", knob: "ma-laiton" }, { id: "width", k: "big", label: "Largeur", knob: "ma-cuivre" },
     ] },
-    { title: "Sortie", cols: 1, grow: 0.4, ctl: [{ id: "level", k: "big", label: "Niveau" }] },
   ]] }],
 };
 const piano: FaceLayout = {
   theme: "concert",
   wheels: true,
-  pages: [{ id: "sound", label: "Son", rows: [[
-    { title: "Marteaux et cordes", cols: 4, grow: 1.4, ctl: [
-      { id: "hardness", k: "big", label: "Feutres", tip: "Dureté des feutres des marteaux : plus dur, plus brillant" }, { id: "dyn", label: "Dynamique" }, { id: "unison", label: "Unisson", tip: "Léger désaccord entre les cordes d'une même note (chœur)" },
-      { id: "inharm", label: "Raideur", tip: "Inharmonicité des cordes (100 % : un piano de concert)" }, { id: "stretch", label: "Accord étiré" }, { id: "soft", k: "toggle", label: "Sourdine", on: 1 }, { id: "tune", k: "small", label: "Accord" },
+  pages: [{ id: "sound", label: "Son", hero: { img: "ma-hero-concert", h: 230, label: "Rendu 3D : intérieur du piano, cordes, cadre doré, clavier" }, rows: [[
+    { title: "Marteau", cols: 3, grow: 1, ctl: [
+      { id: "hardness", k: "big", label: "Dureté", knob: "ma-creme", tip: "Dureté des feutres des marteaux : plus dur, plus brillant" }, { id: "dyn", k: "big", label: "Toucher", knob: "ma-cuivre" },
+      { id: "lid", k: "big", label: "Couvercle", knob: "ma-cuivre", tip: "Ouvert : plus d'aigus" },
     ] },
-    { title: "Caisse", cols: 3, grow: 1, ctl: [
-      { id: "lid", k: "big", label: "Couvercle", tip: "Ouvert : plus d'aigus" }, { id: "body", label: "Table d'harmonie" }, { id: "width", label: "Largeur" },
+    { title: "Cordes", cols: 3, grow: 1, ctl: [
+      { id: "stretch", k: "big", label: "Accordage étiré", knob: "ma-bronze" }, { id: "unison", k: "big", label: "Chœurs", knob: "ma-bronze", tip: "Léger désaccord entre les cordes d'une même note" },
+      { id: "sustain", k: "big", label: "Résonance", knob: "ma-laiton" },
     ] },
-    { title: "Jeu", cols: 3, grow: 1, ctl: [
-      { id: "sustain", k: "big", label: "Résonance" }, { id: "release", label: "Étouffoirs" }, { id: "noise", label: "Mécanique", tip: "Bruits de la mécanique (marteaux, étouffoirs)" },
+    { title: "Table et micros", cols: 3, grow: 1, ctl: [
+      { id: "body", k: "big", label: "Table d'harmonie", knob: "ma-ivoire" }, { id: "width", k: "big", label: "Largeur", knob: "ma-cuivre" },
+      { id: "noise", k: "big", label: "Mécanique", knob: "ma-noir", tip: "Bruits de la mécanique (marteaux, étouffoirs)" },
     ] },
-    { title: "Sortie", cols: 1, grow: 0.4, ctl: [{ id: "level", k: "big", label: "Niveau" }] },
+    MA_OUT,
+  ], [
+    { title: "Pédales et réglages", cols: 4, grow: 1, ctl: [
+      { id: "soft", k: "toggle", label: "Una corda", on: 1, tip: "Sourdine : le marteau frappe une corde de moins" },
+      { id: "release", k: "small", label: "Étouffoirs", knob: "ma-noir" }, { id: "inharm", k: "small", label: "Raideur", knob: "ma-noir", tip: "Inharmonicité des cordes (100 % : un piano de concert)" },
+      { id: "tune", k: "small", label: "Accord", knob: "ma-noir" },
+    ] },
   ]] }],
 };
-const GTR_PLAY = (): Panel => ({ title: "Jeu", cols: 5, grow: 1.6, ctl: [
-  { id: "style", k: "menu", label: "Style de jeu", tip: "Plaqué : chaque accord gratté une fois. Les autres : l'accord tenu est joué en rythme, au tempo (arpège aux doigts, picking pouce alterné, basse + accord, grattage rythmique)" },
-  { id: "stylerate", k: "menu", label: "Valeur", dimUnless: { id: "style", in: [1, 2, 3, 4], msg: "Pour un style de jeu en rythme" } },
-  { id: "pluck", k: "vswitch", label: "Attaque", short: ["Pulpe", "Ongle", "Médiator"] },
-  { id: "chords", k: "switch", label: "Accords", short: ["Tels quels", "Guitariste"], tip: "Guitariste : l'accord du clavier est rejoué comme sur une guitare (une note par corde, positions ouvertes ou barrées)" },
-  { id: "strum", label: "Grattage", tip: "Le temps de la main sur l'accord" }, { id: "strumdir", k: "menu", label: "Sens" },
-  { id: "position", label: "Position", tip: "Où l'on pince la corde : près du chevalet, plus brillant" }, { id: "dyn", label: "Dynamique" },
-  { id: "playmode", k: "switch", label: "Jeu", short: ["Poly", "Mono lié"] }, { id: "noise", k: "small", label: "Bruits de doigts" },
-] });
 const GTR_EQ: Panel = { title: "Égaliseur", cols: 4, grow: 1, ctl: [
   { id: "eqlow", k: "fader", label: "Grave" }, { id: "eqlowmid", k: "fader", label: "Bas-méd." }, { id: "eqhighmid", k: "fader", label: "Haut-méd." }, { id: "eqhigh", k: "fader", label: "Aigu" },
 ] };
 const gtrny: FaceLayout = {
   theme: "nylon",
   wheels: true,
-  pages: [{ id: "sound", label: "Son", rows: [[
-    GTR_PLAY(),
-    { title: "Cordes", cols: 3, grow: 1, ctl: [
-      { id: "strings", k: "switch", label: "Cordes", short: ["Nylon", "Acier"] }, { id: "bright", k: "big", label: "Brillance" }, { id: "sustain", label: "Tenue" },
-      { id: "mute", label: "Étouffé" }, { id: "release", k: "small", label: "Relâchement" }, { id: "tune", k: "small", label: "Accord" },
+  pages: [{ id: "sound", label: "Son", hero: { img: "ma-hero-nylon", h: 210, pos: "20% 40%", label: "Rendu 3D : guitare classique, table d'épicéa, rosace" }, rows: [[
+    { title: "Main droite", cols: 3, grow: 1.1, ctl: [
+      { id: "pluck", k: "vswitch", label: "Attaque", short: ["Pulpe", "Ongle", "Médiator"] }, { id: "position", k: "big", label: "Point d'attaque", knob: "ma-creme", tip: "Où l'on pince la corde : près du chevalet, plus brillant" },
+      { id: "dyn", k: "big", label: "Dynamique", knob: "ma-cuivre" }, { id: "strum", k: "big", label: "Grattage", knob: "ma-cuivre", tip: "Le temps de la main sur l'accord" }, { id: "noise", k: "small", label: "Bruits de doigts", knob: "ma-noir" },
     ] },
+    { title: "Cordes", cols: 3, grow: 1, ctl: [
+      { id: "strings", k: "switch", label: "Cordes", short: ["Nylon", "Acier"] }, { id: "bright", k: "big", label: "Brillance", knob: "ma-bronze" }, { id: "sustain", k: "big", label: "Tenue", knob: "ma-laiton" },
+      { id: "mute", k: "big", label: "Étouffé", knob: "ma-bronze" }, { id: "release", k: "small", label: "Relâchement", knob: "ma-noir" }, { id: "tune", k: "small", label: "Accord", knob: "ma-noir" },
+    ] },
+    { title: "Caisse et micro", cols: 3, grow: 1.1, ctl: [
+      { id: "bodysize", k: "big", label: "Taille de caisse", knob: "ma-ivoire" }, { id: "body", k: "big", label: "Caisse", knob: "ma-cuivre" }, { id: "mic", k: "vswitch", label: "Prise", short: ["Micro", "Capteur", "Les deux"] },
+      { id: "micdist", k: "big", label: "Distance", knob: "ma-cuivre" }, { id: "room", k: "big", label: "Pièce", knob: "ma-noir" }, { id: "width", k: "small", label: "Largeur", knob: "ma-noir" },
+    ] },
+    MA_OUT,
   ], [
-    { title: "Caisse", cols: 3, grow: 1, ctl: [{ id: "body", k: "big", label: "Caisse" }, { id: "bodysize", label: "Taille" }, { id: "width", label: "Largeur" }] },
+    { title: "Jeu", cols: 5, grow: 1.6, ctl: [
+      { id: "style", k: "menu", label: "Style de jeu", tip: "Plaqué : chaque accord gratté une fois. Les autres : l'accord tenu est joué en rythme, au tempo (arpège aux doigts, picking pouce alterné, basse + accord, grattage rythmique)" },
+      { id: "stylerate", k: "menu", label: "Valeur", dimUnless: { id: "style", in: [1, 2, 3, 4], msg: "Pour un style de jeu en rythme" } },
+      { id: "strumdir", k: "menu", label: "Sens" },
+      { id: "chords", k: "switch", label: "Accords", short: ["Tels quels", "Guitariste"], tip: "Guitariste : l'accord du clavier est rejoué comme sur une guitare (une note par corde, positions ouvertes ou barrées)" },
+      { id: "playmode", k: "switch", label: "Jeu", short: ["Poly", "Mono lié"] },
+    ] },
     GTR_EQ,
-    { title: "Sortie", cols: 1, grow: 0.4, ctl: [{ id: "level", k: "big", label: "Niveau" }] },
   ]] }],
 };
 const gtrel: FaceLayout = {
   theme: "electrique",
   wheels: true,
-  pages: [{ id: "sound", label: "Son", rows: [[
-    GTR_PLAY(),
-    { title: "Cordes et micros", cols: 4, grow: 1.2, ctl: [
-      { id: "pickup", k: "vswitch", label: "Micro", short: ["Manche", "Les deux", "Chevalet"] }, { id: "coil", k: "switch", label: "Bobinage", short: ["Simple", "Double"] },
-      { id: "tone", k: "big", label: "Ton" }, { id: "bright", label: "Brillance" }, { id: "sustain", label: "Tenue" }, { id: "mute", label: "Étouffé" },
-      { id: "release", k: "small", label: "Relâchement" }, { id: "tune", k: "small", label: "Accord" },
+  pages: [{ id: "sound", label: "Son", hero: { img: "ma-hero-electrique", h: 210, pos: "15% 40%", label: "Rendu 3D : guitare électrique, table flammée, micros" }, rows: [[
+    { title: "Jeu", cols: 3, grow: 1.1, ctl: [
+      { id: "pluck", k: "vswitch", label: "Attaque", short: ["Pulpe", "Ongle", "Médiator"] }, { id: "position", k: "big", label: "Point d'attaque", knob: "ma-creme", tip: "Où l'on pince la corde : près du chevalet, plus brillant" },
+      { id: "dyn", k: "big", label: "Dynamique", knob: "ma-cuivre" }, { id: "strum", k: "big", label: "Grattage", knob: "ma-cuivre", tip: "Le temps de la main sur l'accord" }, { id: "noise", k: "small", label: "Bruits de doigts", knob: "ma-noir" },
     ] },
+    { title: "Micros et corde", cols: 4, grow: 1.3, ctl: [
+      { id: "pickup", k: "vswitch", label: "Micro", short: ["Manche", "Les deux", "Chevalet"] }, { id: "coil", k: "switch", label: "Bobinage", short: ["Simple", "Double"] },
+      { id: "tone", k: "big", label: "Ton", knob: "ma-ivoire" }, { id: "bright", k: "big", label: "Brillance", knob: "ma-bronze" }, { id: "sustain", k: "big", label: "Tenue", knob: "ma-laiton" }, { id: "mute", k: "big", label: "Étouffé", knob: "ma-bronze" },
+      { id: "release", k: "small", label: "Relâchement", knob: "ma-noir" }, { id: "tune", k: "small", label: "Accord", knob: "ma-noir" },
+    ] },
+    { title: "Ampli", cols: 4, grow: 1.4, ctl: [
+      { id: "ampmode", k: "vswitch", label: "Ampli", short: ["Clair", "Crunch", "Saturé"] }, { id: "gain", k: "big", label: "Gain", knob: "ma-creme" },
+      { id: "ampbass", k: "big", label: "Grave", knob: "ma-cuivre" }, { id: "ampmid", k: "big", label: "Médium", knob: "ma-cuivre" }, { id: "amptreble", k: "big", label: "Aigu", knob: "ma-cuivre" },
+      { id: "chorus", k: "big", label: "Chorus", knob: "ma-laiton" }, { id: "width", k: "small", label: "Largeur", knob: "ma-noir" },
+    ] },
+    MA_OUT,
   ], [
-    { title: "Ampli", cols: 6, grow: 1.6, ctl: [
-      { id: "ampmode", k: "vswitch", label: "Ampli", short: ["Clair", "Crunch", "Saturé"] }, { id: "gain", k: "big", label: "Gain" },
-      { id: "ampbass", label: "Grave" }, { id: "ampmid", label: "Médium" }, { id: "amptreble", label: "Aigu" }, { id: "chorus", label: "Chorus" }, { id: "width", k: "small", label: "Largeur" },
+    { title: "Jeu en rythme", cols: 5, grow: 1.6, ctl: [
+      { id: "style", k: "menu", label: "Style de jeu", tip: "Plaqué : chaque accord gratté une fois. Les autres : l'accord tenu est joué en rythme, au tempo (arpège aux doigts, picking pouce alterné, basse + accord, grattage rythmique)" },
+      { id: "stylerate", k: "menu", label: "Valeur", dimUnless: { id: "style", in: [1, 2, 3, 4], msg: "Pour un style de jeu en rythme" } },
+      { id: "strumdir", k: "menu", label: "Sens" },
+      { id: "chords", k: "switch", label: "Accords", short: ["Tels quels", "Guitariste"], tip: "Guitariste : l'accord du clavier est rejoué comme sur une guitare (une note par corde, positions ouvertes ou barrées)" },
+      { id: "playmode", k: "switch", label: "Jeu", short: ["Poly", "Mono lié"] },
     ] },
     GTR_EQ,
-    { title: "Sortie", cols: 1, grow: 0.4, ctl: [{ id: "level", k: "big", label: "Niveau" }] },
   ]] }],
 };
 
-export const FACE_LAYOUTS: Record<string, FaceLayout> = { mono, acid, drumA, drum80, drum90, poly5, polyj, hybrid, morph, pads, octa, ms20, sh101, blo, ob6, orbit, fm6, fm4, fmx, muse, hots, lyra, bitm, drumImp, drumNrv, dfam, voc16, vocstr, vocspec, vocsyn, sampler, keys, sp, gluta, gooddoc, gooddoc2, fmplayer, microton, kickforge, gamer, croc, myc, epiano, piano, gtrny, gtrel };
+/** 1.5 : Acid Crunch — la rangée de la basse acide en tête (forme, coupure, résonance, modulation,
+    déclin, accent), puis l'accent détaillé, le glissé et le vibrato, la distorsion, l'écho, le calibrage. */
+const crunch: FaceLayout = {
+  theme: "crunch",
+  pages: [
+    {
+      id: "sound", label: "Son",
+      rows: [
+        [
+          { title: "Oscillateur", cols: 3, grow: 0.9, ctl: [
+            { id: "wave", k: "big", label: "Scie ↔ carré" }, { id: "sq303", k: "toggle", label: "Carré fidèle" }, { id: "sub", k: "big", label: "Sous-osc." },
+            { id: "oct", k: "switch", label: "Octave", short: ["-2", "-1", "0", "+1", "+2"] }, { id: "tune", k: "small", label: "Accord" }, { id: "fine", k: "small", label: "Fin" },
+          ] },
+          { title: "Filtre et enveloppe", cols: 6, grow: 2.4, ctl: [
+            { id: "cutoff", k: "big", label: "Coupure" }, { id: "reso", k: "big", label: "Résonance" }, { id: "envmod", k: "big", label: "Mod. env." },
+            { id: "decay", k: "big", label: "Déclin" }, { id: "accent", k: "big", label: "Accent" }, { id: "fdrive", k: "big", label: "Saturation" },
+          ] },
+          { title: "Volume", cols: 1, grow: 0.45, ctl: [{ id: "level", k: "big", label: "Volume" }] },
+        ],
+        [
+          { title: "Accent", cols: 9, grow: 1.6, ctl: [
+            { id: "attack", k: "big", label: "Attaque" }, { id: "accdecay", k: "big", label: "Déclin accent" }, { id: "mindecay", k: "big", label: "Déclin min." },
+            { id: "accvol", k: "big", label: "Accent volume" }, { id: "acccouple", k: "toggle", label: "Couplé" }, { id: "sweep", k: "big", label: "Pointu ↔ lisse" },
+            { id: "sweepres", k: "toggle", label: "Lié à la réso." }, { id: "accthr", k: "small", label: "Seuil" },
+          ] },
+          { title: "Glissé et vibrato", cols: 4, grow: 0.9, ctl: [
+            { id: "glide", k: "big", label: "Glissé" }, { id: "glidemode", k: "switch", label: "Courbe", short: ["Temps", "Vitesse"] },
+            { id: "vibspeed", k: "big", label: "Vib. vitesse" }, { id: "vibdepth", k: "big", label: "Vib. profondeur" },
+          ] },
+        ],
+        [
+          { title: "Pas de la séquence · note, octave, vélocité, durée, accent, glissé", cols: 1, grow: 1, ctl: [], custom: "steps303" },
+        ],
+      ],
+    },
+    {
+      id: "more", label: "Filtre et ampli",
+      rows: [
+        [
+          { title: "Filtre", cols: 4, grow: 1.2, ctl: [
+            { id: "range", k: "switch", label: "Plage", short: ["Étendue", "D'origine"] }, { id: "hp", k: "big", label: "Passe-haut" }, { id: "keytrack", k: "big", label: "Suivi clavier" },
+          ] },
+          { title: "Largeur d'impulsion", cols: 3, grow: 1, ctl: [{ id: "pw", k: "big", label: "Largeur" }, { id: "lfopw", k: "big", label: "LFO → largeur" }, { id: "lforate", k: "big", label: "Vitesse LFO" }] },
+          { title: "Ampli", cols: 4, grow: 1.2, ctl: [
+            { id: "ampdecay", k: "big", label: "Déclin ampli" }, { id: "smooth", k: "big", label: "Adoucissement" }, { id: "clicks", k: "toggle", label: "Clics" }, { id: "noise", k: "big", label: "Souffle" },
+          ] },
+        ],
+        [
+          { title: "Jeu en direct", cols: 3, grow: 0.8, ctl: [
+            { id: "facc", k: "toggle", label: "Forcer l'accent" }, { id: "fglide", k: "toggle", label: "Forcer le glissé" }, { id: "fvib", k: "toggle", label: "Forcer le vibrato" },
+          ] },
+          { title: "Calibrage (sous le capot)", cols: 7, grow: 2, ctl: [
+            { id: "calcut", k: "small", label: "Coupure de base" }, { id: "calhp", k: "small", label: "Passe-haut d'entrée" }, { id: "calaccf", k: "small", label: "Accent filtre" },
+            { id: "calacca", k: "small", label: "Accent volume" }, { id: "calacct", k: "small", label: "Temps de l'accent" }, { id: "calvoct", k: "small", label: "Volts / octave" },
+            { id: "calsq", k: "small", label: "Largeur du carré" },
+          ] },
+        ],
+      ],
+    },
+    {
+      id: "fx", label: "Distorsion et écho",
+      rows: [
+        [
+          { title: "Distorsion", cols: 5, grow: 2, ctl: [
+            { id: "dact", k: "toggle", label: "Marche" }, { id: "dmodel", k: "menu", label: "Modèle" }, { id: "ddrive", k: "big", label: "Drive" },
+            { id: "dcolor", k: "big", label: "Couleur" }, { id: "dtone", k: "big", label: "Tonalité" },
+            { id: "dhp", k: "small", label: "Passe-haut" }, { id: "dcomp", k: "big", label: "Compression" }, { id: "dorder", k: "switch", label: "Compression", short: ["Avant", "Après"] },
+            { id: "dout", k: "small", label: "Sortie" },
+          ] },
+          { title: "Écho", cols: 2, grow: 0.9, ctl: [
+            { id: "emix", k: "big", label: "Écho" }, { id: "etime", k: "menu", label: "Temps" }, { id: "efb", k: "big", label: "Retour" }, { id: "ewidth", k: "big", label: "Largeur" },
+          ] },
+        ],
+      ],
+    },
+  ],
+};
+
+export const FACE_LAYOUTS: Record<string, FaceLayout> = { mono, acid, drumA, drum80, drum90, poly5, polyj, hybrid, morph, pads, octa, ms20, sh101, blo, ob6, orbit, fm6, fm4, fmx, muse, hots, lyra, bitm, drumImp, drumNrv, dfam, voc16, vocstr, vocspec, vocsyn, sampler, keys, sp, gluta, gooddoc, gooddoc2, fmplayer, microton, kickforge, gamer, croc, myc, epiano, piano, gtrny, gtrel, crunch };

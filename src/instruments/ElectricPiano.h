@@ -44,7 +44,7 @@ namespace epiano
             m.principle = "Mod\xC3\xA9lisation physique : tiges frapp\xC3\xA9" "es et barres coupl\xC3\xA9" "es lues par un micro \xC3\xA9lectromagn\xC3\xA9tique non lin\xC3\xA9" "aire, ou lames et micro \xC3\xA9lectrostatique ; marteau, \xC3\xA9touffoir, couleur FM, pr\xC3\xA9" "ampli, tr\xC3\xA9molo, chorus";
             m.params = {
                 C ("model", "Mod\xC3\xA8le", { "Tiges", "Lames" }, 0),
-                P ("level", "Niveau", "dB", -24, 6, -3.5f),
+                P ("level", "Niveau", "dB", -24, 6, -0.5f),   // 4 déc. : +3 dB (joué note à note)
                 P ("dyn", "Plage dynamique", "%", 0, 100, 65),
                 P ("hardness", "Marteau", "%", 0, 100, 40),
                 P ("bell", "M\xC3\xA9tal", "%", 0, 100, 28),
@@ -76,22 +76,22 @@ namespace epiano
                 { "fx", "Tr\xC3\xA9molo et chorus", "env", { "trem", "tremrate", "tremsync", "chorus", "width", "level" }, "global" },
             };
             m.presets = {
-                { "Tiges classique", { { "level", -3.5 } }, "Tiges" },
-                { "Tiges douces (ballade)", { { "hardness", 22 }, { "bell", 18 }, { "pickdist", 70 }, { "dyn", 55 }, { "treble", -2 }, { "air", 30 }, { "level", -3.5 } }, "Tiges" },
-                { "Tiges qui grognent", { { "hardness", 65 }, { "pickdist", 22 }, { "voicing", 55 }, { "drive", 35 }, { "bell", 35 }, { "level", -5 } }, "Tiges" },
-                { "Tiges cristallines", { { "hardness", 55 }, { "bell", 60 }, { "pickdist", 65 }, { "treble", 3 }, { "air", 45 }, { "voicing", 20 }, { "level", -3.5 } }, "Tiges" },
-                { "Tiges en trémolo (valise)", { { "trem", 50 }, { "tremrate", 4.2f }, { "width", 70 }, { "bass", 2 }, { "level", -4.5 } }, "Tiges" },
-                { "Tiges trémolo lent", { { "trem", 40 }, { "tremrate", 1.2f }, { "bell", 22 }, { "width", 80 }, { "air", 35 }, { "level", -4 } }, "Tiges" },
-                { "Tiges funk", { { "hardness", 70 }, { "pickdist", 30 }, { "decay", 35 }, { "release", 90 }, { "drive", 20 }, { "treble", 3 }, { "level", -4 } }, "Tiges" },
-                { "Tiges sombres", { { "hardness", 18 }, { "bell", 12 }, { "treble", -6 }, { "bass", 3 }, { "air", 5 }, { "level", -4 } }, "Tiges" },
-                { "Tiges électro-jazz (chorus)", { { "hardness", 35 }, { "bell", 30 }, { "chorus", 45 }, { "air", 35 }, { "trem", 20 }, { "tremrate", 3 }, { "level", -3 } }, "Tiges" },
-                { "Tiges aériennes", { { "hardness", 30 }, { "bell", 25 }, { "air", 75 }, { "chorus", 30 }, { "width", 85 }, { "pickdist", 70 }, { "level", -3 } }, "Tiges" },
-                { "Piano FM (années 80)", { { "fm", 80 }, { "bell", 20 }, { "pickdist", 75 }, { "chorus", 35 }, { "air", 40 }, { "level", -4 } }, "FM" },
-                { "Tiges et FM", { { "fm", 45 }, { "bell", 25 }, { "chorus", 25 }, { "air", 30 } }, "FM" },
-                { "Lames classique", { { "model", 1 }, { "pickdist", 45 }, { "drive", 18 }, { "bell", 30 }, { "level", -7 } }, "Lames" },
-                { "Lames qui mordent", { { "model", 1 }, { "hardness", 65 }, { "pickdist", 18 }, { "drive", 40 }, { "level", -7 } }, "Lames" },
-                { "Lames trémolo", { { "model", 1 }, { "trem", 50 }, { "tremrate", 5.5f }, { "drive", 18 }, { "level", -5 } }, "Lames" },
-                { "Lames douces", { { "model", 1 }, { "hardness", 22 }, { "pickdist", 70 }, { "drive", 5 }, { "treble", -2 }, { "level", -7.5 } }, "Lames" },
+                { "Tiges classique", { { "level", -0.5 } }, "Tiges" },
+                { "Tiges douces (ballade)", { { "hardness", 22 }, { "bell", 18 }, { "pickdist", 70 }, { "dyn", 55 }, { "treble", -2 }, { "air", 30 }, { "level", -0.5 } }, "Tiges" },
+                { "Tiges qui grognent", { { "hardness", 65 }, { "pickdist", 22 }, { "voicing", 55 }, { "drive", 35 }, { "bell", 35 }, { "level", -2 } }, "Tiges" },
+                { "Tiges cristallines", { { "hardness", 55 }, { "bell", 60 }, { "pickdist", 65 }, { "treble", 3 }, { "air", 45 }, { "voicing", 20 }, { "level", -0.5 } }, "Tiges" },
+                { "Tiges en trémolo (valise)", { { "trem", 50 }, { "tremrate", 4.2f }, { "width", 70 }, { "bass", 2 }, { "level", -1.5 } }, "Tiges" },
+                { "Tiges trémolo lent", { { "trem", 40 }, { "tremrate", 1.2f }, { "bell", 22 }, { "width", 80 }, { "air", 35 }, { "level", -1 } }, "Tiges" },
+                { "Tiges funk", { { "hardness", 70 }, { "pickdist", 30 }, { "decay", 35 }, { "release", 90 }, { "drive", 20 }, { "treble", 3 }, { "level", -0.5 } }, "Tiges" },
+                { "Tiges sombres", { { "hardness", 18 }, { "bell", 12 }, { "treble", -6 }, { "bass", 3 }, { "air", 5 }, { "level", -1 } }, "Tiges" },
+                { "Tiges électro-jazz (chorus)", { { "hardness", 35 }, { "bell", 30 }, { "chorus", 45 }, { "air", 35 }, { "trem", 20 }, { "tremrate", 3 }, { "level", 0 } }, "Tiges" },
+                { "Tiges aériennes", { { "hardness", 30 }, { "bell", 25 }, { "air", 75 }, { "chorus", 30 }, { "width", 85 }, { "pickdist", 70 }, { "level", 0 } }, "Tiges" },
+                { "Piano FM (années 80)", { { "fm", 80 }, { "bell", 20 }, { "pickdist", 75 }, { "chorus", 35 }, { "air", 40 }, { "level", -1 } }, "FM" },
+                { "Tiges et FM", { { "fm", 45 }, { "bell", 25 }, { "chorus", 25 }, { "air", 30 }, { "level", 2.5 } }, "FM" },
+                { "Lames classique", { { "model", 1 }, { "pickdist", 45 }, { "drive", 18 }, { "bell", 30 }, { "level", -4 } }, "Lames" },
+                { "Lames qui mordent", { { "model", 1 }, { "hardness", 65 }, { "pickdist", 18 }, { "drive", 40 }, { "level", -4 } }, "Lames" },
+                { "Lames trémolo", { { "model", 1 }, { "trem", 50 }, { "tremrate", 5.5f }, { "drive", 18 }, { "level", -2 } }, "Lames" },
+                { "Lames douces", { { "model", 1 }, { "hardness", 22 }, { "pickdist", 70 }, { "drive", 5 }, { "treble", -2 }, { "level", -4.5 } }, "Lames" },
             };
             HubSpec hub;
             hub.envs = 0; hub.lfos = 0; hub.slots = 4; hub.arp = true;
@@ -142,7 +142,10 @@ public:
         const auto gl = std::sqrt (0.5 * (1.0 - pan)), gr = std::sqrt (0.5 * (1.0 + pan));
         // 3 déc. 2026 (Henrico : « un tic, comme une boucle mal raccordée, sur les premières notes ») : une voix neuve
         // partait d'un flux nul, alors que l'aimant donne un flux au repos — la première dérivée faisait un clic
-        if (fluxInit) { lastFlux = reed ? 0.0 : 1.0 / (d * d + c); fluxInit = false; }
+        if (fluxInit) { lastFlux = reed ? 0.0 : 1.0 / (d * d + c); fluxInit = false; sA = A; sD = d; sK = k; sNorm = norm; }
+        // 4 déc. 2026 (Henrico : « ça claque quand on touche la distance du micro ») : écart, décalage et gain du micro
+        // glissent vers leur nouvelle valeur (environ 15 ms) : le flux au repos change en douceur au lieu de sauter
+        const double kz = 1.0 - std::exp (-1.0 / (0.015 * sr));
         double e = 0.0;
         for (int i = 0; i < n; ++i)
         {
@@ -159,10 +162,11 @@ public:
             for (int m = 0; m < nModes; ++m)
                 x += part[(size_t) m] * modes[(size_t) m].tick (f * part[(size_t) m] * modeIn[(size_t) m] + (m == 2 ? fb * bellGain2 : m == 3 ? fb * bellGain3 : 0.0));
             // micro : flux non linéaire, sortie = dérivée du flux
-            const auto qmax = reed ? 0.55 : d + 0.22;
-            const auto q = qmax * std::tanh (A * x / qmax);              // 3 déc. : écart borné en douceur (grésillement des graves forts)
-            const auto flux = reed ? q / (1.0 - std::clamp (k * q, -0.85, 0.85)) : 1.0 / ((q - d) * (q - d) + c);
-            auto y = (flux - lastFlux) * norm;
+            sA += (A - sA) * kz; sD += (d - sD) * kz; sK += (k - sK) * kz; sNorm += (norm - sNorm) * kz;
+            const auto qmax = reed ? 0.55 : sD + 0.22;
+            const auto q = qmax * std::tanh (sA * x / qmax);             // 3 déc. : écart borné en douceur (grésillement des graves forts)
+            const auto flux = reed ? q / (1.0 - std::clamp (sK * q, -0.85, 0.85)) : 1.0 / ((q - sD) * (q - sD) + c);
+            auto y = (flux - lastFlux) * sNorm;
             lastFlux = flux;
             // couleur FM : une voix à deux opérateurs (rapport 1:1, indice qui retombe, « tige » à 14:1 au début),
             // dont l'enveloppe suit la vibration de la tige (étouffée avec elle)
@@ -262,6 +266,7 @@ private:
     }
 
     bool fluxInit = true;
+    double sA = 0.3, sD = 0.3, sK = 0.5, sNorm = 1.0;   // 4 déc. 2026 : réglages du micro lissés
     double bellT = 1.0e9, bellLen = 10.0, bellGain2 = 0.0, bellGain3 = 0.0;
     double sr = 48000.0, hz = 440.0, hzW = 0.05, hammerT = 1.0e9, hammerLen = 100.0, hammerGain = 0.0, lastFlux = 0.0;
     double thump = 0.0, thumpDecay = 0.99, thumpLp = 0.0, relNoise = 0.0, relLp = 0.0;
@@ -278,49 +283,77 @@ class EpianoSynth final : public SynthBase<EpianoVoice, 16>
 {
 public:
     const ModuleDesc& desc() const noexcept override { return epiano::desc(); }
-    void prepare (double s, int b) override { SynthBase::prepare (s, b); chorusFx.prepare (s); eqReady = false; }
+    void prepare (double s, int b) override { SynthBase::prepare (s, b); chorusFx.prepare (s); eqReady = false; fadeStep = 1.0 / (0.008 * s); fadeG = 1.0; effModel = -1.0f; }
 protected:
     void configure (const float*) noexcept override { setMode (false, false, 16); }
-    const float* adjust (const float* p) noexcept override { return syncRates (p, epiano::numSlots, { { epiano::tremRate, epiano::tremSync } }); }
+    // 4 déc. 2026 (Henrico : « ça claque quand on change tiges / lames ») : le changement de modèle attend que la sortie
+    // soit descendue à zéro (8 ms), puis elle remonte : plus de saut quand les voix changent de mécanique en jouant
+    const float* adjust (const float* p) noexcept override
+    {
+        syncRates (p, epiano::numSlots, { { epiano::tremRate, epiano::tremSync } });
+        wantModel = p[epiano::model];
+        if (effModel < 0.0f || (wantModel != effModel && fadeG <= 1.0e-4)) effModel = wantModel;
+        scratch[(size_t) epiano::model] = effModel;
+        return scratch.data();
+    }
     void postProcess (float* L, float* R, int n, const float* p) noexcept override
     {
         using namespace epiano;
-        if (p[bass] != lastBass || p[treble] != lastTreble || p[air] != lastAir || ! eqReady)
+        // 4 déc. 2026 (Henrico : « ça craque quand on change de préréglage ») : égaliseur, saturation, trémolo, chorus et
+        // volume glissent vers leurs nouvelles valeurs (environ 20 ms) au lieu de sauter d'un bloc à l'autre
+        if (! eqReady)
         {
-            for (auto* b : { &bassL, &bassR }) b->lowShelf (140.0, p[bass], sr);
-            for (auto* t : { &trebL, &trebR }) t->highShelf (2800.0, p[treble], sr);
-            for (auto* a : { &airL, &airR }) a->highShelf (9000.0, p[air] / 100.0 * 7.0, sr);
             hpL.highpass (28.0, 0.7, sr); hpR.highpass (28.0, 0.7, sr);
-            lastBass = p[bass]; lastTreble = p[treble]; lastAir = p[air]; eqReady = true;
+            sBass = p[bass]; sTreb = p[treble]; sAir = p[air]; sDrv = p[drive] / 100.0; sOut = dbToGain (p[level]) * 0.9;
+            sDepth = p[trem] / 100.0; sCh = std::min (1.0, p[chorus] / 100.0 + p[air] / 100.0 * 0.25);
+            setEq(); eqReady = true;
         }
-        const auto drv = p[drive] / 100.0;
-        const auto out = dbToGain (p[level]) * 0.9;
-        const auto depth = p[trem] / 100.0;
+        const double k = 1.0 - std::exp (-1.0 / (0.02 * sr));
+        const double tDrv = p[drive] / 100.0, tOut = dbToGain (p[level]) * 0.9, tDepth = p[trem] / 100.0;
         const bool reed = (int) p[model] == 1;
         const auto rate = (double) p[tremRate];
         for (int i = 0; i < n; ++i)
         {
+            if ((i & 15) == 0 && (std::abs (p[bass] - sBass) + std::abs (p[treble] - sTreb) + std::abs (p[air] - sAir) > 1.0e-3))
+            {
+                const double kk = std::min (1.0, 16.0 * k);
+                sBass += (p[bass] - sBass) * kk; sTreb += (p[treble] - sTreb) * kk; sAir += (p[air] - sAir) * kk;
+                if (std::abs (p[bass] - sBass) + std::abs (p[treble] - sTreb) + std::abs (p[air] - sAir) < 0.01) { sBass = p[bass]; sTreb = p[treble]; sAir = p[air]; }
+                setEq();
+            }
+            sDrv += (tDrv - sDrv) * k; sOut += (tOut - sOut) * k; sDepth += (tDepth - sDepth) * k;
             double l = L[i], r = R[i];
             l = airL.process (trebL.process (bassL.process (l))); r = airR.process (trebR.process (bassR.process (r)));
-            if (drv > 0.001) { l = phys::tubeSat (l, drv * 0.5); r = phys::tubeSat (r, drv * 0.5); } // 3 déc. : moitié moins de saturation
-            if (depth > 0.0)
+            if (sDrv > 0.001) { l = phys::tubeSat (l, sDrv * 0.5); r = phys::tubeSat (r, sDrv * 0.5); } // 3 déc. : moitié moins de saturation
+            tremPh += rate / sr; if (tremPh >= 1.0) tremPh -= 1.0;
+            if (sDepth > 1.0e-4)
             {
-                tremPh += rate / sr; if (tremPh >= 1.0) tremPh -= 1.0;
                 const auto s = std::sin (phys::twoPi * tremPh);
-                if (reed) { const auto g = 1.0 - depth * 0.5 * (1.0 + s); l *= g; r *= g; }
-                else { const auto m = 0.5 * (l + r); l = l * (1.0 - depth) + m * depth * (1.0 + s); r = r * (1.0 - depth) + m * depth * (1.0 - s); } // panoramique : le son passe d'un côté à l'autre
+                if (reed) { const auto g = 1.0 - sDepth * 0.5 * (1.0 + s); l *= g; r *= g; }
+                else { const auto m = 0.5 * (l + r); l = l * (1.0 - sDepth) + m * sDepth * (1.0 + s); r = r * (1.0 - sDepth) + m * sDepth * (1.0 - s); } // panoramique : le son passe d'un côté à l'autre
             }
-            L[i] = (float) (hpL.process (l) * out);
-            R[i] = (float) (hpR.process (r) * out);
+            fadeG = wantModel != effModel ? std::max (0.0, fadeG - fadeStep) : std::min (1.0, fadeG + fadeStep);
+            L[i] = (float) (hpL.process (l) * sOut * fadeG);
+            R[i] = (float) (hpR.process (r) * sOut * fadeG);
         }
-        // chorus (et un peu d'air en largeur) : lignes à retard modulées, comme les pédales de chorus des claviers
-        const auto ch = std::min (1.0, p[chorus] / 100.0 + p[air] / 100.0 * 0.25);
-        if (ch > 0.005) chorusFx.process (L, R, n, 0.6 + 0.5 * p[chorus] / 100.0, 1.8 + 1.5 * p[chorus] / 100.0, 7.0, ch * 0.55, 11000.0);
+        // chorus (et un peu d'air en largeur) : lignes à retard modulées, comme les pédales de chorus des claviers ;
+        // la quantité glisse (un chorus coupé d'un coup claquait au changement de préréglage)
+        const auto tCh = std::min (1.0, p[chorus] / 100.0 + p[air] / 100.0 * 0.25);
+        sCh += (tCh - sCh) * std::min (1.0, n * k);
+        if (sCh > 0.002) chorusFx.process (L, R, n, 0.6 + 0.5 * p[chorus] / 100.0, 1.8 + 1.5 * p[chorus] / 100.0, 7.0, sCh * 0.55, 11000.0);
+    }
+    void setEq() noexcept
+    {
+        for (auto* b : { &bassL, &bassR }) b->lowShelf (140.0, sBass, sr);
+        for (auto* t : { &trebL, &trebR }) t->highShelf (2800.0, sTreb, sr);
+        for (auto* a : { &airL, &airR }) a->highShelf (9000.0, sAir / 100.0 * 7.0, sr);
     }
 private:
     phys::Biquad bassL, bassR, trebL, trebR, airL, airR, hpL, hpR;
     BbdChorus chorusFx;
-    float lastBass = 1.0e9f, lastTreble = 1.0e9f, lastAir = 1.0e9f;
+    float wantModel = 0.0f, effModel = -1.0f;
+    double fadeG = 1.0, fadeStep = 0.003;
+    double sBass = 0.0, sTreb = 0.0, sAir = 0.0, sDrv = 0.0, sOut = 1.0, sDepth = 0.0, sCh = 0.0;
     bool eqReady = false;
     double tremPh = 0.0;
 };

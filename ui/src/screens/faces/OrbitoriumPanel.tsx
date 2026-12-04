@@ -211,7 +211,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
   useEffect(() => { if (libreLeft) set("omcircle", 1); }, [libreLeft]); // eslint-disable-line react-hooks/exhaustive-deps
   const circ = !!cs && cs.on && (LEN_Q[orbits[0]?.len ?? 2] ?? 1) > 0;
   const cycNow = circ && cs && tPos >= 0 ? Math.floor(tPos / cs.cycQ) : 0;
-  const cycNotes = (cyc: number) => { const out: [number, { t: number; value: number }][] = []; if (circ && cs) circleNotes(coreOrb(orbits[0], 0), ctx, cs, cyc, (k, h) => out.push([k, h])); return out; };
+  const cycNotes = (cyc: number) => { const out: [number, { t: number; value: number }][] = []; if (circ && cs) circleNotes(coreOrb(orbits[0], 0), ctx, cs, cyc, (k, h) => out.push([k, h]), orbits.slice(0, 8).map((o, i) => coreOrb(o, i))); return out; };
   /** Places des coups du premier tour (0..1), pour les marques de l'écran ; synthés : part du tour où la note est
       tenue (Durée : part de l'écart jusqu'au coup suivant). */
   const tourMarks = (o: Orbit, k: number) => {
@@ -731,7 +731,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
   const computeHits = (nBars: number) => {
     const out: { pad: number; k: number; t: number; vel: number; gapSec: number; gate: number; len?: number; alt?: number; ci?: number }[] = [];
     if (circ && cs) {
-      for (const [k, h] of circleSpan(coreOrb(orbits[0], 0), ctx, cs, 0, nBars * 4)) {
+      for (const [k, h] of circleSpan(coreOrb(orbits[0], 0), ctx, cs, 0, nBars * 4, orbits.slice(0, 8).map((o, i) => coreOrb(o, i)))) {
         const o = orbits[k];
         if (o.mute || (anySolo && !o.solo)) continue;
         out.push({ pad: h.value, k, t: h.t, vel: h.vel, gapSec: h.gapSec, gate: o.gate, len: h.len, alt: h.alt, ci: 0 });
@@ -925,7 +925,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
   const cur = orbits[sel];
   // 29 nov. 2026 : copier / coller les réglages d'une orbite (le son ou la note, coupure, solo, cadenas restent)
   const [, setClipTick] = useState(0);
-  const KEEP = new Set([VAL, "mute", "solo", "lock"]);
+  const KEEP = new Set([VAL, "mute", "solo", "lock", "cnote", "coct"]); // 4 déc. : la note de la ligne reste (Cercle)
   const fieldsOf = (k: number) => {
     const re = new RegExp(`^${PX}(\\d+)(\\D.*)$`);
     return m.params.map((p) => re.exec(p.id)).filter((r): r is RegExpExecArray => !!r && Number(r[1]) === k + 1).map((r) => r[2]).filter((f) => !KEEP.has(f));
@@ -1196,7 +1196,20 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     );
   }) : null;
   const cName = (f: string) => { const id = `om${s}c${f}`; const q = m.params.find((x) => x.id === id); return q?.choices?.[Math.round(get(id))] ?? ""; };
-  const ringNote = (k: number) => { const n = SCALES[Math.max(0, Math.min(SCALES.length - 1, scale))].length; return noteName(melNote(k >= 7 ? n : Math.min(k, n))); };
+  // 4 déc. 2026 (Henrico) : la note jouée par une ligne — celle de son anneau, ou une autre note de la gamme décalée d'octaves
+  const lineDeg = (k: number) => {
+    const n = SCALES[Math.max(0, Math.min(SCALES.length - 1, scale))].length;
+    const ns = has(`om${k + 1}cnote`) ? Math.round(get(`om${k + 1}cnote`)) : 0, oc = has(`om${k + 1}coct`) ? Math.round(get(`om${k + 1}coct`)) - 2 : 0;
+    return (ns <= 0 ? (k === 0 ? 0 : k >= 7 ? n : Math.min(k, n)) : Math.min(ns - 1, n)) + oc * n;
+  };
+  const lineMoved = (k: number) => has(`om${k + 1}cnote`) && (Math.round(get(`om${k + 1}cnote`)) > 0 || Math.round(get(`om${k + 1}coct`)) !== 2);
+  const ringNote = (k: number) => { const d = lineDeg(k); return noteName(melNote(scaleOnly ? d : degreeSemis(scale, d))); };
+  const lineCtls: Ctl[] = has(`om${s}cnote`) ? [
+    { id: `om${s}cnote`, k: "menu", label: "Note de la ligne", tip: "La note que joue cette ligne : celle de son anneau (par défaut), ou n'importe quelle autre note de la gamme — la ligne Octave peut jouer la quinte à l'octave" },
+    { id: `om${s}coct`, k: "menu", label: "Octave de la ligne", tip: "Décale la ligne de -2 à +3 octaves (deux ou trois octaves au-dessus pour des réponses d'acid)" },
+    ...(sel > 0 && has(`om${s}crhy`) ? [{ id: `om${s}crhy`, k: "menu", label: "Rythme", tip: "Répond à sa mère (comme d'habitude), ou suit son propre rythme : longueur, coups, grille, départ, comme la fondamentale (deux ou trois fois plus vite, polyrythmie…), toujours sur la note de la fondamentale du moment" } as Ctl] : []),
+  ] : [];
+  const ownRhy = sel > 0 && has(`om${s}crhy`) && get(`om${s}crhy`) > 0.5;
   // 3 déc. 2026 (Henrico) : une valeur pour A et une pour B ; la variante B peut être n'importe quelle figure ;
   // l'enchaînement automatique des figures A (2, 3, 4 ou 8 cases chacune)
   const chainOn = has(`om${s}cchain`) && Math.round(get(`om${s}cchain`)) > 0;
@@ -1208,6 +1221,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     ...(has(`om${s}cchain`) ? [{ id: `om${s}cchain`, k: "menu", label: "Enchaînement", tip: "La figure A change toute seule : la 1re, puis la 2e, la 3e, la 4e (les « — » sont sautées), chacune pendant 2, 3, 4 ou 8 cases. Les cases B gardent leur variante" } as Ctl] : []),
     ...(chainOn ? [2, 3, 4].flatMap((j) => [
       { id: `om${s}cfig${j}`, k: "menu", label: `Figure A (${j}e)`, tip: "La figure suivante de l'enchaînement (« — » : la 1re ; une étape sans figure ni réponse est sautée)" } as Ctl,
+      ...(has(`om${s}cval${j}`) ? [{ id: `om${s}cval${j}`, k: "menu", label: `Valeur A (${j}e)`, tip: "La vitesse de cette étape de l'enchaînement (« Comme A » : la valeur A de la 1re) : la 1re en croches, la 2e en doubles…" } as Ctl] : []),
       ...(sel > 0 && has(`om${s}cans${j}`) ? [{ id: `om${s}cans${j}`, k: "menu", label: `Répond à (${j}e)`, tip: "La réponse de cette étape de l'enchaînement (« — » : comme la 1re) : par ex. un sur deux, un sur deux, un sur deux, puis le premier" } as Ctl] : []),
     ]) : []),
   ];
@@ -1242,10 +1256,32 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
     const mo = cs.mother[sel] < sel ? cs.mother[sel] : 0;
     return `${tr(RING_NAMES[sel])} (${ringNote(sel)}) ${tr("répond à")} ${tr(RING_NAMES[mo]).toLowerCase()} — ${tr(cName("ans")).toLowerCase()}, ${tr(cName("place")).toLowerCase()} : ${tr(fig).toLowerCase()}${cs.fig[sel] > 0 ? ` ${tr("en")} ${tr(val)}` : ""} · ${tr("case B")} : ${tr(vb)}`;
   })();
+  // 4 déc. 2026 (Henrico) : Copier / Coller / Origine / Ranger aussi dans le Cercle — on clone une ligne sur une autre, qui
+  // garde sa note (ou on la change ensuite : variation à la tierce, à la quinte…)
+  const clipBar = (
+    <span className="orbi-clip">
+      <button type="button" onClick={copyOrbit} title={`Copie les réglages de ${orbitName(sel)} (cycle, coups, départ, grille, motif, variation…) pour les coller sur une autre orbite`}>Copier</button>
+      <button type="button" onClick={pasteOrbit} disabled={!clipOk} title={clipOk ? `Colle les réglages de ${orbitClip?.from} sur ${orbitName(sel)} (${mel ? "la note" : "le son"}, la coupure, le solo et le cadenas restent)` : orbitClip ? `Copié sur ${orbitClip.mel ? "un synthé" : "une batterie"} : se colle sur une orbite du même genre` : "Copiez d'abord une orbite"}>Coller</button>
+      <button type="button" onClick={resetOrbit} title={`Remet ${orbitName(sel)} aux réglages d'origine (${mel ? "la note" : "le son"} reste)`}>Origine</button>
+      {/* 30 nov. 2026 : types d'orbite (une orbite enregistrée seule) */}
+      {userPresets && <select className="orbi-types" value="" onChange={(e) => { if (e.target.value) void loadOrb(e.target.value); }}
+        title={`Vos types d'orbite : rappelle les réglages rangés sur ${orbitName(sel)} (${mel ? "la note" : "le son"}, la coupure, le solo et le cadenas restent)`}>
+        <option value="">{lastOrb ? `Type : ${lastOrb}` : mineOrb.length ? "Types d'orbite…" : "Types d'orbite (aucun)"}</option>
+        {mineOrb.map((n) => <option key={n} value={n}>{n}</option>)}
+      </select>}
+      {userPresets && <button type="button" onClick={() => { setTrash(null); setSaving({ what: "orb", name: lastOrb }); }} title={`Range les réglages de ${orbitName(sel)} sous un nom (« Basse roulante », « Charley goa »…) pour les rappeler sur n'importe quelle orbite`}>Ranger</button>}
+      {userPresets && lastOrb && <button type="button" className="orbi-trash" onClick={() => { setSaving(null); setTrash({ what: "orb", name: lastOrb }); }} title={`Mettre le type « ${lastOrb} » à la corbeille`}>×</button>}
+    </span>
+  );
   const circleSettings = circ && cs ? (
     <>
       <div className="orbi-title-row">
-        <h4 className="orbi-title" style={{ color: COLORS[sel] }}>{tr(RING_NAMES[sel])}{sel > 0 ? ` · ${ringNote(sel)}` : ""}</h4>
+        <div className="orbi-title-row">
+          <h4 className="orbi-title" style={{ color: COLORS[sel] }}>{tr(RING_NAMES[sel])}{sel > 0 || lineMoved(0) ? ` · ${ringNote(sel)}` : ""}{lineMoved(sel) ? ` (${tr(cName("note"))}${Math.round(get(`om${s}coct`)) !== 2 ? `, ${cName("oct")}` : ""})` : ""}</h4>
+          {clipBar}
+        </div>
+        {saving?.what === "orb" && orbiSaveForm}
+        {trash?.what === "orb" && orbiTrashConfirm}
       </div>
       <div className="orbi-lifemodels">
         <span className="orbi-ens-tag">{tr("Vie")}</span>
@@ -1258,7 +1294,9 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
       {/* 3 déc. 2026 (Henrico : « des notes qui tournent sans rien qui les fasse tourner ») : le motif de la fondamentale
           (la ligne de notes d'un préréglage, « Mon motif A »…) était caché en mode Cercle ; il est maintenant visible ici. */}
       {sel === 0 && ctlGroup("Notes de la fondamentale (motif)", ctlsOf(["motif", "amb", "mlen", "step", "shift"]), motifEditor)}
-      {sel > 0 && ctlGroup("Comment elle répond", circCtls)}
+      {lineCtls.length > 0 && ctlGroup("Note de la ligne", lineCtls)}
+      {ownRhy && ctlGroup("Rythme de la ligne", rhythmGroup)}
+      {sel > 0 && ctlGroup("Comment elle répond", ownRhy ? circCtls.filter((c) => !/c(moth|ans|place)$/.test(c.id)) : circCtls)}
       {figGroup}
       <div className="orbi-toggles">
         {circToggles.map((c) => <Control key={c.id} channel={channel} module={m} ctl={c} />)}
@@ -1385,19 +1423,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
         {circ ? circleSettings : <>
         <div className="orbi-title-row">
           <h4 className="orbi-title" style={{ color: colorOf(cur, sel) }}>{sel === 0 ? "Centre" : `Orbite ${sel}`} · {label(cur.pad)}</h4>
-          <span className="orbi-clip">
-            <button type="button" onClick={copyOrbit} title={`Copie les réglages de ${orbitName(sel)} (cycle, coups, départ, grille, motif, variation…) pour les coller sur une autre orbite`}>Copier</button>
-            <button type="button" onClick={pasteOrbit} disabled={!clipOk} title={clipOk ? `Colle les réglages de ${orbitClip?.from} sur ${orbitName(sel)} (${mel ? "la note" : "le son"}, la coupure, le solo et le cadenas restent)` : orbitClip ? `Copié sur ${orbitClip.mel ? "un synthé" : "une batterie"} : se colle sur une orbite du même genre` : "Copiez d'abord une orbite"}>Coller</button>
-            <button type="button" onClick={resetOrbit} title={`Remet ${orbitName(sel)} aux réglages d'origine (${mel ? "la note" : "le son"} reste)`}>Origine</button>
-            {/* 30 nov. 2026 : types d'orbite (une orbite enregistrée seule) */}
-            {userPresets && <select className="orbi-types" value="" onChange={(e) => { if (e.target.value) void loadOrb(e.target.value); }}
-              title={`Vos types d'orbite : rappelle les réglages rangés sur ${orbitName(sel)} (${mel ? "la note" : "le son"}, la coupure, le solo et le cadenas restent)`}>
-              <option value="">{lastOrb ? `Type : ${lastOrb}` : mineOrb.length ? "Types d'orbite…" : "Types d'orbite (aucun)"}</option>
-              {mineOrb.map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>}
-            {userPresets && <button type="button" onClick={() => { setTrash(null); setSaving({ what: "orb", name: lastOrb }); }} title={`Range les réglages de ${orbitName(sel)} sous un nom (« Basse roulante », « Charley goa »…) pour les rappeler sur n'importe quelle orbite`}>Ranger</button>}
-            {userPresets && lastOrb && <button type="button" className="orbi-trash" onClick={() => { setSaving(null); setTrash({ what: "orb", name: lastOrb }); }} title={`Mettre le type « ${lastOrb} » à la corbeille`}>×</button>}
-          </span>
+          {clipBar}
         </div>
         {saving?.what === "orb" && orbiSaveForm}
         {trash?.what === "orb" && orbiTrashConfirm}

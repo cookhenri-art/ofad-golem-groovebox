@@ -15,6 +15,7 @@ import { makeSectionMenu, SectionMenuContext, SectionMenuRow } from "../../contr
 import { useValueDrag } from "../../controls/useValueDrag";
 import { SectionVisual } from "../ModuleView";
 import { actions, useStore } from "../../engine/store";
+import { knobVars, type KnobName } from "../../skin/skins";
 import { StepStrip } from "./StepStrip";
 import { StepsChoice } from "./StepsChoice";
 import { AccentKnob, ElektronPages, KitColumns, PadSoundKnobs, StepKeys } from "./KitPanels";
@@ -58,6 +59,7 @@ const CUSTOM: Record<string, (p: { channel: number; module: ModuleDesc; args: st
   stepkeys9: () => <StepsChoice kind="drum"><StepKeys palette="club" /></StepsChoice>,
   stepkeysR: () => <StepsChoice kind="drum"><StepKeys palette="machine" /></StepsChoice>,
   accent: () => <AccentKnob />,
+  vu: ({ channel }) => <FaceVu channel={channel} />,
   wavescan: ({ channel, module }) => <WaveScanPanel channel={channel} module={module} />,
   orbiter: ({ channel, module }) => <OrbiterPanel channel={channel} module={module} />,
   // v0.47 : Glutamake — pavé de la physique, écran d'un oscillateur (« glutaosc:1 »), couloir (« glutalane:a »)
@@ -155,6 +157,8 @@ export interface Ctl {
   /** 2 déc. 2026 : valeurs charnières (en unités du réglage) qui « accrochent » le bouton, avec leur nom affiché à la
       place du nombre (ex. départ de l'Orbitorium : 6,25 % = « 1 double ») ; entre deux, la valeur s'affiche normalement. */
   marks?: { v: number; name: string }[];
+  /** 4 déc. 2026 : matière propre de ce bouton (façades d'après les maquettes : crème, ivoire, cuivre, laiton, bronze, noir) */
+  knob?: KnobName;
 }
 /** Condition d'un réglage (valeur affichée : indice du choix, ou valeur moins le minimum). 28 nov. 2026 : « in » (une des
     valeurs), conditions multiples (any : l'une d'elles, all : toutes) et message propre (msg). */
@@ -181,7 +185,8 @@ export interface Panel {
 /** 1.0 : la page est « en flux » (téléphone, ou PC agrandi) : sections à la suite, la façade défile. */
 const FlowContext = createContext(false);
 
-export interface FacePage { id: string; label: string; rows: Panel[][] }
+/** 4 déc. 2026 : rendu 3D de l'instrument en tête de page (image de ui/public/skin, « sk-… »), hauteur en pixels */
+export interface FacePage { id: string; label: string; rows: Panel[][]; hero?: { img: string; h?: number; label?: string; pos?: string } }
 export interface FaceLayout {
   theme: string;          // habillage : fatsub, five, chorus, pointe, onde, nappe, acid, boum, club, machine…
   pages: FacePage[];
@@ -278,6 +283,7 @@ export function PanelPage({ channel, module: m, page, lane, bigText = false }: {
     <BigTextContext.Provider value={bigText}>
     <FlowContext.Provider value={flow}>
     <div ref={ref} className={`fp-page${flow ? " fp-page--big" : ""}${bigText ? " fp-page--bigtext" : ""}`}>
+      {page.hero && <div className="fp-hero" role="img" aria-label={page.hero.label ?? ""} style={{ height: page.hero.h ?? 240, backgroundPosition: page.hero.pos, backgroundImage: `url("${new URL(`skin/sk-${page.hero.img}.webp`, document.baseURI).href}")` }} />}
       {flow ? (
         <div className="fp-row fp-row--flow">
           {page.rows.flatMap((row, r) => row.map((p, i) => <PanelSection key={`${r}:${i}:${p.title}`} channel={channel} module={m} panel={p} lane={lane} />))}
@@ -393,8 +399,35 @@ function SectionCopyButton({ open, setOpen }: { open: boolean; setOpen: (v: bool
 /** Une commande de façade (aussi utilisée par les panneaux particuliers : Good Doctor 2). 1.3 : bulle d'aide
     (tip) et commande grisée quand un autre réglage la rend sans effet (dimUnless). */
 export function Control({ channel, module: m, ctl }: { channel: number; module: ModuleDesc; ctl: Ctl }) {
-  if (!ctl.tip && !ctl.dimUnless) return <ControlBody channel={channel} module={m} ctl={ctl} />;
-  return <ControlWrap channel={channel} module={m} ctl={ctl} />;
+  const body = !ctl.tip && !ctl.dimUnless ? <ControlBody channel={channel} module={m} ctl={ctl} /> : <ControlWrap channel={channel} module={m} ctl={ctl} />;
+  return ctl.knob ? <div className="fc-knobskin" style={knobVars(ctl.knob) as React.CSSProperties}>{body}</div> : body;
+}
+
+/** 4 déc. 2026 : vumètre à aiguille de la sortie de la piste (façades d'après les maquettes : pianos, guitares). */
+function FaceVu({ channel }: { channel: number }) {
+  const peak = useStore((s) => s.tick.peaks[channel] ?? 0);
+  const [db, setDb] = useState(-40);
+  useEffect(() => { const d = 20 * Math.log10(Math.max(1e-5, peak)); setDb((o) => (d > o ? d : o + (d - o) * 0.25)); }, [peak]);
+  const vals = [-20, -10, -7, -5, -3, -1, 0, 1, 2, 3];
+  const ang = (v: number) => ((-50 + (100 * (Math.max(-20, Math.min(3, v)) + 20)) / 23) * Math.PI) / 180;
+  const na = ang(db + 3); // 0 VU vers -3 dB de crête
+  return (
+    <div className="fvu" aria-label={`Vumètre ${db.toFixed(0)} dB`}>
+      <svg viewBox="0 0 180 140" width="180" height="140">
+        <defs><radialGradient id="fvu-glow" cx="50%" cy="85%" r="75%"><stop offset="0" stopColor="#ffd48a" /><stop offset="0.7" stopColor="#e9b866" /><stop offset="1" stopColor="#b9843c" /></radialGradient></defs>
+        <rect x="26" y="24" width="128" height="78" fill="url(#fvu-glow)" />
+        <path d="M 46 82 A 52 52 0 0 1 134 82" fill="none" stroke="#2a1c10" strokeWidth="1.2" />
+        <path d="M 117 52 A 52 52 0 0 1 134 82" fill="none" stroke="#b3261e" strokeWidth="3" />
+        {vals.map((v) => { const a = ang(v), si = Math.sin(a), co = Math.cos(a), c = v > 0 ? "#b3261e" : "#2a1c10";
+          return <g key={v}><line x1={90 + 52 * si} y1={100 - 52 * co} x2={90 + 46 * si} y2={100 - 46 * co} stroke={c} strokeWidth="1.3" />
+            <text x={90 + 60 * si} y={100 - 60 * co} fontSize="7" textAnchor="middle" fill={c}>{v > 0 ? `+${v}` : v}</text></g>; })}
+        <text x="90" y="80" fontSize="12" textAnchor="middle" fill="#2a1c10" fontWeight="600">VU</text>
+        <line x1="90" y1="100" x2={90 + 50 * Math.sin(na)} y2={100 - 50 * Math.cos(na)} stroke="#1a120a" strokeWidth="1.4" />
+        <circle cx="90" cy="100" r="5" fill="#2a1c10" />
+      </svg>
+      <div className="fvu-frame" aria-hidden style={{ backgroundImage: `url("${new URL("skin/sk-ma-vu.webp", document.baseURI).href}")` }} />
+    </div>
+  );
 }
 
 function subDim(r: DimRule, bb: string): DimRule {

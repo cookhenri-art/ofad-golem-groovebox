@@ -169,6 +169,8 @@ struct WaveString
     std::array<Allpass1, MaxDisp> disp;
     LossFilter loss;
     double hz = 110.0;
+    struct DispMemo { double f0 = 1.0, B = -1.0, b = -1.0, a = 0.0; int nd = -1; };
+    std::array<DispMemo, 128> memo {};           // 4 déc. 2026 : coefficient de dispersion gardé par note
 
     void clear() noexcept { buf.fill (0.0f); frac.clear(); for (auto& d : disp) d.clear(); loss.clear(); w = 0; }
 
@@ -199,9 +201,16 @@ struct WaveString
         loss.b = b; loss.g = std::min (0.99995, gFor (b));
         // dispersion : coefficient a (même pour tous les étages) qui accorde les partiels sur la courbe de B
         double a = 0.0;
-        if (nDisp > 0 && B > 1.0e-7)
+        // 4 déc. 2026 (Henrico : craquements au départ de l'Orbitorium) : la recherche du coefficient de dispersion coûtait
+        // ~0,5 ms par corde, toutes calculées dans le même bloc au départ d'un accord (12 à 15 ms pour 8 notes de piano :
+        // le bloc audio débordait). Le résultat est gardé par note : une note rejouée (même accord à quelques cents près)
+        // le reprend sans recalcul
+        auto& mm = memo[(size_t) std::clamp ((int) std::lround (12.0 * std::log2 (f0 / 8.1758)), 0, 127)];
+        const bool hit = mm.nd == nDisp && std::abs (f0 / mm.f0 - 1.0) < 0.003 && std::abs (B - mm.B) <= 0.02 * B + 1.0e-12 && std::abs (b - mm.b) < 0.01;
+        if (hit) a = mm.a;
+        else if (nDisp > 0 && B > 1.0e-7)
         {
-            const int K = std::max (2, std::min (24, (int) (0.45 * sr / (f0 * std::sqrt (1.0 + B * 576.0)))));
+            const int K = std::max (2, std::min (14, (int) (0.45 * sr / (f0 * std::sqrt (1.0 + B * 196.0)))));   // 4 déc. : 14 partiels (24 avant), même accord à l'oreille, 3 fois moins de calcul
             auto err = [&] (double aa) {
                 // retard total voulu au partiel k : k·P / (fₖ/f0) ; on compare les retards relatifs au fondamental
                 const auto d1 = nDisp * Allpass1::phaseDelay (aa, w0);
@@ -219,9 +228,10 @@ struct WaveString
                 return e;
             };
             double lo = -0.95, hi = 0.0;
-            for (int it = 0; it < 60; ++it) { const auto m1 = lo + (hi - lo) / 3.0, m2 = hi - (hi - lo) / 3.0; (err (m1) < err (m2) ? hi : lo) = (err (m1) < err (m2) ? m2 : m1); }
+            for (int it = 0; it < 32; ++it) { const auto m1 = lo + (hi - lo) / 3.0, m2 = hi - (hi - lo) / 3.0; const bool left = err (m1) < err (m2); (left ? hi : lo) = (left ? m2 : m1); }   // 4 déc. : 32 pas (précision 1e-5), err calculé une fois par point
             a = 0.5 * (lo + hi);
         }
+        if (! hit) { mm.f0 = f0; mm.B = B; mm.b = b; mm.nd = nDisp; mm.a = a; }
         for (int i = 0; i < nDisp; ++i) disp[(size_t) i].a = a;
         // longueur : période au fondamental moins les retards des filtres, partie fractionnaire en Thiran
         const auto fixed = nDisp * Allpass1::phaseDelay (a, w0) + LossFilter::phaseDelay (b, w0);

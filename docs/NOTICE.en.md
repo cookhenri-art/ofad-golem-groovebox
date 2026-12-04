@@ -1163,16 +1163,22 @@ scales, arpeggios every way, turn, mordent, suspensions, pedals, spiral, steps, 
 cascade, rocket, acid, psy, goa, hoover…) in its **value** (8th… 64th), with **glide** (notes overlap: the pitch slides on a monophonic synth) and **accent**. **Variant B**: figure A transformed
 (higher or lower landing, octave up or down, inverted, backwards, as a triplet, doubled, glided, accented, slower,
 faster, last note an octave up, a third higher or lower, first note +1) or **any other figure** (A B A B = rise /
-fall), with its own **value B**. **Chain**: figure A changes by itself (up to 4 figures, each for 2, 3, 4 or 8
-cells). A figure runs up to the mother's next hit that the note answers. **Motif return**: the first note rises
+fall), with its own **value B**. **Chain**: figure A changes by itself (up to 4 figures, each for 1, 2, 3, 4 or 8
+cells); each step can have its own answer and its own **value A** (the 1st in eighths, the 2nd in sixteenths…). A figure runs up to the mother's next hit that the note answers. **Motif return**: the first note rises
 to the third every other cell, the last one hangs on the fifth then resolves; you choose how each one changes: an interval above or below (2nd…
 octave) or a figure (the note becomes a rise, a cascade, an octave bounce…). One harmony for everything (scale,
 progression, chord voicing, circle of fifths); chords and keys can change in an **irregular rhythm** (2 + 1 + 1 bars,
 1 + 1 + ½ + ½, 1½ + 1½ + 1, 3 + 1…; keys also every bar, every half bar, or speeding up 2 + 1 + ½ + ½). Safeguards: at most 4 notes on the same step, a figure stops before its
 mother's next hit (a line may be all B cells). Life models (Rare, Answer, Lively, Question / answer, Phrase end,
 Always, Silent), **circle presets** sorted by role (bass, lead, pluck / stab, arpeggio, pad): 303 acid, psytrance, goa,
-trance, hardcore, techno, hardtek / tribe (a preset sets everything: scale, tonic, octave, chords, swing, notes), guided random (New, Vary), "Print" into the pattern. **Free** mode keeps the
-independent orbits (pads, textures).
+trance, hardcore, techno, hardtek / tribe (a preset sets everything: scale, tonic, octave, chords, swing, notes), guided random (New, Vary), "Print" into the pattern.
+
+Each line (1.5) also has its **note**: its ring's own by default, or any other note of the scale, shifted by -2 to +3
+octaves (the Octave line can play the fifth an octave up, or two octaves up for acid). And its **rhythm**: it answers
+its mother, or follows its **own rhythm** (length, hits, grid, start, like the root: two or three times faster,
+polyrhythm), always on the root's current note. **Copy / Paste** clones a line onto another (which keeps its note:
+change it afterwards for a variation on the third, the fifth…); **Store** keeps a line under a name to recall it
+elsewhere.
 
 - **Synths**: the centre and **7 orbits**, each one plays a **note of the scale** (a degree) around the tonic.
   **Drum machines**: the centre and **15 orbits**, each one plays a **sound of the kit**.
@@ -1339,6 +1345,33 @@ What both guitars share:
   eighths, sixteenths or triplets.
 - **Mono legato** play (hammer-ons), bends and vibrato with the pitch bend.
 - A built-in **4-band equaliser** (bass, low-mid, high-mid, treble) on top of the other settings.
+
+The acoustic guitar has its **pickup**: a mic in front of the soundhole, a piezo under the bridge (the string with little
+of the body, a nasal midrange) or both, **mic distance** (close: more bass and body; far: more room) and the **room**
+around the guitar. The faces show the instrument in relief, with an output VU meter.
+
+### 23. Acid Crunch: the deeply tweakable acid bass (1.5)
+
+A second acid bass (**Basses** family), richer than the Acid Lover, built for acid trance and psytrance, with a blue
+face. One monophonic voice computed at twice the sample rate (oscillator, filter, distortion).
+
+- **Oscillator**: continuous shape from saw to square, **faithful square** (fixed width, sagging top), **width** and
+  **LFO to width**, **sub-oscillator** one octave down, octave, tuning.
+- **Diode filter**: cutoff, resonance, modulation, decay, **extended or original range**, **high-pass**, **key
+  tracking**, **filter drive**.
+- **Accent**: attack, **accented-note decay**, **minimum decay**, filter accent and **volume accent** (coupled or
+  separate), **accent shape** spiky or smooth (close accents add up), linked or not to the resonance, threshold.
+- **Slide** with constant time or constant speed; **vibrato** made of two alternating notes, smoothed like a slide (on
+  held notes, or on all with "Force vibrato").
+- **Amp**: decay, smoothing, VCA **clicks**, hiss. **Calibration** (under the hood): base cutoff, input high-pass,
+  accent gains, accent time, volts per octave, square width.
+- **Distortion**: 6 models (grit pedal, overdrive, fuzz, tube, muffler, reduction), compression before or after,
+  drive, colour, tone, high-pass, output. Tempo-synced **echo** (time, feedback, width).
+- **Live play**: force accent, slide or vibrato on every note.
+- 32 presets: acid trance, psytrance, goa, acid techno, free party, acid house, basses, effects.
+
+The Acid Lover was reworked (1.5): punchier accent, longer slide, less level loss as the resonance rises, a little more
+grit (same average level as before).
 
 ## MIDI controller
 

@@ -43,7 +43,7 @@ namespace piano
             m.family = "Claviers";
             m.principle = "Mod\xC3\xA9lisation physique d'un piano \xC3\xA0 queue : cordes raides \xC3\xA0 guide d'onde (1 \xC3\xA0 3 par note, coupl\xC3\xA9" "es), marteau en feutre non lin\xC3\xA9" "aire, table d'harmonie, \xC3\xA9touffoirs";
             m.params = {
-                P ("level", "Niveau", "dB", -24, 6, 0.5f),
+                P ("level", "Niveau", "dB", -24, 6, 2.5f),    // 4 déc. : +2 dB (joué note à note ; crête sous 0 dB)
                 P ("dyn", "Dynamique", "%", 0, 100, 65),
                 P ("hardness", "Feutres", "%", 0, 100, 50),
                 P ("lid", "Couvercle", "%", 0, 100, 60),
@@ -63,14 +63,14 @@ namespace piano
                 { "body", "Table et m\xC3\xA9" "canique", "filter", { "body", "lid", "noise", "release", "soft", "width", "level" }, "global" },
             };
             m.presets = {
-                { "Piano de concert", { { "level", 0.5 } }, "Piano" },
-                { "Piano brillant (pop)", { { "hardness", 72 }, { "lid", 85 }, { "body", 35 }, { "level", 0.5 } }, "Piano" },
-                { "Piano doux (ballade)", { { "hardness", 28 }, { "lid", 40 }, { "dyn", 55 }, { "body", 55 }, { "level", 0 } }, "Piano" },
-                { "Piano intime (sourdine)", { { "soft", 1 }, { "hardness", 30 }, { "lid", 30 }, { "noise", 45 }, { "level", 2.5 } }, "Piano" },
-                { "Piano de jazz", { { "hardness", 55 }, { "lid", 65 }, { "body", 40 }, { "unison", 1.6f }, { "level", 0.5 } }, "Piano" },
-                { "Piano de bastringue", { { "unison", 5.5f }, { "hardness", 75 }, { "lid", 80 }, { "stretch", 80 }, { "level", 2.5 } }, "Piano" },
-                { "Piano sombre (film)", { { "hardness", 22 }, { "lid", 25 }, { "body", 60 }, { "sustain", 80 }, { "level", 0 } }, "Piano" },
-                { "Piano percussif (house)", { { "hardness", 85 }, { "lid", 90 }, { "release", 120 }, { "sustain", 35 }, { "level", 0.5 } }, "Piano" },
+                { "Piano de concert", { { "level", 3.5 } }, "Piano" },
+                { "Piano brillant (pop)", { { "hardness", 72 }, { "lid", 85 }, { "body", 35 }, { "level", 3.5 } }, "Piano" },
+                { "Piano doux (ballade)", { { "hardness", 28 }, { "lid", 40 }, { "dyn", 55 }, { "body", 55 }, { "level", 3 } }, "Piano" },
+                { "Piano intime (sourdine)", { { "soft", 1 }, { "hardness", 30 }, { "lid", 30 }, { "noise", 45 }, { "level", 5.5 } }, "Piano" },
+                { "Piano de jazz", { { "hardness", 55 }, { "lid", 65 }, { "body", 40 }, { "unison", 1.6f }, { "level", 3.5 } }, "Piano" },
+                { "Piano de bastringue", { { "unison", 5.5f }, { "hardness", 75 }, { "lid", 80 }, { "stretch", 80 }, { "level", 4 } }, "Piano" },
+                { "Piano sombre (film)", { { "hardness", 22 }, { "lid", 25 }, { "body", 60 }, { "sustain", 80 }, { "level", 2.5 } }, "Piano" },
+                { "Piano percussif (house)", { { "hardness", 85 }, { "lid", 90 }, { "release", 120 }, { "sustain", 35 }, { "level", 3.5 } }, "Piano" },
             };
             HubSpec hub;
             hub.envs = 0; hub.lfos = 0; hub.slots = 4; hub.arp = true;
@@ -91,7 +91,7 @@ public:
     void prepare (double s) { sr = s; reset(); }
     void reset() noexcept { for (auto& st : strings) st.clear(); active = false; gate = false; pending = false; pulseLen = 0; pulsePos = 0; knock = 0.0; relNoise = 0.0; }
     void setSpread (int, int) noexcept {}
-    void start (int n, float v, bool, int) noexcept { note = n; if (v >= 0.0f) vel = v; pending = true; gate = true; active = true; }
+    void start (int n, float v, bool, int) noexcept { restrike = active && n == note && ! pending; note = n; if (v >= 0.0f) vel = v; pending = true; gate = true; active = true; }
     void release() noexcept { gate = false; damp = true; }
     bool isActive() const noexcept { return active; }
 
@@ -107,6 +107,12 @@ public:
         for (int i = 0; i < n; ++i)
         {
             const double in = pulsePos < pulseLen ? (double) pulse[(size_t) pulsePos++] : 0.0;
+            if (dampLeft > 0)
+            {
+                --dampLeft;
+                const double kd = 1.0 / (0.012 * sr);
+                for (int s = 0; s < nStr; ++s) { auto& g = strings[(size_t) s].loss.g; g += (gTgt[(size_t) s] - g) * kd; if (dampLeft == 0) g = gTgt[(size_t) s]; }
+            }
             // couplage au chevalet : chaque corde reçoit un peu du mouvement des autres (échange d'énergie)
             double sum = 0.0;
             for (int s = 0; s < nStr; ++s) sum += last[(size_t) s];
@@ -134,6 +140,7 @@ private:
     void strike (const float* p) noexcept
     {
         using namespace piano;
+        dampLeft = 0;
         const auto v = std::clamp ((double) vel, 0.0, 1.0);
         nStr = note < 31 ? 1 : note < 46 ? 2 : 3;
         const bool soft = p[softPedal] > 0.5f;
@@ -152,6 +159,11 @@ private:
         const auto uni = p[unison];
         const double detCt[maxStrings] { 0.0, nStr == 2 ? uni * 0.6 : uni, -uni * 0.85 };
         const double decK[maxStrings] { 1.0, 0.86, 1.12 };
+        // 4 déc. 2026 (Henrico : craquement en jeu) : une note rejouée pendant qu'elle sonne frappe des cordes qui vibrent
+        // encore (comme un vrai piano) — elles ne sont plus vidées d'un coup (le son tombait à zéro : clic)
+        if (restrike)
+            for (int s = 0; s < nStr; ++s) { strings[(size_t) s].loss.g = loss0[(size_t) s]; gTgt[(size_t) s] = loss0[(size_t) s]; }
+        else
         for (int s = 0; s < nStr; ++s)
         {
             strings[(size_t) s].clear();
@@ -159,6 +171,7 @@ private:
             strings[(size_t) s].tune (fs, B, t60 * decK[s], t60h * decK[s], sr, stages);
             last[(size_t) s] = 0.0;
             loss0[(size_t) s] = strings[(size_t) s].loss.g;
+            gTgt[(size_t) s] = loss0[(size_t) s];
             strGain[(size_t) s] = soft && s == nStr - 1 && nStr > 1 ? 0.25 : 1.0; // sourdine : une corde frappée moins
         }
         couple = nStr > 1 ? 0.0006 : 0.0;
@@ -246,8 +259,11 @@ private:
     {
         if (note >= 89) return; // pas d'étouffoir dans le suraigu
         const auto t = std::max (0.03, p[piano::release] * 0.001) * std::clamp (std::pow (2.0, -(note - 50.0) / 24.0), 0.5, 2.5);
+        // 4 déc. 2026 (Henrico : « un tout petit craquement en jouant ») : l'étouffoir se pose en 12 ms au lieu d'un
+        // échantillon (le saut de perte dans la boucle faisait un petit clic au relâchement)
         for (int s = 0; s < nStr; ++s)
-            strings[(size_t) s].loss.g = std::min (loss0[(size_t) s], std::pow (10.0, -3.0 / (t * strings[(size_t) s].hz)));
+            gTgt[(size_t) s] = std::min (loss0[(size_t) s], std::pow (10.0, -3.0 / (t * strings[(size_t) s].hz)));
+        dampLeft = (int) (0.06 * sr);
         relNoise = 0.0015 * (0.5 + vel);
     }
 
@@ -278,6 +294,9 @@ private:
     int note = 60, nStr = 3, pulseLen = 0, pulsePos = 0;
     float vel = 0.7f;
     bool active = false, gate = false, pending = false, damp = false;
+    bool restrike = false;
+    int dampLeft = 0;                          // 4 déc. 2026 : étouffoir en cours de pose (échantillons)
+    std::array<double, 3> gTgt {};
 };
 
 class PianoSynth final : public SynthBase<PianoVoice, 24>
@@ -290,29 +309,39 @@ protected:
     void postProcess (float* L, float* R, int n, const float* p) noexcept override
     {
         using namespace piano;
-        if (! ready || p[lid] != lastLid)
+        // 4 déc. 2026 (Henrico : « ça craque quand on touche le couvercle en jouant ») : couvercle, table et volume
+        // glissent vers leur nouvelle valeur (couvercle recalculé tous les 16 échantillons) au lieu de sauter par bloc
+        if (! ready)
         {
             for (auto* f : { &hpL, &hpR }) f->highpass (32.0, 0.7, sr);
-            for (auto* f : { &lidL, &lidR }) f->highShelf (3500.0, (p[lid] - 60.0) / 40.0 * 6.0, sr);
             for (auto* f : { &presL, &presR }) f->peak (180.0, 0.8, 2.0, sr); // rondeur de la caisse
-            lastLid = p[lid]; ready = true;
+            curLid = p[lid]; curWet = p[body] / 100.0 * 0.9; curOut = dbToGain (p[level]);
+            for (auto* f : { &lidL, &lidR }) f->highShelf (3500.0, (curLid - 60.0) / 40.0 * 6.0, sr);
+            ready = true;
         }
-        const auto wet = p[body] / 100.0 * 0.9;
-        const auto out = dbToGain (p[level]);
+        const double tLid = p[lid], tWet = p[body] / 100.0 * 0.9, tOut = dbToGain (p[level]);
+        const double k = 1.0 - std::exp (-1.0 / (0.02 * sr)); // environ 20 ms
         for (int i = 0; i < n; ++i)
         {
+            if ((i & 15) == 0 && std::abs (tLid - curLid) > 1.0e-3)
+            {
+                curLid += (tLid - curLid) * std::min (1.0, 16.0 * k);
+                if (std::abs (tLid - curLid) < 0.01) curLid = tLid;
+                for (auto* f : { &lidL, &lidR }) f->highShelf (3500.0, (curLid - 60.0) / 40.0 * 6.0, sr);
+            }
+            curWet += (tWet - curWet) * k; curOut += (tOut - curOut) * k;
             double bl, br;
             board.process (L[i], R[i], bl, br);
-            double l = L[i] + wet * bl, r = R[i] + wet * br;
+            double l = L[i] + curWet * bl, r = R[i] + curWet * br;
             l = lidL.process (presL.process (hpL.process (l))); r = lidR.process (presR.process (hpR.process (r)));
-            L[i] = (float) (l * out);
-            R[i] = (float) (r * out);
+            L[i] = (float) (l * curOut);
+            R[i] = (float) (r * curOut);
         }
     }
 private:
     phys::Soundboard board;
     phys::Biquad hpL, hpR, lidL, lidR, presL, presR;
-    float lastLid = -1.0f;
+    double curLid = 60.0, curWet = 0.0, curOut = 1.0;
     bool ready = false;
 };
 

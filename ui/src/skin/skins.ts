@@ -7,7 +7,7 @@
 //  - synthés : la couleur d'origine de chaque façade est gardée ; la matière remplace l'aplat (teintée
 //    de cette couleur), posée à sa taille réelle en carreaux sans raccord (jamais agrandie) ;
 //  - un seul type de bouton par synthé, d'après la vraie machine ; les gros boutons sont les mêmes, en grand ;
-//  - laques : pédales et Acid Lover seulement ; bois : machines de principe Moog seulement ;
+//  - laques : pédales, Acid Lover et Acid Crunch seulement ; bois : machines de principe Moog seulement ;
 //  - pédales : de vrais boutons seulement (6 au plus, les sélecteurs en petits boutons) ; sinon : rack ;
 //  - racks : unités 19 pouces vissées, gros boutons pour les réglages principaux, vumètre ou afficheur.
 //
@@ -25,6 +25,13 @@ export const KNOBS = {
   fatsub:    { body: "v2-bouton-fatsub", mark: "repere-trait", ax: 49.8, ay: 35.7, ms: 0.78 },
   bignappe:  { body: "v2-bouton-bignappe", mark: "repere-trait", ax: 50, ay: 43.8, ms: 1 },
   acid:      { body: "v2-bouton-acid", mark: "repere-trait", ax: 50, ay: 42.3, ms: 1 },
+  // 4 déc. 2026 : boutons des maquettes pianos et guitares (crème, ivoire à capuchon alu, cuivre, laiton, bronze, noir)
+  "ma-creme":  { body: "ma-k-creme", mark: "repere-trait-noir", ax: 50, ay: 40, ms: 0.85 },
+  "ma-ivoire": { body: "ma-k-ivoire", mark: "repere-trait-noir", ax: 50, ay: 40, ms: 0.85 },
+  "ma-cuivre": { body: "ma-k-cuivre", mark: "repere-trait-noir", ax: 50, ay: 40, ms: 0.85 },
+  "ma-laiton": { body: "ma-k-laiton", mark: "repere-trait-noir", ax: 50, ay: 40, ms: 0.85 },
+  "ma-bronze": { body: "ma-k-bronze", mark: "repere-trait", ax: 50, ay: 38, ms: 0.7 },
+  "ma-noir":   { body: "ma-k-noir", mark: "repere-trait", ax: 50, ay: 40, ms: 0.8 },
   ivoire:    { body: "v2-bouton-ivoire", mark: "repere-trait-noir", ax: 50, ay: 37.5, ms: 0.88 },
   noir:      { body: "v2-bouton-noir", mark: "repere-trait", ax: 50, ay: 39.6, ms: 0.8 },
   moog:      { body: "bouton-moog", mark: "repere-trait", ax: 50, ay: 43.8, ms: 0.78 },
@@ -41,8 +48,8 @@ export type KnobName = keyof typeof KNOBS;
     (taille réelle de l'image, ou plus fine : jamais agrandie). */
 const TEXTURES = {
   "alu-brosse": 3200, "alu-sombre": 3200, "peinture-noire": 1024, "v3-metal-noir": 3200, "v3-abs-noir": 720,
-  "plastique-gris": 1024, "v3-alu-bleu": 3200, "v3-laque-ambre": 3200, "alu-orange": 3200,
-  "v3-bois-noyer": 480,
+  "plastique-gris": 1024, "v3-alu-bleu": 3200, "v3-laque-ambre": 3200, "v3-laque-bleu": 3200, "alu-orange": 3200,
+  "v3-bois-noyer": 480, "ma-bois": 480, "ma-panneau": 3200,
 } as const;
 export type Texture = keyof typeof TEXTURES;
 
@@ -62,6 +69,7 @@ export const FACE_SKINS: Record<string, FaceSkin> = {
   kicker:    { tex: "v3-metal-noir", cheek: "v3-bois-noyer", knob: "moog", ink: "light" },
   // pack Sillage : Acid Lover en métal laqué ambre, Bignappe One en aluminium bleu anodisé
   acid:      { tex: "v3-laque-ambre", knob: "acid", ink: "dark" },
+  crunch:    { tex: "v3-laque-bleu", knob: "acid", ink: "light" },     // 1.5 : Acid Crunch, même laque en bleu
   nappe:     { tex: "v3-alu-bleu", cheek: "v3-metal-noir", knob: "bignappe", ink: "light", fader: "v2-curseur-bignappe" },
   // polyphoniques analogiques
   five:      { tex: "v3-metal-noir", knob: "poly", ink: "light" },
@@ -97,10 +105,10 @@ export const FACE_SKINS: Record<string, FaceSkin> = {
   forge:     { tex: "alu-brosse", tint: "oklch(0.17 0.012 40)", knob: "echo", ink: "light" }, // Kick Forge (1.2) : acier noirci, braise
   pieuvre:   { tex: "alu-sombre", knob: "noir", ink: "light" },
   // 1.5 (3 déc. 2026) : pianos et guitares
-  concert:   { tex: "v3-metal-noir", knob: "chrome", ink: "light" },                                  // piano de concert : laque noire, boutons chromés
-  tiges:     { tex: "alu-brosse", tint: "oklch(0.24 0.01 30)", knob: "noir", ink: "light" },          // piano électrique : métal brossé chaud
-  nylon:     { tex: "alu-sombre", tint: "oklch(0.24 0.04 60)", knob: "noir", ink: "light" },          // guitare nylon : teinte ambrée (table d'épicéa)
-  electrique: { tex: "alu-brosse", tint: "oklch(0.2 0.03 20)", knob: "chrome", ink: "light" },        // guitare électrique : rouge sombre et chrome
+  concert:   { tex: "ma-panneau", cheek: "ma-bois", knob: "ma-cuivre", ink: "light" },   // 4 déc. 2026 : d'après la maquette (panneau sombre, joues en noyer, boutons en relief)
+  tiges:     { tex: "ma-panneau", cheek: "ma-bois", knob: "ma-cuivre", ink: "light" },   // 4 déc. 2026 : d'après la maquette (panneau sombre, joues en noyer, boutons en relief)
+  nylon:     { tex: "ma-panneau", cheek: "ma-bois", knob: "ma-cuivre", ink: "light" },   // 4 déc. 2026 : d'après la maquette (panneau sombre, joues en noyer, boutons en relief)
+  electrique: { tex: "ma-panneau", cheek: "ma-bois", knob: "ma-cuivre", ink: "light" },   // 4 déc. 2026 : d'après la maquette (panneau sombre, joues en noyer, boutons en relief)
   // v0.46 : synthés FM et drones
   sauce:     { tex: "v3-metal-noir", knob: "chrome", ink: "light" },
   lyma:      { tex: "v3-metal-noir", cheek: "v3-bois-noyer", knob: "noir", ink: "light" },

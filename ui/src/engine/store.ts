@@ -1243,6 +1243,19 @@ export const actions = {
     await refreshPattern();
     showMessage(`Rangée ${PATTERN_NAMES[from]} copiée vers ${PATTERN_NAMES[to]}`);
   },
+  /** 4 déc. 2026 (Henrico) : insérer une rangée copiée juste au-dessus d'une autre — les rangées en dessous descendent
+   * d'une lettre (la dernière, P, est remplacée), puis la copie prend la place. Une seule étape d'annulation. */
+  async insertRow(from: number, at: number) {
+    const np = Math.min(PATTERN_NAMES.length, state.catalog?.layout.numPatterns ?? PATTERN_NAMES.length);
+    if (at < 0 || at >= np || from < 0 || from >= np) return;
+    let launch: LaunchData | undefined;
+    for (let i = np - 1; i > at; --i) launch = await callJson<LaunchData>("copyRow", i - 1, i);
+    const src = from >= at ? Math.min(np - 1, from + 1) : from;
+    launch = await callJson<LaunchData>("copyRow", src, at);
+    if (launch) set({ launch });
+    await refreshPattern();
+    showMessage(`Rangée ${PATTERN_NAMES[from]} insérée au-dessus de ${PATTERN_NAMES[at]} (les rangées ${PATTERN_NAMES[at]} à ${PATTERN_NAMES[np - 2]} descendent d'une lettre)`, 4000);
+  },
   async clearRow(row: number) {
     set({ launch: await callJson<LaunchData>("clearRow", row) });
     await refreshPattern();

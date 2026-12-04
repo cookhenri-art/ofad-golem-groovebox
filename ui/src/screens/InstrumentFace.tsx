@@ -80,6 +80,7 @@ const FACES: Record<string, { accent: string; panel: string; cheeks?: boolean; t
   piano:   { accent: "oklch(0.9 0.01 90)",   panel: "oklch(0.12 0.004 250)", tag: "Piano de concert (cordes, marteaux et table modélisés)" },
   gtrny:   { accent: "oklch(0.82 0.11 70)",  panel: "oklch(0.2 0.03 60)",   tag: "Guitare acoustique, cordes nylon ou acier (modèle physique)" },
   gtrel:   { accent: "oklch(0.75 0.16 25)",  panel: "oklch(0.17 0.02 20)",  tag: "Guitare électrique, micros et ampli (modèle physique)" },
+  crunch:  { accent: "oklch(0.97 0.01 240)", panel: "oklch(0.55 0.15 245)", tag: "Basse acide très réglable" },
 };
 
 /** Visuels utiles en façade (les autres sections n'ont que leurs boutons). */
@@ -448,7 +449,7 @@ export function InstrumentFace() {
   // panneau « comme la machine » si l'instrument en a un, sinon la façade générique
   const layout = FACE_LAYOUTS[m.type];
   // synthés mélodiques : page « Pas » (rangée de pas façon basse acide, même séquence que l'écran Séquence)
-  const stepsPage = layout && !m.drumKit && !["acid", "octa"].includes(m.type)
+  const stepsPage = layout && !m.drumKit && !["acid", "crunch", "octa"].includes(m.type)
     ? [addedPage("steps", () => ({ id: "steps", label: "Pas", rows: [[{ title: "Pas de la séquence (ligne 1) · note, octave, vélocité, durée, accent, glissé", cols: 1, grow: 1, ctl: [], custom: "steps303" }]] }))] : [];
   // 29 nov. 2026 : l'Orbitorium mélodique sur tous les synthés — sa page est ajoutée quand la façade ne l'a pas déjà
   const basePages = layout ? (phoneUi && layout.phonePages ? layout.phonePages : layout.pages) : [];

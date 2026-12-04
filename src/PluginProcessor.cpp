@@ -3996,12 +3996,13 @@ void GrooveboxProcessor::applyProjectContent (const juce::ValueTree& project, bo
     }
     // version 24 : la force des accents de l'Orbitorium des synthés vaut 60 % au départ ; un projet plus ancien la
     // garde à 0 % (ses accents jouent comme avant)
-    if (version < 24)
+    const bool partial = (bool) project.getProperty ("partial", false); // 4 déc. 2026 : partie d'une annulation (sans réglages)
+    if (version < 24 && ! partial)
         for (int g = 0; g < numSlots; ++g)
             if (const auto* d = engine.describe (g); d != nullptr && d->id == "omaccf") engine.setParam (g, d->toNorm (0.0f));
     // version 25 : l'Orbitorium des synthés part en do majeur, orbites dans l'ordre de la gamme ; un
     // réglage resté à son ancien départ n'est pas dans un projet plus ancien : il reprend sa valeur d'avant
-    if (version < 25)
+    if (version < 25 && ! partial)
         for (int g = 0; g < numSlots; ++g)
             if (const auto* d = engine.describe (g); d != nullptr && ! storedParam[(size_t) g])
                 if (float old = 0.0f; instruments::orbi::melDefaultBefore25 (d->id, old)) engine.setParam (g, d->toNorm (old));
@@ -4171,7 +4172,12 @@ void GrooveboxProcessor::restoreSnapshot (const juce::ValueTree& snap)
 
     // 3. Modulations : réécrites seulement sur les canaux où elles diffèrent
     juce::ValueTree part ("PROJECT");
-    part.setProperty ("version", 17, nullptr);
+    // 4 déc. 2026 (Henrico : « quand on annule, l'Orbitorium se réinitialise presque ») : cette partie portait la
+    // version 17, si bien qu'en la relisant les réglages « d'avant la version 24 / 25 » étaient remis — force des
+    // accents à 0 %, gamme, tonique, notes et coups des orbites à leurs anciens départs — à chaque annulation. Elle
+    // porte maintenant la version de la copie, et « partial » : elle n'a pas de réglages, rien n'est remis par défaut
+    part.setProperty ("version", snapVersion, nullptr);
+    part.setProperty ("partial", true, nullptr);
     for (int ch = 0; ch < numChannels; ++ch)
     {
         auto onChannel = [ch] (const juce::ValueTree& c) { return (int) c.getProperty ("c", -1) == ch; };

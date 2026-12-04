@@ -2151,6 +2151,10 @@ namespace grv::instruments::orbi
         int valb[melOrbits] {};                  // 3 déc. 2026 : valeur de la variante B (0 = comme A, puis croche… quadruple)
         int retF = 0, retL = 0;                  // 3 déc. 2026 : comment change la première / la dernière note (retour du motif)
         int aseq[melOrbits][4] {};               // 3 déc. 2026 : « Répond à » de chaque étape de l'enchaînement + 1 (0 : comme ans)
+        int vseq[melOrbits][4] {};               // 4 déc. 2026 : valeur A de chaque étape de l'enchaînement + 1 (0 : comme A)
+        int noteSel[melOrbits] {};               // 4 déc. 2026 : note de la ligne (0 : celle de l'anneau, 1 : fondamentale, 2 : 2de… 7 : 7e)
+        int octSel[melOrbits] {};                // 4 déc. 2026 : décalage d'octave de la ligne (-2… +3)
+        bool own[melOrbits] {};                  // 4 déc. 2026 : la ligne suit son propre rythme (ses réglages d'orbite) au lieu de répondre à sa mère
     };
     /** La figure A d'une note pour le cycle cyc (enchaînement compris). */
     inline int circFigA (const CircleSet& s, int k, long long cyc) noexcept
@@ -2168,6 +2172,13 @@ namespace grv::instruments::orbi
         const int a = s.aseq[k][(int) ((std::max (0LL, cyc) / s.chain[k]) % s.nseq[k])];
         return a > 0 ? std::min (a - 1, numCircAns - 1) : s.ans[k];
     }
+    /** 4 déc. 2026 (Henrico) : valeur A d'un anneau pour le cycle cyc (chaque étape de l'enchaînement peut avoir la sienne). */
+    inline int circValAt (const CircleSet& s, int k, long long cyc) noexcept
+    {
+        if (s.chain[k] <= 0 || s.nseq[k] <= 1) return s.val[k];
+        const int v = s.vseq[k][(int) ((std::max (0LL, cyc) / s.chain[k]) % s.nseq[k])];
+        return v > 0 ? std::min (v - 1, 4) : s.val[k];
+    }
     inline int circCell (const CircleSet& s, int k, long long cyc) noexcept
     {
         const int i = (int) (((cyc % 8) + 8) % 8);
@@ -2177,6 +2188,13 @@ namespace grv::instruments::orbi
     }
     /** Écart d'un anneau en degrés depuis la fondamentale (gamme de n notes) : 2de = 1… 7e = 6, octave = n. */
     inline int circInterval (int k, int n) noexcept { return k >= 7 ? n : std::min (k, n); }
+    /** 4 déc. 2026 (Henrico) : l'écart joué par une ligne — celui de son anneau, ou une autre note de la gamme choisie,
+        décalée de -2 à +3 octaves (la ligne Octave peut jouer la quinte à l'octave, deux octaves au-dessus…). */
+    inline int circLineD (const CircleSet& s, int k, int n) noexcept
+    {
+        const int base = s.noteSel[k] <= 0 ? (k == 0 ? 0 : circInterval (k, n)) : std::min (s.noteSel[k] - 1, n);
+        return base + s.octSel[k] * n;
+    }
     /** Les degrés d'une figure (depuis la note de l'anneau, d = son écart) dans out (16 places) ; rend le nombre de notes.
         vb : une transformation (cbHigher… cbLower) ou -1 ; stepQ (valeur en noires) et accent peuvent changer. */
     inline int circFigure (int fig, int vb, int d, int n, int* out, double& stepQ, bool& accent) noexcept
@@ -2243,7 +2261,7 @@ namespace grv::instruments::orbi
         f : la fondamentale (orbite 0, au tempo). Les coups de la fondamentale viennent du générateur commun (son
         rythme, sa grille, ses accents, sa fin de phrase, ses accords). */
     template <typename Emit>
-    void circleNotes (const Orb& f, const Ctx& x, const CircleSet& s, long long cyc, Emit&& emit) noexcept
+    void circleNotes (const Orb& f, const Ctx& x, const CircleSet& s, long long cyc, Emit&& emit, const Orb* orbs = nullptr) noexcept
     {
         if (cyc < 0 || f.lq <= 0.0 || f.hits <= 0) return;
         const double cq = s.cycQ, t0 = (double) cyc * cq, t1 = t0 + cq;
@@ -2282,7 +2300,7 @@ namespace grv::instruments::orbi
         struct Anchor { double t; int base; int alt; float vel; };
         const auto figure = [&] (int k, double t, int base, int d, int cell, double until, float vel, int alt, int jBase, double* lastT, int figOv, double nextHit, int nextVal) -> bool
         {
-            int off[16]; double stepQ = circValQ (cell == 2 && s.valb[k] > 0 ? s.valb[k] - 1 : s.val[k]);
+            int off[16]; double stepQ = circValQ (cell == 2 && s.valb[k] > 0 ? s.valb[k] - 1 : circValAt (s, k, cyc));
             // la figure A du cycle (enchaînement compris) ; une case B : une transformation de A, ou une autre figure ;
             // figOv : une figure imposée (retour du motif)
             int fg = circFigA (s, k, cyc), vb = -1;
@@ -2321,7 +2339,8 @@ namespace grv::instruments::orbi
                 const auto& e = ev[idx[q]];
                 anc[0][na[0]++] = { e.t, e.value, e.alt, e.vel };
                 if (cell == 0) continue;
-                int value = e.value;
+                const int d0 = circLineD (s, 0, n);
+                int value = d0 != 0 ? circAdd (x, e.value, d0) : e.value;
                 // le retour du motif : la première note change une case sur deux, la dernière l'autre case ; 3 déc. 2026
                 // (Henrico) : on choisit comment — par défaut (tierce / quinte), un intervalle, ou une figure
                 int chg = -1; bool first = false;
@@ -2335,7 +2354,7 @@ namespace grv::instruments::orbi
                 }
                 const double until = q + 1 < ni ? ev[idx[q + 1]].t : nextT;
                 if (figOv < 0 && circFigA (s, 0, cyc) == cfNote && cell == 1 && ! s.acc[0] && ! s.glide[0]) note (0, e.t, e.vel, value, e.gs * x.qps, e.len, e.alt, q);
-                else figure (0, e.t, value, 0, cell, until, e.vel, e.alt, q * 8, nullptr, figOv, until, q + 1 < ni ? ev[idx[q + 1]].value : nextV);
+                else figure (0, e.t, value, 0, cell, until, e.vel, e.alt, q * 8, nullptr, figOv, until, (q + 1 < ni ? ev[idx[q + 1]].value : nextV) + (d0 != 0 ? circAdd (x, 0, d0) : 0));
             }
             // les ornements et notes ajoutées de la fondamentale (fin de phrase…) jouent avec elle
             if (cell != 0)
@@ -2350,7 +2369,32 @@ namespace grv::instruments::orbi
             if (cell == 0) continue;
             const int mo = s.mother[k] < k ? std::max (0, s.mother[k]) : 0;
             const int cntM = na[mo];
-            const int d = circInterval (k, n);
+            const int d = circLineD (s, k, n);
+            // 4 déc. 2026 (Henrico) : rythme propre — la ligne joue sur ses propres coups (longueur, coups, grille, départ de
+            // son orbite), sur la note de la fondamentale du moment ; ses coups servent de mères aux lignes qui la suivent
+            if (orbs != nullptr && s.own[k] && orbs[k].lq > 0.0 && orbs[k].hits > 0 && na[0] > 0)
+            {
+                const Orb& o = orbs[k];
+                double ht[64]; float hv[64]; int nh = 0;
+                for (auto c = std::max (0LL, (long long) std::floor ((t0 - 1.0) / o.lq)); c <= (long long) std::floor (t1 / o.lq) && nh < 64; ++c)
+                    tourHits (o, x, c, [&] (const Hit& h) {
+                        if (nh >= 64 || h.kind != 0 || h.t < t0 - 1.0e-9 || h.t >= t1 - 1.0e-9) return;
+                        ht[nh] = h.t; hv[nh] = h.vel; ++nh;
+                    });
+                for (int i = 1; i < nh; ++i) { const double tt = ht[i]; const float vv = hv[i]; int j = i - 1; while (j >= 0 && tt < ht[j]) { ht[j + 1] = ht[j]; hv[j + 1] = hv[j]; --j; } ht[j + 1] = tt; hv[j + 1] = vv; }
+                for (int q = 0; q < nh; ++q)
+                {
+                    int ai = 0;
+                    for (int r = 0; r < na[0]; ++r) if (anc[0][r].t <= ht[q] + 1.0e-9) ai = r;
+                    const auto& a = anc[0][ai];
+                    const double until = q + 1 < nh ? ht[q + 1] : t1;
+                    double lastT = ht[q];
+                    const float vel = (float) (s.vel[k] * std::clamp ((double) hv[q], 0.3, 1.0));
+                    if (figure (k, ht[q], a.base, d, cell, until, vel, a.alt, k * 1000 + q * 8, &lastT, -1, until, a.base) && na[k] < 64)
+                        anc[k][na[k]++] = { lastT, a.base, a.alt, a.vel };
+                }
+                continue;
+            }
             // les coups de la mère auxquels elle répond ; une figure peut courir jusqu'au prochain d'entre eux (3 déc. 2026 :
             // « le premier » laisse la figure entière au lieu de la couper au coup suivant de la fondamentale)
             bool take[64] {};
@@ -2423,7 +2467,7 @@ namespace grv::instruments::orbi
         {
             const auto id = "om" + std::to_string (k + 1) + "c";
             const auto nm = circRingNames()[(size_t) k] + " ";
-            m.params.push_back (C (id + "chain", nm + "encha\xC3\xAEnement", { "Aucun", "Toutes les 2 cases", "Toutes les 3 cases", "Toutes les 4 cases", "Toutes les 8 cases", "Chaque case" }, 0));
+            m.params.push_back (C (id + "chain", nm + "encha\xC3\xAEnement", { "Aucun", "Toutes les 2 cases", "Toutes les 3 cases", "Toutes les 4 cases", "Toutes les 8 cases", "Chaque case (1)" }, 0));
             for (int j = 2; j <= 4; ++j)
                 m.params.push_back (C (id + "fig" + std::to_string (j), nm + "figure " + std::to_string (j), figOrNone, 0));
             // 3 déc. 2026 (Henrico) : une valeur pour la variante B (A en croches, B en triples…)
@@ -2441,6 +2485,25 @@ namespace grv::instruments::orbi
                 m.params.push_back (C (id + "ans" + std::to_string (j), nm + "r\xC3\xA9pond \xC3\xA0 " + std::to_string (j),
                                        { "\xE2\x80\x94", "Tous les coups", "Le premier", "Le dernier", "Un sur deux", "Temps forts" }, 0));
         }
+        // 4 déc. 2026 (Henrico) : la note de chaque ligne — celle de l'anneau par défaut, ou une autre note de la gamme,
+        // décalée d'octaves (anciens projets : « celle de l'anneau », octave 0, rien ne change)
+        for (int k = 0; k < melOrbits; ++k)
+        {
+            const auto id = "om" + std::to_string (k + 1) + "c";
+            const auto nm = circRingNames()[(size_t) k] + " ";
+            m.params.push_back (C (id + "note", nm + "note de la ligne", { "Celle de l'anneau", "Fondamentale", "2de", "3ce", "4te", "5te", "6te", "7e" }, 0));
+            m.params.push_back (C (id + "oct", nm + "octave de la ligne", { "-2 oct.", "-1 oct.", "0", "+1 oct.", "+2 oct.", "+3 oct." }, 2));
+            m.params.push_back (C (id + "rhy", nm + "rythme", { "R\xC3\xA9pond \xC3\xA0 sa m\xC3\xA8re", "Rythme propre" }, 0));
+        }
+        // 4 déc. 2026 (Henrico) : valeur A de chaque étape de l'enchaînement (2e à 4e), « Comme A » par défaut
+        for (int k = 0; k < melOrbits; ++k)
+        {
+            const auto id = "om" + std::to_string (k + 1) + "c";
+            const auto nm = circRingNames()[(size_t) k] + " ";
+            for (int j = 2; j <= 4; ++j)
+                m.params.push_back (C (id + "val" + std::to_string (j), nm + "valeur A " + std::to_string (j),
+                                       { "Comme A", "Croche", "Double", "Triolet de doubles", "Triple", "Quadruple" }, 0));
+        }
     }
 
     /** Le générateur : appelé au début de chaque bloc (fil audio). trigger (orbite, son ou note, vélocité, écart en s). */
@@ -2452,7 +2515,7 @@ namespace grv::instruments::orbi
         int v3Base = -1;                                                           // v3 des synthés (-1 : absent)
         int v6Base = -1;                                                           // v6 des synthés : « Composition » (-1 : absent)
         int v7Base = -1, cmBase = -1;                                              // v7 : fin de phrase, « Joue » ; Mon motif A / B (synthés)
-        int v8Base = -1, v8cBase = -1;                                             // v8 : le cercle (synthés) ; 3 déc. : enchaînement
+        int v8Base = -1, v8cBase = -1, v8nBase = -1;                                             // v8 : le cercle (synthés) ; 3 déc. : enchaînement
         bool mel = false;
         double freeT = 0.0;     // secondes depuis le départ de la lecture (orbites libres)
         bool wasPlaying = false;
@@ -2493,7 +2556,7 @@ namespace grv::instruments::orbi
             extBase = d.indexOf ("omprog"); extStride = extMelFields; extGlobals = extMelGlobals;
             v3Base = d.indexOf ("om1step");
             v6Base = d.indexOf ("omvoice");
-            v7Base = d.indexOf ("om1fper"); cmBase = d.indexOf ("omcmalen"); v8Base = d.indexOf ("omcircle"); v8cBase = d.indexOf ("om1cchain");
+            v7Base = d.indexOf ("om1fper"); cmBase = d.indexOf ("omcmalen"); v8Base = d.indexOf ("omcircle"); v8cBase = d.indexOf ("om1cchain"); v8nBase = d.indexOf ("om1cnote");
             keyBase = d.indexOf ("omkeymove");
             pathBase = d.indexOf ("omkp1");
             tunBase = d.indexOf ("tunsys");
@@ -2588,7 +2651,7 @@ namespace grv::instruments::orbi
                 s.acc[k] = c[cAcc] > 0.5f;
                 for (int i = 0; i < 8; ++i) s.life[k][i] = std::clamp ((int) std::lround (c[cLife + i]), 0, 2);
                 s.vel[k] = std::clamp (p[base + globals + k * stride + oVel] / 100.0, 0.0, 1.0);
-                s.seq[k][0] = s.fig[k]; s.aseq[k][0] = 0; s.nseq[k] = 1;
+                s.seq[k][0] = s.fig[k]; s.aseq[k][0] = 0; s.vseq[k][0] = 0; s.nseq[k] = 1;
                 if (v8cBase >= 0)
                 {
                     const auto* q = p + v8cBase + k * circChainFields;
@@ -2599,13 +2662,22 @@ namespace grv::instruments::orbi
                         // une étape compte si sa figure ou sa réponse est choisie ; sinon elle est sautée
                         const int f = (int) std::lround (q[j]) - 1;
                         const int an = (int) std::lround (a[j - 1]) - 1;
-                        const bool fOk = f >= 0 && f < numCircFigs, aOk = an >= 0 && an < numCircAns;
-                        if (! fOk && ! aOk) continue;
+                        const int vv = v8nBase >= 0 ? (int) std::lround (p[v8nBase + melOrbits * 3 + k * 3 + (j - 1)]) : 0;   // 4 déc. : valeur de l'étape
+                        const bool fOk = f >= 0 && f < numCircFigs, aOk = an >= 0 && an < numCircAns, vOk = vv > 0 && vv <= 5;
+                        if (! fOk && ! aOk && ! vOk) continue;
                         s.seq[k][s.nseq[k]] = fOk ? f : s.fig[k];
                         s.aseq[k][s.nseq[k]] = aOk ? an + 1 : 0;
+                        s.vseq[k][s.nseq[k]] = vOk ? vv : 0;
                         ++s.nseq[k];
                     }
                     s.valb[k] = std::clamp ((int) std::lround (q[4]), 0, 5);
+                }
+                s.noteSel[k] = 0; s.octSel[k] = 0; s.own[k] = false;
+                if (v8nBase >= 0)
+                {
+                    s.noteSel[k] = std::clamp ((int) std::lround (p[v8nBase + 3 * k]), 0, 7);
+                    s.octSel[k] = std::clamp ((int) std::lround (p[v8nBase + 3 * k + 1]), 0, 5) - 2;
+                    s.own[k] = k > 0 && p[v8nBase + 3 * k + 2] > 0.5f;
                 }
             }
             return s;
@@ -2759,6 +2831,8 @@ namespace grv::instruments::orbi
             if (circ && on && playing)
             {
                 const auto f = orbit (p, 0);
+                Orb ownOrbs[melOrbits];
+                for (int k = 0; k < melOrbits && k < count; ++k) ownOrbs[k] = k == 0 ? f : orbit (p, k);
                 const double a1 = ppq + dq;
                 bool aud[melOrbits] {};
                 for (int k = 0; k < melOrbits && k < count; ++k)
@@ -2778,7 +2852,7 @@ namespace grv::instruments::orbi
                         flash[(size_t) k].store (1.0f, std::memory_order_relaxed);
                         if (k == 0) centreHit = true;
                         lastNote[(size_t) k].store ((float) noteOf (p + base, h.value), std::memory_order_relaxed);
-                    });
+                    }, ownOrbs);
             }
             // variation d'ensemble : roulement final et son du premier temps (pas en solo)
             if (on && playing && ! mel && ensBase >= 0 && ! anySolo && (ensHasFill (x.ensVar) || x.ensFirst == efPad || x.ensFirst == efBoth))

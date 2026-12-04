@@ -265,4 +265,22 @@ if(GROOVEBOX_BUILD_TESTS)
         juce::juce_dsp
         juce::juce_recommended_config_flags)
     add_test(NAME SecurityTests COMMAND groovebox_SecurityTests)
+
+    # 4 déc. 2026 : historique (annuler / rétablir) sur les instruments de la 1.5 et l'Orbitorium
+    juce_add_console_app(groovebox_HistoryTests PRODUCT_NAME "groovebox_HistoryTests")
+    target_sources(groovebox_HistoryTests PRIVATE tools/HistoryTests.cpp src/PluginProcessor.cpp src/Recorder.cpp src/Montage.cpp src/UserPresets.cpp src/Folders.cpp)
+    target_compile_definitions(groovebox_HistoryTests PRIVATE
+        JucePlugin_Name="Groovebox"
+        GROOVEBOX_NO_EDITOR=1
+        JUCE_USE_MP3AUDIOFORMAT=1
+        JUCE_WEB_BROWSER=0
+        JUCE_USE_CURL=0)
+    juce_generate_juce_header(groovebox_HistoryTests)
+    target_link_libraries(groovebox_HistoryTests PRIVATE
+        groovebox_engine
+        groovebox_lame
+        juce::juce_audio_utils
+        juce::juce_dsp
+        juce::juce_recommended_config_flags)
+    add_test(NAME HistoryTests COMMAND groovebox_HistoryTests)
 endif()

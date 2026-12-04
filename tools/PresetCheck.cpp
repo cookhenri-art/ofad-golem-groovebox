@@ -82,6 +82,9 @@ double targetFor (const std::string& type, const std::string& cat)
     // 29 nov. 2026 (Mycélium 2, retour d'Henrico : « les volumes ne sont pas forts, c'est un des plus bas ») : ses sons,
     // plus denses maintenant (Densité, Mordant), visent 1 dB de plus que les autres synthés, 1,5 dB pour les effets
     if (type == "myc") return cat == "Effets" ? -16.5 : -15.0;
+    // 4 déc. 2026 (retour d'Henrico : « les niveaux des nouveaux instruments sont faibles ») : pianos et guitares sont
+    // mesurés sur un accord tenu de 4 notes, mais se jouent souvent note à note ou en arpège : 3 dB de plus
+    if (type == "piano" || type == "epiano" || type == "gtrny" || type == "gtrel") return -13.0;
     // des sons francs mais avec de la marge pour un mélange à 16 pistes (le maître a son limiteur)
     if (cat == "Nappes" || cat == "Cordes" || cat == "Effets") return -18.0;
     return -16.0;
@@ -141,7 +144,7 @@ Result render (const std::string& type, const Preset& pr)
 
 int main (int argc, char* argv[])
 {
-    const std::vector<std::string> types { "acid", "mono", "poly5", "polyj", "hybrid", "morph", "pads", "ms20", "sh101", "blo", "ob6", "orbit", "fm6", "fm4", "fmx", "muse", "hots", "lyra", "bitm", "dfam", "voc16", "vocstr", "vocspec", "vocsyn", "gluta", "gooddoc", "gooddoc2", "gamer", "croc", "myc", "epiano", "piano", "gtrny", "gtrel" };
+    const std::vector<std::string> types { "acid", "mono", "poly5", "polyj", "hybrid", "morph", "pads", "ms20", "sh101", "blo", "ob6", "orbit", "fm6", "fm4", "fmx", "muse", "hots", "lyra", "bitm", "dfam", "voc16", "vocstr", "vocspec", "vocsyn", "gluta", "gooddoc", "gooddoc2", "gamer", "croc", "myc", "epiano", "piano", "gtrny", "gtrel", "crunch" };
     int problems = 0;
     std::map<std::string, std::map<std::string, double>> corrections;
     double worstLoad = 0.0;

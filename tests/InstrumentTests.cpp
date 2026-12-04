@@ -512,6 +512,20 @@ static void testPianosGuitares()
         CHECK (finiteAndBounded (x), "son fini et borné");
         CHECK (rmsDb (x, 8.0, 9.0) < -70.0, "le son s'éteint après le relâchement");
     }
+    // 4 déc. 2026 : Acid Crunch — chaque modèle de distorsion, l'écho, le vibrato forcé, le glissé forcé : sons finis, bornés,
+    // qui s'éteignent (écho compris) ; une note relâchée avant d'avoir sonné s'éteint quand même
+    for (float model : { 0.0f, 1.0f, 2.0f, 3.0f, 4.0f, 5.0f })
+    {
+        auto x = render ("crunch", { { "dact", 1.0f }, { "dmodel", model }, { "ddrive", 70.0f }, { "dcomp", 40.0f }, { "emix", 30.0f } },
+                         { { 0.05, { 36 } }, { 0.3, { 48 } }, { 0.55, { 39 } } }, 0.2, 5.0);
+        CHECK (finiteAndBounded (x), "acid crunch : son fini et borné");
+        CHECK (rmsDb (x, 4.5, 5.0) < -70.0, "acid crunch : le son et l'écho s'éteignent");
+    }
+    {
+        auto x = render ("crunch", { { "fvib", 1.0f }, { "vibdepth", 80.0f }, { "fglide", 1.0f }, { "reso", 100.0f }, { "fdrive", 24.0f } }, { { 0.05, { 36, 48 } } }, 0.6, 3.0);
+        CHECK (finiteAndBounded (x), "acid crunch : vibrato et glissé forcés, résonance au maximum");
+        CHECK (rmsDb (x, 2.5, 3.0) < -70.0, "acid crunch : extinction après glissé forcé");
+    }
     // piano électrique : la première attaque d'une voix neuve n'a plus de clic (flux du micro au repos)
     {
         auto x = render ("epiano", { { "click", 0.0f } }, { { 0.05, { 50 } }, { 1.5, { 50 } } }, 1.0, 2.5);
@@ -1390,7 +1404,7 @@ static void testOrbitoriumV7 (const ModuleDesc& d)
 {
     const std::string name = "orbitorium v7 : fin de phrase, joue, motif de fin, mon motif";
     namespace ob = grv::instruments::orbi;
-    CHECK (d.indexOf ("om1fper") >= 0 && d.indexOf ("omcmb16") + 1 == d.indexOf ("omcircle") && d.indexOf ("om8cans4") == (int) d.params.size() - 1 && d.indexOf ("om8fmot") == d.indexOf ("omcmalen") - 1, "r\xC3\xA9glages v7 \xC3\xA0 la fin");
+    CHECK (d.indexOf ("om1fper") >= 0 && d.indexOf ("omcmb16") + 1 == d.indexOf ("omcircle") && d.indexOf ("om8cans4") + 1 == d.indexOf ("om1cnote") && d.indexOf ("om8crhy") + 1 == d.indexOf ("om1cval2") && d.indexOf ("om8cval4") == (int) d.params.size() - 1 && d.indexOf ("om8fmot") == d.indexOf ("omcmalen") - 1, "r\xC3\xA9glages v7 \xC3\xA0 la fin");
     CHECK ((int) ob::gestureNames (true).size() == ob::numMelGestures && (int) ob::gestureNames (false).size() == ob::numDrumGestures
            && (int) ob::motifNames().size() == ob::numMotifs && ob::numMotifs == 48, "listes : gestes, motifs (14 ajout\xC3\xA9s)");
     ob::Ctx x; x.qps = 2.0; x.scale = 1; x.scaleSize = 7; x.scaleOnly = true;
@@ -1526,7 +1540,7 @@ static void testOrbitoriumComposition (const ModuleDesc& d)
     // réglages à la fin, positions figées ; à leurs valeurs de départ le jeu d'avant ne change pas
     CHECK (d.indexOf ("omvoice") == d.indexOf ("omkp5") + 1 && d.indexOf ("om1play") == d.indexOf ("omvoice") + ob::v6Globals
            && d.indexOf ("om2play") == d.indexOf ("om1play") + ob::v6Fields && d.indexOf ("om1antic") == d.indexOf ("om1play") + ob::zAntic
-           && d.indexOf ("omacct") == d.indexOf ("omvoice") + ob::zgAccT && d.indexOf ("om8antic") + 1 == d.indexOf ("om1fper") && d.indexOf ("omcmb16") + 1 == d.indexOf ("omcircle") && d.indexOf ("om8cans4") == (int) d.params.size() - 1, "v6 : positions (\xC3\xA0 la fin)");
+           && d.indexOf ("omacct") == d.indexOf ("omvoice") + ob::zgAccT && d.indexOf ("om8antic") + 1 == d.indexOf ("om1fper") && d.indexOf ("omcmb16") + 1 == d.indexOf ("omcircle") && d.indexOf ("om8cans4") + 1 == d.indexOf ("om1cnote") && d.indexOf ("om8crhy") + 1 == d.indexOf ("om1cval2") && d.indexOf ("om8cval4") == (int) d.params.size() - 1, "v6 : positions (\xC3\xA0 la fin)");
     CHECK (d.params[(size_t) d.indexOf ("omaccf")].def == 60.0f && d.params[(size_t) d.indexOf ("omvoice")].def == 0.0f && d.params[(size_t) d.indexOf ("om1orn")].def == 0.0f
            && d.params[(size_t) d.indexOf ("om1follow")].choices.size() == 4 && d.params[(size_t) d.indexOf ("om1follow")].def == 1.0f
            && d.params[(size_t) d.indexOf ("om1var")].choices.size() == (size_t) ob::numMelVars && ob::numMelVars == 20, "v6 : valeurs de d\xC3\xA9part (suit l'accord : Transpose ; 11 variations ajout\xC3\xA9" "es)");
@@ -1824,7 +1838,7 @@ static void testOrbitoriumTousSynthes()
         if (base < 0) continue;
         ++n;
         const auto t = d.type;
-        CHECK (d.indexOf ("om8antic") + 1 == d.indexOf ("om1fper") && d.indexOf ("omcmb16") + 1 == d.indexOf ("omcircle") && d.indexOf ("om8cans4") == (int) d.params.size() - 1 && d.indexOf ("om1note") == base + ob::melGlobals
+        CHECK (d.indexOf ("om8antic") + 1 == d.indexOf ("om1fper") && d.indexOf ("omcmb16") + 1 == d.indexOf ("omcircle") && d.indexOf ("om8cans4") + 1 == d.indexOf ("om1cnote") && d.indexOf ("om8crhy") + 1 == d.indexOf ("om1cval2") && d.indexOf ("om8cval4") == (int) d.params.size() - 1 && d.indexOf ("om1note") == base + ob::melGlobals
                && d.params[(size_t) base].def == 0.0f, (t + " : r\xC3\xA9glages \xC3\xA0 la fin, \xC3\xA0 l'arr\xC3\xAAt").c_str());
         auto energy = [&] (bool on, int* stCount) {
             auto inst = createInstrument (t);

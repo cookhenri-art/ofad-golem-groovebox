@@ -1174,15 +1174,22 @@ monophonique) et **accent**. **Variante B** : la figure A transformée (arrivée
 en dessous, renversée, à l'envers, en triolet, doublée, glissée, accentuée, plus lente, plus rapide, dernière note à
 l'octave, une tierce plus haut ou plus bas, première note +1) ou **n'importe quelle autre figure** (A B A B = montée /
 descente), avec sa propre **valeur B**. **Enchaînement** : la figure A change toute seule (jusqu'à 4 figures, chacune
-pendant 2, 3, 4 ou 8 cases). Une figure court jusqu'au prochain coup de la mère auquel la note répond. **Retour du motif** : la première note monte à la tierce une case sur deux, la dernière reste en
+pendant 1, 2, 3, 4 ou 8 cases) ; chaque étape peut avoir sa propre réponse et sa propre **valeur A** (la 1re en croches,
+la 2e en doubles…). Une figure court jusqu'au prochain coup de la mère auquel la note répond. **Retour du motif** : la première note monte à la tierce une case sur deux, la dernière reste en
 suspens sur la quinte puis se résout ; on choisit comment chacune change : un intervalle au-dessus ou en dessous (2de…
 octave) ou une figure (la note devient une montée, une cascade, un rebond d'octave…). Une seule harmonie pour tout (gamme, progression, voix des accords, cycle des
 quintes) ; les accords et les tonalités peuvent changer en **rythme irrégulier** (2 + 1 + 1 mesures, 1 + 1 + ½ + ½,
 1½ + 1½ + 1, 3 + 1… ; tonalités aussi toutes les mesures, toutes les demi-mesures, ou en accélérant 2 + 1 + ½ + ½). Garde-fous : au plus 4 notes sur le même pas, une figure s'arrête avant le coup suivant de sa mère (on
 peut ne jouer que des B). Modèles de vie (Rare, Réponse, Vivant, Question / réponse, Fin de phrase, Toujours, Muette),
 **préréglages du cercle** rangés par rôle (basse, lead, pluck / stab, arpège, nappe) : acid 303, psytrance,
-goa, trance, hardcore, techno, hardtek / tribe (un préréglage règle tout : gamme, tonique, octave, accords, swing, notes), hasard guidé (Nouveau, Varier), « Imprimer » dans le pattern. Le mode **Libre** garde les orbites
-indépendantes (nappes, textures).
+goa, trance, hardcore, techno, hardtek / tribe (un préréglage règle tout : gamme, tonique, octave, accords, swing, notes), hasard guidé (Nouveau, Varier), « Imprimer » dans le pattern.
+
+Chaque ligne (1.5) a aussi sa **note** : celle de son anneau par défaut, ou n'importe quelle autre note de la gamme,
+décalée de -2 à +3 octaves (la ligne Octave peut jouer la quinte à l'octave, ou deux octaves au-dessus pour l'acid). Et
+son **rythme** : elle répond à sa mère, ou suit son **rythme propre** (longueur, coups, grille, départ, comme la
+fondamentale : deux ou trois fois plus vite, polyrythmie), toujours sur la note de la fondamentale du moment.
+**Copier / Coller** clone une ligne sur une autre (qui garde sa note : on la change ensuite pour une variation à la
+tierce, à la quinte…) ; **Ranger** garde une ligne sous un nom pour la rappeler ailleurs.
 
 - **Synthés** : le centre et **7 orbites**, chacune joue une **note de la gamme** (un degré) autour de la tonique.
   **Batteries** : le centre et **15 orbites**, chacune joue un **son du kit**.
@@ -1359,6 +1366,34 @@ Ce que les deux guitares ont en commun :
   croches, doubles croches ou triolets.
 - **Jeu mono lié** (liés de la main gauche), tirés et vibrato par le pitch bend.
 - **Égaliseur 4 bandes** intégré (grave, bas-médium, haut-médium, aigu) en plus des autres réglages.
+
+La guitare acoustique a sa **prise de son** : micro devant la rosace, capteur sous le chevalet (corde presque sans la
+caisse, médium nasillard) ou les deux, **distance du micro** (près : plus de grave et de caisse ; loin : plus de pièce)
+et **pièce** autour de la guitare. Les façades montrent l'instrument en relief, avec un vumètre de sortie.
+
+### 23. Acid Crunch : la basse acide très réglable (1.5)
+
+Une seconde basse acide (famille **Basses**), plus riche que l'Acid Lover, pensée pour l'acid trance et la psytrance,
+en façade bleue. Une voix monophonique calculée à double fréquence d'échantillonnage (oscillateur, filtre, distorsion).
+
+- **Oscillateur** : forme continue de la scie au carré, **carré fidèle** (largeur fixe, sommet qui s'affaisse),
+  **largeur** et **LFO vers la largeur**, **sous-oscillateur** une octave en dessous, octave, accord.
+- **Filtre à diodes** : coupure, résonance, modulation, déclin, **plage étendue ou d'origine**, **passe-haut**,
+  **suivi clavier**, **saturation du filtre**.
+- **Accent** : attaque, **déclin des notes accentuées**, **déclin minimum**, accent du filtre et **accent du volume**
+  (couplés ou séparés), **forme de l'accent** pointue ou lisse (les accents rapprochés s'additionnent), liée ou non à la
+  résonance, seuil.
+- **Glissé** à temps constant ou à vitesse constante ; **vibrato** fait de deux notes qui alternent, adouci comme un
+  glissé (sur les notes tenues, ou sur toutes avec « Forcer le vibrato »).
+- **Ampli** : déclin, adoucissement, **clics** du VCA, souffle. **Calibrage** (sous le capot) : coupure de base,
+  passe-haut d'entrée, gain des accents, temps de l'accent, volts par octave, largeur du carré.
+- **Distorsion** : 6 modèles (pédale à grain, overdrive, fuzz, lampe, silencieux, réduction), compression avant ou
+  après, drive, couleur, tonalité, passe-haut, sortie. **Écho** synchronisé au tempo (temps, retour, largeur).
+- **Jeu en direct** : forcer l'accent, le glissé ou le vibrato sur toutes les notes.
+- 32 préréglages : acid trance, psytrance, goa, acid techno, free party, acid house, basses, effets.
+
+L'Acid Lover a été retouché (1.5) : accent plus franc, glissé plus long, moins de perte de niveau quand la résonance
+monte, un peu plus de grain (même niveau moyen qu'avant).
 
 ## Contrôleur MIDI
 

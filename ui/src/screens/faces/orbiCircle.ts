@@ -137,9 +137,11 @@ export type CircleSet = {
   on: boolean; ret: number; cycQ: number;
   chain: number[]; seq: number[][]; valb: number[];
   retF?: number; retL?: number;
-  aseq?: number[][];   // 3 déc. 2026 : « Répond à » de chaque étape de l'enchaînement + 1 (0 : comme ans)
+  aseq?: number[][]; vseq?: number[][];   // 4 déc. : valeur A de chaque étape + 1 (0 : comme A)
+    // 3 déc. 2026 : « Répond à » de chaque étape de l'enchaînement + 1 (0 : comme ans)
   mother: number[]; ans: number[]; place: number[]; fig: number[]; val: number[]; varb: number[]; glide: boolean[]; acc: boolean[];
   life: number[][]; vel: number[];
+  noteSel?: number[]; octSel?: number[]; own?: boolean[];   // 4 déc. 2026 : note de la ligne (0 : celle de l'anneau) et octave (-2… +3)
 };
 
 /** Les réglages du cercle lus par get (valeurs réelles). */
@@ -156,16 +158,20 @@ export function readCircle(get: (id: string) => number, has: (id: string) => boo
     s.vel.push(Math.min(1, Math.max(0, get(`om${k + 1}vel`) / 100)));
     const ch = has(`${id}chain`);
     s.chain.push(ch ? CHAIN_CELLS[Math.max(0, Math.min(5, r(`${id}chain`)))] : 0);
-    const seq = [s.fig[k]], aseq = [0];
+    const seq = [s.fig[k]], aseq = [0], vseq = [0];
     if (ch) for (let j = 2; j <= 4; ++j) {
       // une étape compte si sa figure ou sa réponse est choisie (comme le moteur)
       const f = r(`${id}fig${j}`) - 1, an = has(`${id}ans${j}`) ? r(`${id}ans${j}`) - 1 : -1;
-      const fOk = f >= 0 && f < N_FIGS, aOk = an >= 0 && an < 5;
-      if (!fOk && !aOk) continue;
-      seq.push(fOk ? f : s.fig[k]); aseq.push(aOk ? an + 1 : 0);
+      const vv = has(`${id}val${j}`) ? r(`${id}val${j}`) : 0;
+      const fOk = f >= 0 && f < N_FIGS, aOk = an >= 0 && an < 5, vOk = vv > 0 && vv <= 5;
+      if (!fOk && !aOk && !vOk) continue;
+      seq.push(fOk ? f : s.fig[k]); aseq.push(aOk ? an + 1 : 0); vseq.push(vOk ? vv : 0);
     }
-    s.seq.push(seq); (s.aseq ??= []).push(aseq);
+    s.seq.push(seq); (s.aseq ??= []).push(aseq); (s.vseq ??= []).push(vseq);
     s.valb.push(ch ? Math.max(0, Math.min(5, r(`${id}valb`))) : 0);
+    (s.noteSel ??= []).push(has(`${id}note`) ? Math.max(0, Math.min(7, r(`${id}note`))) : 0);
+    (s.octSel ??= []).push(has(`${id}oct`) ? Math.max(0, Math.min(5, r(`${id}oct`))) - 2 : 0);
+    (s.own ??= []).push(k > 0 && has(`${id}rhy`) && get(`${id}rhy`) > 0.5);
   }
   return s;
 }
@@ -178,6 +184,14 @@ export function circAnsAt(s: CircleSet, k: number, cyc: number): number {
   return a > 0 ? Math.min(a - 1, 4) : s.ans[k];
 }
 
+/** Valeur A d'un anneau pour le cycle cyc (comme le moteur, 4 déc. 2026). */
+export function circValAt(s: CircleSet, k: number, cyc: number): number {
+  const seq = s.seq[k] ?? [s.fig[k]];
+  if (!(s.chain[k] > 0) || seq.length <= 1) return s.val[k];
+  const v = s.vseq?.[k]?.[Math.floor(Math.max(0, cyc) / s.chain[k]) % seq.length] ?? 0;
+  return v > 0 ? Math.min(v - 1, 4) : s.val[k];
+}
+
 /** Case de vie effective (3 déc. 2026 : deux B côte à côte permis, on peut ne jouer que des B). */
 export function circCell(s: CircleSet, k: number, cyc: number): number {
   const i = ((cyc % 8) + 8) % 8;
@@ -185,6 +199,11 @@ export function circCell(s: CircleSet, k: number, cyc: number): number {
   return v;
 }
 export const circInterval = (k: number, n: number) => (k >= 7 ? n : Math.min(k, n));
+/** 4 déc. 2026 : l'écart joué par une ligne (comme le moteur : circLineD). */
+export const circLineD = (s: CircleSet, k: number, n: number) => {
+  const ns = s.noteSel?.[k] ?? 0, oc = s.octSel?.[k] ?? 0;
+  return (ns <= 0 ? (k === 0 ? 0 : circInterval(k, n)) : Math.min(ns - 1, n)) + oc * n;
+};
 
 /** La figure A d'une note pour le cycle cyc (enchaînement compris). */
 export function circFigA(s: CircleSet, k: number, cyc: number): number {
@@ -238,7 +257,7 @@ export function circFigure(fig: number, vb: number, d: number, n: number, stepQ:
 const circAdd = (x: Ctx, value: number, d: number) => (x.scaleOnly ? value + d : value + degreeSemis(x.scale, d));
 
 /** Toutes les notes du cercle dont la mère frappe pendant le cycle de vie cyc (comme le moteur) : emit (k, hit). */
-export function circleNotes(f: Orb, x: Ctx, s: CircleSet, cyc: number, emit: (k: number, h: Hit) => void) {
+export function circleNotes(f: Orb, x: Ctx, s: CircleSet, cyc: number, emit: (k: number, h: Hit) => void, orbs?: Orb[]) {
   if (cyc < 0 || f.lq <= 0 || f.hits <= 0) return;
   const cq = s.cycQ, t0 = cyc * cq, t1 = t0 + cq;
   const n = Math.max(1, x.scaleSize);
@@ -270,7 +289,7 @@ export function circleNotes(f: Orb, x: Ctx, s: CircleSet, cyc: number, emit: (k:
     return true;
   };
   const figure = (k: number, t: number, base: number, d: number, cell: number, until: number, vel: number, alt: number, jBase: number, last?: { t: number }, figOv = -1, nextHit = -1, nextVal = -99999) => {
-    const vq = cell === 2 && s.valb[k] > 0 ? s.valb[k] - 1 : s.val[k];
+    const vq = cell === 2 && s.valb[k] > 0 ? s.valb[k] - 1 : circValAt(s, k, cyc);
     let fg = circFigA(s, k, cyc), vb = -1;
     if (figOv >= 0) fg = figOv;
     else if (cell === 2) { if (s.varb[k] >= N_TRANS) fg = s.varb[k] - N_TRANS; else vb = s.varb[k]; }
@@ -305,7 +324,8 @@ export function circleNotes(f: Orb, x: Ctx, s: CircleSet, cyc: number, emit: (k:
       const e = ev[idx[q]];
       anc[0].push({ t: e.t, base: e.value, alt: e.alt, vel: e.vel });
       if (cell === 0) continue;
-      let value = e.value;
+      const d0 = circLineD(s, 0, n);
+      let value = d0 !== 0 ? circAdd(x, e.value, d0) : e.value;
       let chg = -1, first = false;
       if ((s.ret === CR.first || s.ret === CR.both) && q === 0 && (cyc & 1) !== 0) { chg = s.retF ?? 0; first = true; }
       if ((s.ret === CR.last || s.ret === CR.both) && q === ni - 1 && ni > 1 && (cyc & 1) === 0) chg = s.retL ?? 0;
@@ -316,7 +336,7 @@ export function circleNotes(f: Orb, x: Ctx, s: CircleSet, cyc: number, emit: (k:
       }
       const until = q + 1 < ni ? ev[idx[q + 1]].t : nextT;
       if (figOv < 0 && circFigA(s, 0, cyc) === CF.note && cell === 1 && !s.acc[0] && !s.glide[0]) note(0, e.t, e.vel, value, e.gs * x.qps, e.len, e.alt, q);
-      else figure(0, e.t, value, 0, cell, until, e.vel, e.alt, q * 8, undefined, figOv, until, q + 1 < ni ? ev[idx[q + 1]].value : nextV);
+      else figure(0, e.t, value, 0, cell, until, e.vel, e.alt, q * 8, undefined, figOv, until, (q + 1 < ni ? ev[idx[q + 1]].value : nextV) + (d0 !== 0 ? circAdd(x, 0, d0) : 0));
     }
     if (cell !== 0)
       for (let i = 0; i < ev.length; ++i)
@@ -327,7 +347,25 @@ export function circleNotes(f: Orb, x: Ctx, s: CircleSet, cyc: number, emit: (k:
     if (cell === 0) continue;
     const mo = s.mother[k] < k ? Math.max(0, s.mother[k]) : 0;
     const list = anc[mo], cntM = list.length;
-    const d = circInterval(k, n);
+    const d = circLineD(s, k, n);
+    // 4 déc. 2026 : rythme propre (comme le moteur) — ses propres coups, sur la note de la fondamentale du moment
+    const ob = orbs?.[k];
+    if (ob && s.own?.[k] && ob.lq > 0 && ob.hits > 0 && anc[0].length > 0) {
+      const hs: { t: number; vel: number }[] = [];
+      for (let c = Math.max(0, Math.floor((t0 - 1) / ob.lq)); c <= Math.floor(t1 / ob.lq) && hs.length < 64; ++c)
+        tourHits(ob, x, c, (h) => { if (hs.length < 64 && (h.kind ?? 0) === 0 && h.t >= t0 - 1e-9 && h.t < t1 - 1e-9) hs.push({ t: h.t, vel: h.vel }); });
+      hs.sort((a, b) => a.t - b.t);
+      hs.forEach((h, q) => {
+        let a = anc[0][0];
+        for (const r of anc[0]) if (r.t <= h.t + 1e-9) a = r;
+        const until = q + 1 < hs.length ? hs[q + 1].t : t1;
+        const last = { t: h.t };
+        const vel = s.vel[k] * Math.min(1, Math.max(0.3, h.vel));
+        if (figure(k, h.t, a.base, d, cell, until, vel, a.alt, k * 1000 + q * 8, last, -1, until, a.base) && anc[k].length < 64)
+          anc[k].push({ t: last.t, base: a.base, alt: a.alt, vel: a.vel });
+      });
+      continue;
+    }
     // les coups auxquels elle répond ; une figure court jusqu'au prochain d'entre eux (comme le moteur)
     const ans = circAnsAt(s, k, cyc);
     const take = list.map((a, q) => {
@@ -358,10 +396,10 @@ export function circleNotes(f: Orb, x: Ctx, s: CircleSet, cyc: number, emit: (k:
 }
 
 /** Les notes du cercle entre q0 et q1 (en noires) : [k, hit]. */
-export function circleSpan(f: Orb, x: Ctx, s: CircleSet, q0: number, q1: number): [number, Hit][] {
+export function circleSpan(f: Orb, x: Ctx, s: CircleSet, q0: number, q1: number, orbs?: Orb[]): [number, Hit][] {
   const out: [number, Hit][] = [];
   const y0 = Math.max(0, Math.floor((q0 - 2) / s.cycQ)), y1 = Math.floor((q1 + 0.5) / s.cycQ);
-  for (let y = y0; y <= y1 && y - y0 < 512; ++y) circleNotes(f, x, s, y, (k, h) => { if (h.t >= q0 - 1e-9 && h.t < q1 - 1e-9) out.push([k, h]); });
+  for (let y = y0; y <= y1 && y - y0 < 512; ++y) circleNotes(f, x, s, y, (k, h) => { if (h.t >= q0 - 1e-9 && h.t < q1 - 1e-9) out.push([k, h]); }, orbs);
   return out;
 }
 
