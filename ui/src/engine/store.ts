@@ -1252,6 +1252,10 @@ export const actions = {
     for (let i = np - 1; i > at; --i) launch = await callJson<LaunchData>("copyRow", i - 1, i);
     const src = from >= at ? Math.min(np - 1, from + 1) : from;
     launch = await callJson<LaunchData>("copyRow", src, at);
+    // la scène liée descend avec ses clips ; la rangée insérée n'en a pas
+    const scenes = (state.launch?.rowScenes ?? []).slice();
+    for (let i = np - 1; i > at; --i) if ((scenes[i] ?? -1) !== (scenes[i - 1] ?? -1)) launch = await callJson<LaunchData>("setRowScene", i, scenes[i - 1] ?? -1);
+    if ((scenes[at] ?? -1) !== -1) launch = await callJson<LaunchData>("setRowScene", at, -1);
     if (launch) set({ launch });
     await refreshPattern();
     showMessage(`Rangée ${PATTERN_NAMES[from]} insérée au-dessus de ${PATTERN_NAMES[at]} (les rangées ${PATTERN_NAMES[at]} à ${PATTERN_NAMES[np - 2]} descendent d'une lettre)`, 4000);
