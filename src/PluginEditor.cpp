@@ -1170,6 +1170,16 @@ juce::WebBrowserComponent::Options GrooveboxEditor::createOptions()
         done (juce::var (hook ? hook (pause ? 10 : 11) : -1));
     });
 
+    // 4 déc. 2026 (Android) : sortie audio rapide (0) ou stable (1) ; -1 : état seul.
+    // Renvoie 0 ou 1 (mode en place), -1 hors Android ou en cas d'échec.
+    fn ("audioMode", [] (const Args& a, Completion done)
+    {
+        const auto& hook = grv::standaloneInputHook();
+        const int want = a.size() > 0 && (a[0].isInt() || a[0].isDouble()) ? juce::jlimit (-1, 1, (int) a[0]) : -1;
+        const int r = hook ? hook (want < 0 ? 32 : 30 + want) : -1;
+        done (juce::var (r == 30 ? 0 : r == 31 ? 1 : -1));
+    });
+
     fn ("inputMute", [] (const Args& a, Completion done)
     {
         const auto& hook = grv::standaloneInputHook();

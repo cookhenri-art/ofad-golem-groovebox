@@ -8894,5 +8894,14 @@
 "Octave valeur A 3": "Octave value A 3",
 "Octave valeur A 4": "Octave value A 4",
 "Insérer au-dessus": "Insert above",
-"Au lieu de remplacer la rangée touchée, la copie s'insère juste au-dessus : les rangées suivantes descendent d'une lettre (la dernière, P, est remplacée)": "Instead of replacing the touched row, the copy is inserted just above it: the following rows move down one letter (the last one, P, is replaced)"
+"Au lieu de remplacer la rangée touchée, la copie s'insère juste au-dessus : les rangées suivantes descendent d'une lettre (la dernière, P, est remplacée)": "Instead of replacing the touched row, the copy is inserted just above it: the following rows move down one letter (the last one, P, is replaced)",
+"Sortie audio": "Audio output",
+"Stable (téléphones modestes)": "Stable (modest phones)",
+"Latence la plus courte : le téléphone calcule le son en tout petits blocs (souvent # ms)": "Shortest latency: the phone computes the sound in very small blocks (often # ms)",
+"Blocs de # échantillons et grande réserve : pour les téléphones modestes qui craquent ou distordent": "# -sample blocks and a large reserve: for modest phones that crackle or distort",
+"Rapide : la latence la plus courte, pour jouer en direct sur les pads. Stable : si le son craque ou distord, surtout sur un petit téléphone ; les pads répondent avec un léger retard (environ # à # ms selon l'appareil).": "Fast: the shortest latency, for playing the pads live. Stable: if the sound crackles or distorts, especially on a small phone; the pads respond with a slight delay (about # to # ms depending on the device).",
+"La sortie audio n'a pas pu changer : l'ancienne est gardée.": "The audio output could not be changed: the previous one is kept.",
+"Sortie audio stable : blocs de # échantillons, moins de craquements, un peu plus de latence au jeu en direct.": "Stable audio output: # -sample blocks, fewer crackles, a little more latency when playing live.",
+"Sortie audio rapide : latence la plus courte (le téléphone choisit la taille des blocs).": "Fast audio output: shortest latency (the phone chooses the block size).",
+"Le processeur n'arrive plus à suivre et le son peut craquer. Essayez Réglages › Son › Sortie audio « Stable » (un peu plus de latence au jeu en direct, plus de craquements).": "The processor can no longer keep up and the sound may crackle. Try Settings › Sound › Audio output “Stable” (a little more latency when playing live, no more crackles)."
 }

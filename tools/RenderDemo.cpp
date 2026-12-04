@@ -75,7 +75,7 @@ int main (int argc, char* argv[])
     if (argc > 2 && juce::String (argv[1]) == "--bench")
     {
         juce::FileInputStream in (juce::File::getCurrentWorkingDirectory().getChildFile (argv[2]));
-        for (const int block : { 96, 192, 256, 512, 1024 })
+        for (const int block : { 48, 96, 192, 256, 512, 1024 })
         {
             if (argc > 3 && juce::String (argv[3]).getIntValue() != block) continue;
             grv::GrooveboxProcessor pp;

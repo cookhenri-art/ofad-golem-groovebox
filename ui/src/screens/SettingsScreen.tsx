@@ -72,6 +72,15 @@ export function SettingsScreen() {
   const launch = useStore((s) => s.launch);
   const ui = { launchAll: useStore((s) => s.ui.launchAll), curveAnim: useStore((s) => s.ui.curveAnim), curveAutoOff: useStore((s) => s.ui.curveAutoOff), photoKeep: useStore((s) => s.ui.photoKeep) };
   const files = hasNative("saveProject");
+  // 4 déc. 2026 (Android) : sortie audio rapide ou stable (null : réglage absent, hors Android)
+  const [stableOut, setStableOut] = useState<boolean | null>(null);
+  useEffect(() => { void actions.audioMode().then(setStableOut); }, []);
+  const chooseOut = async (stable: boolean) => {
+    const r = await actions.audioMode(stable);
+    if (r === null) { showMessage("La sortie audio n'a pas pu changer : l'ancienne est gardée."); return; }
+    setStableOut(r); writePref("audioStable", r);
+    showMessage(r ? "Sortie audio stable : blocs de 1024 échantillons, moins de craquements, un peu plus de latence au jeu en direct." : "Sortie audio rapide : latence la plus courte (le téléphone choisit la taille des blocs).", 6000);
+  };
   // v0.46 fix27 : retour visuel des boutons du projet
   const [lit, setLit] = useState<string | null>(null);
   const litTimer = useRef(0);
@@ -252,6 +261,20 @@ export function SettingsScreen() {
             ))}
           </div>
         </section>
+
+        {stableOut !== null && (
+          <section className="settings-block">
+            <h3>Son</h3>
+            <div className="settings-row">
+              <span className="settings-label">Sortie audio</span>
+              <button type="button" className={`touch touch--small${!stableOut ? " touch--on" : ""}`} onClick={() => void chooseOut(false)}
+                title="Latence la plus courte : le téléphone calcule le son en tout petits blocs (souvent 1 ms)">Rapide</button>
+              <button type="button" className={`touch touch--small${stableOut ? " touch--on" : ""}`} onClick={() => void chooseOut(true)}
+                title="Blocs de 1024 échantillons et grande réserve : pour les téléphones modestes qui craquent ou distordent">Stable (téléphones modestes)</button>
+            </div>
+            <p className="settings-note">Rapide : la latence la plus courte, pour jouer en direct sur les pads. Stable : si le son craque ou distord, surtout sur un petit téléphone ; les pads répondent avec un léger retard (environ 50 à 100 ms selon l'appareil).</p>
+          </section>
+        )}
 
         <section className="settings-block">
           <h3>Affichage</h3>

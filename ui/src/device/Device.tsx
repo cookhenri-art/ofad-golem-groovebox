@@ -321,7 +321,7 @@ export function PerfMeter({ compact = false }: { compact?: boolean }) {
   // v0.46 fix16 : réglages du son réellement utilisés (utile pour comprendre un appareil qui craque)
   const ms = (v: number) => v.toFixed(1).replace(".", ",");
   const audio = rate > 0 && block > 0
-    ? `Son : ${Math.round(rate).toLocaleString("fr-FR")} Hz, blocs de ${Math.round(block)} échantillons (${ms((block / rate) * 1000)} ms), un bloc toutes les ${ms(periodMs)} ms en moyenne.`
+    ? `Son : ${Math.round(rate).toLocaleString("fr-FR")} Hz, blocs de ${Math.round(block)} échantillons (${ms((block / rate) * 1000)} ms${android >= 0 ? ", taille choisie par le téléphone en sortie rapide ; ce n'est pas la latence" : ""}), un bloc toutes les ${ms(periodMs)} ms en moyenne.${android >= 0 && peak >= 90 ? " Si le son craque : Réglages › Son › Sortie audio « Stable »." : ""}`
     : "Son : pas encore de bloc calculé.";
   const details = `Calcul audio : ${Math.round(avg)} % en moyenne, ${Math.round(peak)} % en pointe (au-delà de 100 % le son craque).\n${audio}\nMémoire de l'application : ${mo(mem)}${total > 0 ? ` sur ${mo(total)} (${memShown})` : ""}, dont ${mo(smp)} d'échantillons.${androidText}`;
   return (

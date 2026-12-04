@@ -213,6 +213,43 @@ const bool registered = []
             auto* d = dm.getCurrentAudioDevice();
             return d != nullptr && d->getActiveInputChannels().countNumberOfSetBits() > 0;
         };
+        // 4 déc. 2026 : sortie « Stable » pour les appareils modestes. Le mode rapide (Oboe, par défaut)
+        // calcule le son en tout petits blocs choisis par le téléphone (souvent 1 ms) avec une très courte
+        // réserve : sur un petit processeur, la moindre pointe de calcul fait craquer. Le mode stable passe
+        // par la sortie audio classique d'Android (blocs de 1024 échantillons, réserve large) : plus de
+        // latence au jeu en direct, mais plus de craquements. 30 : rapide ; 31 : stable ; 32 : état seul.
+        // Renvoie 30 ou 31 (mode en place), -1 si le changement a échoué.
+        if (op == 30 || op == 31 || op == 32)
+        {
+            static const juce::String stableType ("Android Audio");
+            const auto isStable = [&dm] { return dm.getCurrentAudioDeviceType() == stableType; };
+            if (op != 32 && (op == 31) != isStable())
+            {
+                const bool micOn = inputsOn();
+                juce::String fast;
+                for (auto* t : dm.getAvailableDeviceTypes())
+                    if (t->getTypeName() != stableType && fast.isEmpty()) fast = t->getTypeName();
+                const auto want = op == 31 ? stableType : fast;
+                bool known = false;
+                for (auto* t : dm.getAvailableDeviceTypes()) known = known || t->getTypeName() == want;
+                if (! known || want.isEmpty()) return -1;
+                dm.setCurrentAudioDeviceType (want, true);
+                auto setup = dm.getAudioDeviceSetup();
+                setup.bufferSize = op == 31 ? 1024 : 0; // 0 : taille par défaut du mode rapide
+                setup.sampleRate = 0.0; // fréquence propre à la sortie choisie (sinon refus « Sample rate not allowed »)
+                setup.useDefaultInputChannels = false;
+                setup.inputChannels.clear();
+                if (micOn) setup.inputChannels.setRange (0, 2, true);
+                setup.useDefaultOutputChannels = true;
+                if (dm.setAudioDeviceSetup (setup, true).isNotEmpty() && dm.getCurrentAudioDevice() == nullptr)
+                {
+                    // échec : retour au mode précédent pour ne jamais rester sans son
+                    dm.setCurrentAudioDeviceType (op == 31 ? fast : stableType, true);
+                    return -1;
+                }
+            }
+            return isStable() ? 31 : 30;
+        }
         if (op == 0 || op == 1 || op == 2)
         {
             holder->getMuteInputValue().setValue (false); // pas de bandeau : l'entrée est fermée à la place

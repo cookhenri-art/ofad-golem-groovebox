@@ -369,6 +369,18 @@ export function showMessage(text: string, ms = 2200) {
     se remettrait sans cesse autour du seuil) : on la remet dans Réglages › Affichage. */
 export const CURVE_CPU_LIMIT = 90;
 let cpuHotSince = 0;
+/** 4 déc. 2026 (Android) : le son sature le processeur (pointe ≥ 98 % pendant 3 s) en sortie rapide :
+    on conseille, une fois par séance, la sortie « Stable » (Réglages › Son). */
+let audioHotSince = 0, audioHintShown = false;
+function audioModeHint(perf: number[] | undefined) {
+  if (audioHintShown || !perf || (perf[8] ?? -1) < 0 || readPref("audioStable", false)) return;
+  if (!((perf[1] ?? 0) >= 98)) { audioHotSince = 0; return; }
+  const now = performance.now();
+  if (!audioHotSince) { audioHotSince = now; return; }
+  if (now - audioHotSince < 3000) return;
+  audioHintShown = true;
+  showMessage("Le processeur n'arrive plus à suivre et le son peut craquer. Essayez Réglages › Son › Sortie audio « Stable » (un peu plus de latence au jeu en direct, plus de craquements).", 10000);
+}
 function curveCpuGuard(perf: number[] | undefined) {
   const load = perf?.[0];
   if (!state.ui.curveAnim || load === undefined || !Number.isFinite(load)) { cpuHotSince = 0; return; }
@@ -467,6 +479,7 @@ function onTick(payload: unknown) {
   tick.hits.forEach(([t, l]) => { flash("track", t); if (t === ft) flash("lane", l); });
   noteTick(tick.kn, tick.kh);
   curveCpuGuard(tick.perf);
+  audioModeHint(tick.perf);
   if (tick.project || tick.structure) void refreshEverything();
   else if (tick.seq) {
     void refreshPattern();
@@ -538,6 +551,8 @@ export async function connect() {
   window.__JUCE__.backend.addEventListener("fileDone", onFileDone);
   // 1.1 : télécommande Wi-Fi : écoute remise si elle était cochée (Réglages)
   if (readPref("wifiRemote", false)) void actions.wifiListen(true);
+  // 4 déc. 2026 (Android) : sortie audio « Stable » remise si elle était choisie (Réglages)
+  if (readPref("audioStable", false)) void actions.audioMode(true);
   // 1.1 : retour du PC vers la télécommande (liste de messages, octets sans F0 ni F7)
   window.__JUCE__.backend.addEventListener("remoteIn", (list: unknown) => {
     if (Array.isArray(list)) for (const m of list) if (Array.isArray(m)) remoteInListeners.forEach((f) => f(m as number[]));
@@ -789,6 +804,13 @@ export const actions = {
   },
   /** Son de l'appareil en pause (périphérique audio fermé, aucun calcul) ou repris. */
   audioPause(pause: boolean) { if (hasNative("audioPause")) void call("audioPause", pause); },
+  /** 4 déc. 2026 (Android) : sortie audio rapide (false) ou stable (true) ; sans argument : état.
+      Renvoie true / false (mode en place), null hors Android ou en cas d'échec. */
+  async audioMode(stable?: boolean): Promise<boolean | null> {
+    if (!hasNative("audioMode")) return null;
+    const r = Number(await call("audioMode", stable === undefined ? -1 : stable ? 1 : 0));
+    return r === 1 ? true : r === 0 ? false : null;
+  },
   /** Un message (liste d'octets) ou plusieurs (liste de listes). */
   /** Après la 1.1 : pistes MIDI — sortie MIDI (application autonome) ; id : la choisir ("" : aucune). host : dans un logiciel hôte. */
   async midiTrackOut(id?: string): Promise<{ outs: { id: string; name: string; kind?: string }[]; current: string; host?: boolean }> {
