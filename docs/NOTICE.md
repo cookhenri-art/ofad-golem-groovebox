@@ -1398,8 +1398,24 @@ en façade bleue. Une voix monophonique calculée à double fréquence d'échant
 - **Jeu en direct** : forcer l'accent, le glissé ou le vibrato sur toutes les notes.
 - 32 préréglages : acid trance, psytrance, goa, acid techno, free party, acid house, basses, effets.
 
-L'Acid Lover a été retouché (1.5) : accent plus franc, glissé plus long, moins de perte de niveau quand la résonance
-monte, un peu plus de grain (même niveau moyen qu'avant).
+### 24. Les deux basses acides refaites (5 déc. 2026)
+
+L'**Acid Lover** et l'**Acid Crunch** partagent maintenant un même moteur, recalculé à partir des mesures de la
+vraie basse à séquenceur : scie et carré d'origine, filtre à diodes calculé quatre fois plus vite, enveloppe à déclin
+seul, accent qui s'accumule quand les notes accentuées se suivent, petit clic du VCA, glissé de 60 ms. L'attaque est
+franche et le filtre « parle » comme sur la machine. Les projets existants s'ouvrent avec leurs réglages, mais avec ce
+nouveau son.
+
+- **Acid Lover** (basse acide « transistor ») : la rangée de la machine (forme, **mélange** de l'autre forme, accord,
+  coupure, résonance, modulation, déclin, accent, volume) et les réglages en plus : **carré d'origine** ou impulsion
+  libre avec **largeur** et **LFO**, **passe-haut**, **déclin minimum** (notes accentuées), suivi clavier,
+  **adoucir le VCA** (à gauche : le clic de la machine), saturation, glissé, déclin de l'ampli, seuil de l'accent.
+  Page **Impulsion et pédale** : une **distorsion** façon pédale (passe-haut, drive, tonalité, sortie). Page **Écho et
+  réverb** : un **écho** stéréo synchronisé (temps, décalage droit, retour, largeur, tonalité) et une
+  **réverbération** (espace, durée, pré-délai, brillance, coupe-bas, coupe-haut, mélange). 29 nouveaux sons par
+  styles (acide, acid house, acid techno, acid trance, psytrance, free party, basses, effets), en plus de la banque.
+- **Acid Crunch** : mêmes réglages qu'avant ; le son passe par le nouveau moteur (le calibrage règle directement le
+  passe-haut d'entrée, le gain et le temps de l'accent, les volts par octave et la largeur du carré).
 
 ## Contrôleur MIDI
 

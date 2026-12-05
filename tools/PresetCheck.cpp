@@ -102,7 +102,9 @@ Result render (const std::string& type, const Preset& pr)
     e.setInstrument (0, type, 0.0);
     e.applyPreset (0, -1, pr.name);
     double length = 0.0;
-    auto notes = phraseFor (pr.category, length);
+    // 5 déc. 2026 : les basses acides (monophoniques, rangées par styles) jouent toutes la phrase acide, sauf leurs effets
+    const bool acidType = type == "acid" || type == "crunch";
+    auto notes = phraseFor (acidType && pr.category != "Effets" ? std::string ("Acide") : pr.category, length);
     grv::dsp::LoudnessMeter meter;
     meter.prepare (sr);
     grv::dsp::LoudnessReader reader;

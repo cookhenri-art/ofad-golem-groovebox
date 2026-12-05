@@ -1376,8 +1376,22 @@ face. One monophonic voice computed at twice the sample rate (oscillator, filter
 - **Live play**: force accent, slide or vibrato on every note.
 - 32 presets: acid trance, psytrance, goa, acid techno, free party, acid house, basses, effects.
 
-The Acid Lover was reworked (1.5): punchier accent, longer slide, less level loss as the resonance rises, a little more
-grit (same average level as before).
+### 24. Both acid basses rebuilt (Dec 5, 2026)
+
+The **Acid Lover** and the **Acid Crunch** now share one engine, rebuilt from measurements of the original sequencer
+bass: original saw and square, diode filter computed four times faster, decay-only envelope, accent that builds up when
+accented notes follow each other, the small VCA click, 60 ms slide. The attack is sharp and the filter "talks" like the
+machine. Existing projects open with their settings, but with this new sound.
+
+- **Acid Lover** ("transistor" acid bass): the machine row (waveform, **blend** of the other waveform, tuning, cutoff,
+  resonance, modulation, decay, accent, volume) plus extra tweaks: **original square** or free pulse with **width** and
+  **LFO**, **high-pass**, **minimum decay** (accented notes), key tracking, **VCA smoothing** (fully left: the
+  machine's click), drive, slide, amp decay, accent threshold. **Pulse and pedal** page: a pedal-style **distortion**
+  (high-pass, drive, tone, output). **Echo and reverb** page: a tempo-synced stereo **echo** (time, right offset,
+  feedback, width, tone) and a **reverb** (space, time, pre-delay, brightness, low cut, high cut, mix). 29 new sounds by
+  style (acid, acid house, acid techno, acid trance, psytrance, free party, basses, effects), on top of the bank.
+- **Acid Crunch**: same controls as before; the sound now goes through the new engine (calibration directly sets the
+  input high-pass, accent gain and time, volts per octave and square width).
 
 ## MIDI controller
 

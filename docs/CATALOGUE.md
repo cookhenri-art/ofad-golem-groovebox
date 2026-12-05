@@ -4,7 +4,7 @@ Fichier écrit par `scripts/gen-docs.py` à partir du catalogue du moteur (`groo
 Les noms sont propres au Groovebox ; chaque module reprend le **principe** d'une famille de machines, jamais son nom,
 sa façade ni ses sons.
 
-**49 instruments** (2981 sons d'usine) et **54 effets**.
+**49 instruments** (3006 sons d'usine) et **54 effets**.
 
 ## Instruments
 
@@ -25,7 +25,7 @@ sa façade ni ses sons.
 
 | | Instrument | Principe | Sons d'usine |
 |---|---|---|---|
-| <img src="../ui/public/thumbs/acid.webp" width="120" alt=""> | **Acid Lover** | Basse monophonique à filtre à diodes, accent et glissé | 90 (Basses 19, Leads 8, Effets 10, Acide 53) |
+| <img src="../ui/public/thumbs/acid.webp" width="120" alt=""> | **Acid Lover** | Basse acide transistor : carré et scie mesurés, filtre à diodes, accent qui s'accumule, glissé, pédale, écho, réverbération | 115 (Basses 21, Leads 8, Effets 13, Acide 56, Acid house 3, Acid techno 4, Acid trance 3, Psytrance 4, Free party 3) |
 | <img src="../ui/public/thumbs/mono.webp" width="120" alt=""> | **Fatsub** | Monophonique / duo analogique : 2 oscillateurs, réinjection, filtre en échelle 6 à 24 dB, 2 bus de modulation, DAHDSR bouclables | 90 (Basses 41, Leads 25, Plucks 10, Arpèges 6, Effets 8) |
 | <img src="../ui/public/thumbs/ms20.webp" width="120" alt=""> | **Hurleur 200** | Deux oscillateurs, filtres passe-haut et passe-bas 12 dB à réinjection saturée qui crient, générateur de modulation à forme réglable, échantillonneur-bloqueur | 94 (Basses 20, Leads 16, Nappes 6, Plucks 12, Claviers 4, Cordes 3, Cuivres 4, Effets 10, Acide 4) |
 | <img src="../ui/public/thumbs/sh101.webp" width="120" alt=""> | **Mono First** | Un oscillateur, mélangeur impulsion / scie / sous-oscillateur / bruit, filtre 24 dB résonant, enveloppe déclenchée par la porte ou le LFO, arpège | 90 (Basses 22, Leads 18, Nappes 5, Plucks 10, Claviers 3, Cordes 2, Cuivres 3, Arpèges 4, Effets 8, Acide 4) |

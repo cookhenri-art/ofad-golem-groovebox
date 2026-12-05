@@ -37,7 +37,7 @@ LEVEL_PARAM = {
     "voc16": ("level", -6, -30, 6), "vocstr": ("level", -6, -30, 6), "vocspec": ("level", -6, -30, 6), "vocsyn": ("level", -6, -30, 6),
 }
 # v0.47 (maj. 5 nov.) : au moins 90 sons par synthé — sons déjà dans la description de l'instrument (Init compris)
-OWN_PRESETS = {"acid": 5, "mono": 9, "poly5": 7, "polyj": 7, "hybrid": 10, "morph": 11, "pads": 9, "gooddoc": 1, "gooddoc2": 1,
+OWN_PRESETS = {"acid": 29, "mono": 9, "poly5": 7, "polyj": 7, "hybrid": 10, "morph": 11, "pads": 9, "gooddoc": 1, "gooddoc2": 1,
                "ms20": 16, "sh101": 12, "ob6": 15, "dfam": 12, "blo": 17, "orbit": 19, "gluta": 13,
                "voc16": 10, "vocstr": 10, "vocspec": 12, "vocsyn": 10}
 MIN_TOTAL = 90
@@ -48,7 +48,8 @@ TEN_PER_CATEGORY = {"fm6", "fm4", "muse", "fmx", "hots", "lyra", "bitm"}
 
 # catégories des sons déjà livrés (banque « Classiques » sinon)
 CLASSIC = {
-    "acid": {"Acide classique": ACID, "Hurlement": ACID, "Basse ronde": BASS, "Squelch": ACID},
+    # 5 déc. 2026 (refonte de l'Acid Lover) : ses propres sons, catégories posées dans la description
+    "acid": {"Acide classique": ACID, "Scie mélangée": ACID, "Carré de Chicago": ACID, "Bulle ronde": ACID, "Squelch": ACID, "Accent qui monte": ACID, "Acid house": ACID, "Entrepôt": ACID, "Acide doux": ACID, "Pédale grasse": ACID, "Acide qui hurle": ACID, "Rouleau compresseur": ACID, "Acide sec et gras": ACID, "Trance acide": ACID, "Lead acide": ACID, "Largeur qui bouge": ACID, "Psy roulante": ACID, "Squelch psy": ACID, "Goa qui rebondit": ACID, "Goa vitreux": ACID, "Hardtek": ACID, "Tribe": ACID, "Acidcore": ACID, "Basse ronde": BASS, "Basse offbeat": BASS, "Sous-basse acide": BASS, "Sirène": FX, "Laser": FX, "Grotte": FX},
     "mono": {"Sub rond": BASS, "Basse grasse": BASS, "Grogne réinjectée": BASS, "Lead hurlant": LEAD, "Synchro balayée": LEAD,
              "Duo quinte": LEAD, "Enveloppe en boucle": BASS, "Battement lent": BASS},
     "poly5": {"Cuivres": BRASS, "Nappe chaude": PAD, "Cloches poly-mod": KEYS, "Synchro hurlante": LEAD, "Basse unisson": BASS,

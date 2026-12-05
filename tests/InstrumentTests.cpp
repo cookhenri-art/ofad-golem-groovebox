@@ -526,6 +526,24 @@ static void testPianosGuitares()
         CHECK (finiteAndBounded (x), "acid crunch : vibrato et glissé forcés, résonance au maximum");
         CHECK (rmsDb (x, 2.5, 3.0) < -70.0, "acid crunch : extinction après glissé forcé");
     }
+    // 5 déc. 2026 : basses acides sur le moteur commun — Acid Lover avec pédale, écho et réverbération, résonance au
+    // maximum : son fini, borné, qui s'éteint ; l'attaque est franche (le niveau monte en moins de 5 ms)
+    {
+        auto x = render ("acid", { { "raton", 1.0f }, { "dist", 90.0f }, { "dlon", 1.0f }, { "dlfb", 60.0f }, { "rvon", 1.0f }, { "rvdecay", 4.0f }, { "reso", 100.0f } },
+                         { { 0.05, { 36 } }, { 0.3, { 48 } }, { 0.55, { 39 } } }, 0.2, 12.0);
+        CHECK (finiteAndBounded (x), "acid lover : son fini et borné (pédale, écho, réverbération)");
+        CHECK (rmsDb (x, 11.5, 12.0) < -70.0, "acid lover : le son, l'écho et la réverbération s'éteignent");
+    }
+    {
+        auto x = render ("acid", {}, { { 0.1, { 48 } } }, 0.2, 0.6);
+        // la note part au bloc suivant (64 échantillons) : énergie des 15 premières ms contre celle des 45 suivantes
+        const auto t0 = (size_t) (0.1 * 48000) + 64;
+        double eEarly = 0.0, eLate = 0.0;
+        for (size_t i = t0; i < t0 + 720; ++i) eEarly += (double) x[i] * x[i];
+        for (size_t i = t0 + 720; i < t0 + 2880; ++i) eLate += (double) x[i] * x[i];
+        const double pkAll = std::sqrt (eLate / 2160.0), pkEarly = std::sqrt (eEarly / 720.0);
+        CHECK (pkAll > 0.001 && pkEarly > 0.5 * pkAll, "acid lover : attaque franche");
+    }
     // piano électrique : la première attaque d'une voix neuve n'a plus de clic (flux du micro au repos)
     {
         auto x = render ("epiano", { { "click", 0.0f } }, { { 0.05, { 50 } }, { 1.5, { 50 } } }, 1.0, 2.5);

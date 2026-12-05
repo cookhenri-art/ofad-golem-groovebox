@@ -100,8 +100,8 @@ const mono: FaceLayout = {
   ],
 };
 
-/** Basse acide : la rangée de boutons de la petite basse à séquenceur (forme, accord, coupure,
-    résonance, modulation d'enveloppe, déclin, accent), puis les ajouts, puis ses pas. */
+/** Basse acide « transistor » (5 déc. 2026) : la rangée de la machine (forme et mélange, accord, coupure, résonance,
+    modulation, déclin, accent, volume), les réglages en plus, les pas ; puis la pédale, l'écho et la réverbération. */
 const acid: FaceLayout = {
   theme: "acid",
   pages: [
@@ -109,7 +109,9 @@ const acid: FaceLayout = {
       id: "sound", label: "Son",
       rows: [
         [
-          { title: "Oscillateur", cols: 2, grow: 0.6, ctl: [{ id: "wave", k: "switch", label: "Forme", short: ["Scie", "Carré"] }, { id: "tune", label: "Accord" }] },
+          { title: "Oscillateur", cols: 3, grow: 0.9, ctl: [
+            { id: "wave", k: "switch", label: "Forme", short: ["Scie", "Carré"] }, { id: "blend", k: "big", label: "Mélange" }, { id: "tune", label: "Accord" },
+          ] },
           { title: "Filtre et enveloppe", cols: 5, grow: 2.4, ctl: [
             { id: "cutoff", k: "big", label: "Coupure" }, { id: "reso", k: "big", label: "Résonance" }, { id: "envmod", k: "big", label: "Mod. env." },
             { id: "decay", k: "big", label: "Déclin" }, { id: "accent", k: "big", label: "Accent" },
@@ -118,12 +120,46 @@ const acid: FaceLayout = {
         ],
         [
           { title: "En plus", cols: 8, grow: 1, ctl: [
-            { id: "glide", label: "Glissé" }, { id: "accthr", label: "Seuil accent" }, { id: "fine", k: "small", label: "Fin" }, { id: "keytrack", label: "Suivi clavier" },
-            { id: "drive", label: "Saturation" }, { id: "dist", label: "Distorsion" }, { id: "ampdecay", label: "Déclin ampli" },
+            { id: "glide", label: "Glissé" }, { id: "mindecay", label: "Déclin min." }, { id: "keytrack", label: "Suivi clavier" }, { id: "hp", label: "Passe-haut" },
+            { id: "smooth", label: "Adoucir VCA" }, { id: "drive", label: "Saturation" }, { id: "ampdecay", label: "Déclin ampli" }, { id: "accthr", k: "small", label: "Seuil accent" },
           ] },
         ],
         [
           { title: "Pas de la séquence · note, octave, vélocité, durée, accent, glissé", cols: 1, grow: 1, ctl: [], custom: "steps303" },
+        ],
+      ],
+    },
+    {
+      id: "pulse", label: "Impulsion et pédale",
+      rows: [
+        [
+          { title: "Carré et impulsion", cols: 4, grow: 1.4, ctl: [
+            { id: "sq303", k: "toggle", label: "Carré d'origine" }, { id: "pw", k: "big", label: "Largeur" }, { id: "lfopw", k: "big", label: "LFO → largeur" }, { id: "lforate", k: "big", label: "Vitesse LFO" },
+          ] },
+          { title: "Accord fin", cols: 1, grow: 0.4, ctl: [{ id: "fine", k: "small", label: "Fin" }] },
+        ],
+        [
+          { title: "Distorsion", cols: 5, grow: 2, ctl: [
+            { id: "raton", k: "toggle", label: "Marche" }, { id: "rathp", k: "big", label: "Passe-haut" }, { id: "dist", k: "big", label: "Drive" },
+            { id: "rattone", k: "big", label: "Tonalité" }, { id: "ratout", k: "big", label: "Sortie" },
+          ] },
+        ],
+      ],
+    },
+    {
+      id: "fx", label: "Écho et réverb",
+      rows: [
+        [
+          { title: "Écho", cols: 7, grow: 2, ctl: [
+            { id: "dlon", k: "toggle", label: "Marche" }, { id: "dlmix", k: "big", label: "Quantité" }, { id: "dltime", k: "menu", label: "Temps" },
+            { id: "dlright", k: "big", label: "Décalage droit" }, { id: "dlfb", k: "big", label: "Retour" }, { id: "dlwidth", k: "big", label: "Largeur" }, { id: "dltone", k: "big", label: "Tonalité" },
+          ] },
+        ],
+        [
+          { title: "Réverbération", cols: 8, grow: 2, ctl: [
+            { id: "rvon", k: "toggle", label: "Marche" }, { id: "rvmix", k: "big", label: "Mélange" }, { id: "rvsize", k: "big", label: "Espace" }, { id: "rvdecay", k: "big", label: "Durée" },
+            { id: "rvpre", k: "big", label: "Pré-délai" }, { id: "rvbright", k: "big", label: "Brillance" }, { id: "rvlow", k: "small", label: "Coupe-bas" }, { id: "rvhigh", k: "small", label: "Coupe-haut" },
+          ] },
         ],
       ],
     },

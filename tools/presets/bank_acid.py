@@ -7,8 +7,11 @@ def build():
     b.add("Init", INIT, dict(wave=0, cutoff=900, reso=20, envmod=30, decay=400, accent=50, drive=0, dist=0, ampdecay=1500, glide=60, tune=0, keytrack=20, accthr=80))  # point de départ : un oscillateur, filtre ouvert, enveloppe simple
 
     def a(name, cat, wave, cutoff, reso, envmod, decay, accent, drive=3, dist=0, ampdecay=1500, glide=60, tune=0, keytrack=20, accthr=80):
-        b.add(name, cat, dict(wave=wave, cutoff=cutoff, reso=reso, envmod=envmod, decay=decay, accent=accent, drive=drive,
-                              dist=dist, ampdecay=ampdecay, glide=glide, tune=tune, keytrack=keytrack, accthr=accthr))
+        v = dict(wave=wave, cutoff=cutoff, reso=reso, envmod=envmod, decay=decay, accent=accent, drive=drive,
+                 dist=dist, ampdecay=ampdecay, glide=glide, tune=tune, keytrack=keytrack, accthr=accthr)
+        if dist > 0:  # 5 déc. 2026 (refonte) : la distorsion passe par la pédale, en marche seulement si demandée
+            v["raton"] = 1
+        b.add(name, cat, v)
 
     # --- Acide : lignes à résonance, de la plus sage à la plus sauvage
     a("Ligne de minuit", ACID, 0, 380, 70, 60, 450, 65)
