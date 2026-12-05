@@ -40,7 +40,7 @@ async function open(p, family, name) {
 }
 /** Son d'usine par la liste des préréglages (banque, puis son). */
 async function preset(p, bank, name, drum = false) {
-  if (VALUES[name]) await p.evaluate((sh) => { window.__shot = sh; }, { type: "myc", values: VALUES[name], name });
+  if (VALUES[name]) await p.evaluate((sh) => { window.__shot = sh; }, { type: process.env.SHOT_TYPE || "myc", values: VALUES[name], name });
   await p.getByRole("button", { name: new RegExp(`^${rx(T(drum ? "Kit · préréglages" : "Préréglages"))}$`) }).first().click(); await wait(p, 600);
   await p.locator("button:visible").filter({ hasText: new RegExp(`^\\W*${rx(T(bank))}$`) }).last().click({ timeout: 8000 }); await wait(p, 400);
   await p.locator("button:visible").filter({ hasText: new RegExp(`${rx(T(name))}$`) }).first().click({ timeout: 8000 }); await wait(p, 600);
@@ -64,6 +64,11 @@ const SHOTS = {
   "pc-cercle-ligne": { run: async (p) => { await open(p, "Basses", "Acid Crunch"); await page(p, "Orbitorium"); await orbiPreset(p, "Acid — octaves qui glissent");
       await p.locator(".orbi-chip").nth(+(process.env.ORBI_CHIP || 3)).evaluate((e) => e.click()); await wait(p, 400); },
     post: async (p) => { const g = p.getByText(new RegExp(`^${rx(T("Note de la ligne"))}$`)).first(); if (await g.count()) await g.evaluate((e) => e.scrollIntoView({ block: "start" })); await wait(p, 400); } },
+  // 5 déc. 2026 : l'Acid Lover refait (copie sonore de la basse « transistor »), son « Trance acide » (pédale, écho, réverb)
+  "pc-acid": { run: async (p) => { await open(p, "Basses", "Acid Lover"); await preset(p, "Acid trance", "Trance acide"); } },
+  "pc-acid-pedale": { run: async (p) => { await open(p, "Basses", "Acid Lover"); await preset(p, "Acid trance", "Trance acide"); await page(p, "Impulsion et pédale"); } },
+  "pc-acid-fx": { run: async (p) => { await open(p, "Basses", "Acid Lover"); await preset(p, "Acid trance", "Trance acide"); await page(p, "Écho et réverb"); } },
+  "tel-acid": { vp: { width: 915, height: 412 }, scale: 2.5, run: async (p) => { await open(p, "Basses", "Acid Lover"); } },
   "tel-piano": { vp: { width: 915, height: 412 }, scale: 2.5, run: async (p) => { await open(p, "Claviers", "Piano de concert"); } },
   "tel-crunch": { vp: { width: 915, height: 412 }, scale: 2.5, run: async (p) => { await open(p, "Basses", "Acid Crunch"); } },
 };

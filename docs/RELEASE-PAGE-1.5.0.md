@@ -52,14 +52,21 @@ Une note se tient par rapport à une autre. Au centre la **fondamentale**, autou
 </tr>
 </table>
 
-### 🧪 Acid Crunch — la basse acide très réglable
+### 🧪 Les deux basses acides refaites (mise à jour du 5 décembre)
 
-Une seconde basse acide, en façade bleue, pensée pour l'acid trance et la psytrance : voix calculée à double fréquence d'échantillonnage, oscillateur de la scie au carré avec **carré fidèle**, **filtre à diodes**, accents à condensateur (pointus ou lisses, qui s'additionnent), **glissé** à temps ou à vitesse constante, **vibrato à deux notes**, **6 distorsions**, écho au tempo, calibrage sous le capot, **32 préréglages**. Et l'**Acid Lover** a été retouché : accent plus franc, glissé plus long, plus de mordant, même niveau moyen.
+L'**Acid Lover** et l'**Acid Crunch** partagent maintenant un même moteur, recalculé à partir des mesures de la vraie basse à séquenceur : scie et carré d'origine, **filtre à diodes calculé 4 fois plus vite**, enveloppe à déclin seul, **accent qui s'accumule** quand les notes accentuées se suivent, petit clic du VCA, **glissé** de 60 ms. L'attaque est franche et le filtre « parle » comme sur la machine.
+
+- **Acid Lover**, la basse acide « transistor » : la rangée de la machine, plus le **mélange** des formes, le **carré d'origine** ou une impulsion réglable avec **LFO**, le passe-haut, le **déclin minimum**, l'adoucissement du VCA ; une **distorsion façon pédale**, un **écho stéréo au tempo** et une **réverbération** ; **29 nouveaux sons** par styles (acid house, acid techno, acid trance, psytrance, free party…), en plus de la banque.
+- **Acid Crunch**, en façade bleue, pour l'acid trance et la psytrance : carré fidèle, accents pointus ou lisses, glissé à temps ou à vitesse constante, **vibrato à deux notes**, **6 distorsions**, écho au tempo, calibrage sous le capot, **32 préréglages** — tout passe maintenant par le nouveau moteur.
 
 <table>
 <tr>
+<td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v150/pc-acid.jpg" alt="Acid Lover : la rangée de la machine, les réglages en plus et les pas"><br><b>Acid Lover</b><br>la machine et ses réglages en plus</td>
+<td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v150/pc-acid-pedale.jpg" alt="Acid Lover : carré, impulsion et distorsion façon pédale"><br><b>Impulsion et pédale</b><br>largeur, LFO, distorsion</td>
+</tr>
+<tr>
+<td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v150/pc-acid-fx.jpg" alt="Acid Lover : écho stéréo au tempo et réverbération"><br><b>Écho et réverb</b><br>écho au tempo, réverbération</td>
 <td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v150/pc-crunch.jpg" alt="Acid Crunch : oscillateur, filtre et enveloppe, accent, glissé et vibrato"><br><b>Acid Crunch</b><br>oscillateur, filtre, accent, glissé</td>
-<td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v150/pc-crunch-dist.jpg" alt="Acid Crunch : 6 distorsions et écho au tempo"><br><b>Distorsion et écho</b><br>6 modèles, écho au tempo</td>
 </tr>
 </table>
 
@@ -76,7 +83,7 @@ Sur certains téléphones d'entrée de gamme, le son pouvait craquer ou distordr
 - **Annuler (Ctrl+Z)** : l'Orbitorium et le son ne se réinitialisent plus.
 - **Clips** : après « Copier la rangée », **Insérer au-dessus** (les rangées suivantes descendent, avec leur scène liée).
 - **Niveaux** des pianos et des guitares remontés.
-- **Notices** FR et EN : pianos et guitares, Acid Crunch, le Cercle, la sortie audio Android ; catalogue à jour (49 instruments, 2981 sons).
+- **Notices** FR et EN : pianos et guitares, Acid Crunch, le Cercle, la sortie audio Android ; les deux basses acides refaites ; catalogue à jour (49 instruments, 3006 sons).
 - Les projets enregistrés avec une version précédente s'ouvrent tels quels.
 
 ### 🪐 Depuis la 1.4 : l'Orbitorium — le séquenceur à orbites
@@ -248,14 +255,21 @@ A note makes sense in relation to another. The **root** sits in the centre, with
 </tr>
 </table>
 
-### 🧪 Acid Crunch — the deeply tweakable acid bass
+### 🧪 Both acid basses rebuilt (December 5 update)
 
-A second acid bass with a blue panel, made for acid trance and psytrance: voice computed at twice the sample rate, saw-to-square oscillator with a **faithful square**, **diode filter**, capacitor accents (sharp or smooth, stacking up), **glide** at constant time or constant rate, **two-note vibrato**, **6 distortions**, tempo-synced echo, under-the-hood calibration, **32 presets**. And **Acid Lover** got a touch-up: punchier accent, longer glide, more bite, same average level.
+**Acid Lover** and **Acid Crunch** now share one engine, rebuilt from measurements of the original sequencer bass: original saw and square, **diode filter computed 4× faster**, decay-only envelope, **accent that builds up** when accented notes follow each other, the small VCA click, 60 ms **slide**. The attack is sharp and the filter "talks" like the machine.
+
+- **Acid Lover**, the "transistor" acid bass: the machine row, plus waveform **blend**, the **original square** or an adjustable pulse with **LFO**, high-pass, **minimum decay**, VCA smoothing; a **pedal-style distortion**, a **tempo-synced stereo echo** and a **reverb**; **29 new sounds** by style (acid house, acid techno, acid trance, psytrance, free party…), on top of the bank.
+- **Acid Crunch**, with its blue panel, for acid trance and psytrance: faithful square, sharp or smooth accents, constant-time or constant-rate glide, **two-note vibrato**, **6 distortions**, tempo-synced echo, under-the-hood calibration, **32 presets** — all now running on the new engine.
 
 <table>
 <tr>
+<td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v150/en/pc-acid.jpg" alt="Acid Lover: the machine row, extra tweaks and steps"><br><b>Acid Lover</b><br>the machine and its extra tweaks</td>
+<td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v150/en/pc-acid-pedale.jpg" alt="Acid Lover: square, pulse and pedal-style distortion"><br><b>Pulse and pedal</b><br>width, LFO, distortion</td>
+</tr>
+<tr>
+<td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v150/en/pc-acid-fx.jpg" alt="Acid Lover: tempo-synced stereo echo and reverb"><br><b>Echo and reverb</b><br>tempo-synced echo, reverb</td>
 <td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v150/en/pc-crunch.jpg" alt="Acid Crunch: oscillator, filter and envelope, accent, glide and vibrato"><br><b>Acid Crunch</b><br>oscillator, filter, accent, glide</td>
-<td align="center"><img src="https://raw.githubusercontent.com/cookhenri-art/ofad-golem-groovebox/main/docs/img/v150/pc-crunch-dist.jpg" alt="Acid Crunch: 6 distortions and tempo-synced echo"><br><b>Distortion and echo</b><br>6 models, tempo-synced echo</td>
 </tr>
 </table>
 
@@ -272,7 +286,7 @@ On some entry-level phones the sound could crackle or distort: Android makes the
 - **Undo (Ctrl+Z)**: the Orbitorium and the sound no longer reset.
 - **Clips**: after "Copy the row", **Insert above** (the following rows move down, with their linked scene).
 - Pianos and guitars **levels** raised.
-- **Manuals** FR and EN: pianos and guitars, Acid Crunch, the Circle, the Android audio output; catalogue updated (49 instruments, 2981 sounds).
+- **Manuals** FR and EN: pianos and guitars, Acid Crunch, the Circle, the Android audio output; both acid basses rebuilt; catalogue updated (49 instruments, 3006 sounds).
 - Projects saved with a previous version open as they were.
 
 ### 🪐 Since 1.4: the Orbitorium — the orbit sequencer

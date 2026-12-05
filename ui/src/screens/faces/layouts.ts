@@ -136,12 +136,12 @@ const acid: FaceLayout = {
           { title: "Carré et impulsion", cols: 4, grow: 1.4, ctl: [
             { id: "sq303", k: "toggle", label: "Carré d'origine" }, { id: "pw", k: "big", label: "Largeur" }, { id: "lfopw", k: "big", label: "LFO → largeur" }, { id: "lforate", k: "big", label: "Vitesse LFO" },
           ] },
-          { title: "Accord fin", cols: 1, grow: 0.4, ctl: [{ id: "fine", k: "small", label: "Fin" }] },
+          { title: "Accord", cols: 1, grow: 0.4, ctl: [{ id: "fine", k: "small", label: "Accord fin" }] },
         ],
         [
           { title: "Distorsion", cols: 5, grow: 2, ctl: [
             { id: "raton", k: "toggle", label: "Marche" }, { id: "rathp", k: "big", label: "Passe-haut" }, { id: "dist", k: "big", label: "Drive" },
-            { id: "rattone", k: "big", label: "Tonalité" }, { id: "ratout", k: "big", label: "Sortie" },
+            { id: "rattone", k: "big", label: "Timbre" }, { id: "ratout", k: "big", label: "Sortie" },
           ] },
         ],
       ],
@@ -152,7 +152,7 @@ const acid: FaceLayout = {
         [
           { title: "Écho", cols: 7, grow: 2, ctl: [
             { id: "dlon", k: "toggle", label: "Marche" }, { id: "dlmix", k: "big", label: "Quantité" }, { id: "dltime", k: "menu", label: "Temps" },
-            { id: "dlright", k: "big", label: "Décalage droit" }, { id: "dlfb", k: "big", label: "Retour" }, { id: "dlwidth", k: "big", label: "Largeur" }, { id: "dltone", k: "big", label: "Tonalité" },
+            { id: "dlright", k: "big", label: "Décalage droit" }, { id: "dlfb", k: "big", label: "Réinjection" }, { id: "dlwidth", k: "big", label: "Largeur" }, { id: "dltone", k: "big", label: "Timbre" },
           ] },
         ],
         [
