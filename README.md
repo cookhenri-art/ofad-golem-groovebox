@@ -736,6 +736,7 @@ GROOVEBOX/
 
 - **JUCE** — cadre audio et plugin.
 - **LAME** — encodage MP3.
+- **Open303** (Robin Schmidt, licence MIT) — base du moteur des basses acides (`src/synth/Acid303.h`, licence reprise en tête du fichier).
 - **React** et **Vite** — interface.
 - **Inter** — police de l'interface.
 
