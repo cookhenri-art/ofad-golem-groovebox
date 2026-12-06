@@ -23,6 +23,7 @@
   <a href="docs/NOTICE.pdf"><img src="https://img.shields.io/badge/📘_Notice-PDF-2B2F3A?style=for-the-badge" alt="Notice de prise en main (PDF)"></a>
   <a href="docs/NOTICE-EN.pdf"><img src="https://img.shields.io/badge/📘_Manual_(English)-PDF-2B2F3A?style=for-the-badge" alt="Manual in English (PDF)"></a>
   <a href="docs/CATALOGUE.pdf"><img src="https://img.shields.io/badge/🎹_Catalogue-PDF-2B2F3A?style=for-the-badge" alt="Catalogue des sons et effets (PDF)"></a>
+  <a href="https://ko-fi.com/ofadgolem"><img src="https://img.shields.io/badge/☕_Soutenir_·_Support-Ko--fi-FF5E5B?style=for-the-badge" alt="Soutenir OFAD GOLEM sur Ko-fi (support on Ko-fi)"></a>
 </p>
 
 <p align="center">

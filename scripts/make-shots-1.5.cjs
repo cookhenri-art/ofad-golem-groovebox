@@ -64,6 +64,11 @@ const SHOTS = {
   "pc-cercle-ligne": { run: async (p) => { await open(p, "Basses", "Acid Crunch"); await page(p, "Orbitorium"); await orbiPreset(p, "Acid — octaves qui glissent");
       await p.locator(".orbi-chip").nth(+(process.env.ORBI_CHIP || 3)).evaluate((e) => e.click()); await wait(p, 400); },
     post: async (p) => { const g = p.getByText(new RegExp(`^${rx(T("Note de la ligne"))}$`)).first(); if (await g.count()) await g.evaluate((e) => e.scrollIntoView({ block: "start" })); await wait(p, 400); } },
+  // 1.6 : Réglages › Contrôleur MIDI › Synchro MIDI (horloge externe simulée à 128 BPM)
+  "pc-sync": { run: async (p) => { await nav(p, "Réglages");
+    const b = p.getByRole("button", { name: new RegExp(`^${rx(T("Horloge MIDI externe"))}$`) }).first();
+    await b.scrollIntoViewIfNeeded(); await b.click(); await wait(p, 900);
+    await p.locator(".midi-sync").first().evaluate((e) => e.scrollIntoView({ block: "center" })); await wait(p, 300); } },
   // 5 déc. 2026 : l'Acid Lover refait (copie sonore de la basse « transistor »), son « Trance acide » (pédale, écho, réverb)
   "pc-acid": { run: async (p) => { await open(p, "Basses", "Acid Lover"); await preset(p, "Acid trance", "Trance acide"); } },
   "pc-acid-pedale": { run: async (p) => { await open(p, "Basses", "Acid Lover"); await preset(p, "Acid trance", "Trance acide"); await page(p, "Impulsion et pédale"); } },

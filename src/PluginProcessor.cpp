@@ -1847,6 +1847,7 @@ void GrooveboxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     // 1.6 : horloge MIDI externe (seulement si elle est choisie ; sinon rien de plus n'est calculé). Le tempo et
     // la position passent par le même chemin que ceux d'un logiciel hôte, qui reste prioritaire s'il joue.
     const bool external = syncExternal.load (std::memory_order_relaxed);
+    bool clockDrives = false;
     if (external != clockWasExternal) { clockIn.reset(); clockWasExternal = external; if (! external) { clockRxBpm.store (0.0); clockRxRun.store (false); } }
     if (external)
     {
@@ -1856,6 +1857,7 @@ void GrooveboxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         clockIn.endBlock (n);
         if (! bi.host.playing && ! hostTempo && clockIn.receivedBpm() > 0.0)
         {
+            clockDrives = true;
             bi.bpm = clockIn.bpm();
             if (clockIn.playing()) { bi.host.playing = true; bi.host.ppq = clockIn.ppq(); }
         }
@@ -1863,7 +1865,8 @@ void GrooveboxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         clockRxRun.store (clockIn.playing(), std::memory_order_relaxed);
     }
     bi.bpm = juce::jlimit (20.0, 400.0, bi.bpm);
-    currentBpm.store (bi.bpm, std::memory_order_relaxed);
+    // 1.6 : en suivant une horloge MIDI, on affiche le tempo reçu (au dixième), pas le tempo corrigé du bloc
+    currentBpm.store (clockDrives ? std::round (clockIn.receivedBpm() * 10.0) / 10.0 : bi.bpm, std::memory_order_relaxed);
     bi.swing = pSwing->load();
     bi.fader = juce::jlimit (0.0f, 1.0f, pXfade->load());
     bi.sceneA = juce::jlimit (0, numScenes - 1, (int) pSceneA->load() - 1);
