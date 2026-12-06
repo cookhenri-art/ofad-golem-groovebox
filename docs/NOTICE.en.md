@@ -1414,6 +1414,18 @@ machine. Existing projects open with their settings, but with this new sound.
 - Phone with a single USB-C port: a USB-C hub with charging (PD) lets you plug in the keyboard, the USB
   audio output to the mixing desk and the charger at the same time.
 
+### MIDI clock sync (1.6)
+
+Settings › MIDI controller › **MIDI sync** — off by default: without it, nothing changes in the audio processing
+or the latency.
+
+- **External MIDI clock**: GOLEM follows a sequencer, drum machine or software sending MIDI clock: **tempo**,
+  **Start**, **Stop**, **Continue** and **song position**. The indicator shows the received tempo. The tempo is
+  smoothly corrected to stay locked, without jumps.
+- **Send clock**: GOLEM becomes the master: it sends its clock, Start, Stop and song position to the device chosen
+  for MIDI tracks (or the plugin's MIDI output), so a sequencer, drum machine or FM-1 follows its tempo.
+- Details (messages, delay, stopping without clock) are in § 9 of the **MIDI implementation**.
+
 ### Assigning the controller's controls
 
 - Right-click (long press) on a setting › **Learn MIDI**, then touch the control on the controller. This

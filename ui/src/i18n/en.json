@@ -8927,5 +8927,16 @@
 "Réglages en plus": "Extra tweaks",
 "Scie mélangée": "Blended saw",
 "Trance acide": "Trance acid",
-"Écho et réverb": "Echo and reverb"
+"Écho et réverb": "Echo and reverb",
+"Synchro MIDI": "MIDI sync",
+"Tempo interne": "Internal tempo",
+"Horloge MIDI externe": "External MIDI clock",
+"Horloge envoyée": "Clock sent",
+"Envoyer l'horloge": "Send clock",
+"GOLEM suit son propre tempo": "GOLEM follows its own tempo",
+"GOLEM suit l'horloge MIDI d'un séquenceur externe : tempo, Start, Stop, Continue, position dans le morceau": "GOLEM follows an external sequencer's MIDI clock: tempo, Start, Stop, Continue, song position",
+"GOLEM envoie son horloge MIDI (avec Start, Stop, position) sur la sortie MIDI choisie pour les pistes MIDI": "GOLEM sends its MIDI clock (with Start, Stop, position) to the MIDI output chosen for MIDI tracks",
+"Reçue : # BPM · lecture": "Received: # BPM · playing",
+"Reçue : # BPM · arrêt": "Received: # BPM · stopped",
+"En attente d'une horloge MIDI…": "Waiting for a MIDI clock…"
 }

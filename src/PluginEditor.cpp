@@ -1716,6 +1716,17 @@ juce::WebBrowserComponent::Options GrooveboxEditor::createOptions()
         proc.startMidiLearn (t);
         done (json (midiJson()));
     });
+    fn ("midiSync", [&proc] (const Args& a, Completion done)
+    {
+        // 1.6 : synchro MIDI (externe 0/1, envoyer 0/1 ; -1 = inchangé) ; renvoie l'état et le tempo reçu
+        proc.setMidiSync (intArg (a, 0, -1, 1, -1), intArg (a, 1, -1, 1, -1));
+        auto* o = new juce::DynamicObject();
+        o->setProperty ("ext", proc.getSyncExternal());
+        o->setProperty ("send", proc.getClockSend());
+        o->setProperty ("bpm", proc.getClockRxBpm());
+        o->setProperty ("run", proc.getClockRxRunning());
+        done (juce::var (o));
+    });
     fn ("setMidiRoute", [this, &proc] (const Args& a, Completion done)
     {
         // v0.46 : canal des notes (0 = tous), canal des commandes (0 = tous), commandes actives

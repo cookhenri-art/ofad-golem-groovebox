@@ -1742,7 +1742,8 @@ bool GrooveboxProcessor::isBusesLayoutSupported (const BusesLayout& layouts) con
 void GrooveboxProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     engine.prepare (sampleRate, samplesPerBlock);
-    midiOutBuf.ensureSize (3 * 4 * engine::MidiOutQueue::capacity); // après la 1.1 : pas d'allocation dans le fil audio
+    midiOutBuf.ensureSize (3 * 4 * engine::MidiOutQueue::capacity + 1024); // après la 1.1 : pas d'allocation dans le fil audio (1.6 : + horloge)
+    clockIn.prepare (sampleRate); clockOut.prepare (sampleRate);
     montagePlayer.setDoc (montageDoc, sampleRate); // v0.46 fix8 : positions des clips à la fréquence de la carte
     const auto size = (size_t) std::max (samplesPerBlock, 4096);
     silentIn.assign (size * 2, 0.0f);
@@ -1835,13 +1836,32 @@ void GrooveboxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
 
     Engine::BlockInfo bi;
     bi.bpm = pBpm->load();
+    bool hostTempo = false;
     if (auto* hostPlayHead = getPlayHead())
         if (auto pos = hostPlayHead->getPosition())
         {
-            if (auto hostBpm = pos->getBpm(); hostBpm.hasValue() && *hostBpm > 0.0) bi.bpm = *hostBpm;
+            if (auto hostBpm = pos->getBpm(); hostBpm.hasValue() && *hostBpm > 0.0) { bi.bpm = *hostBpm; hostTempo = true; }
             if (pos->getIsPlaying())
                 if (auto ppq = pos->getPpqPosition()) { bi.host.playing = true; bi.host.ppq = *ppq; }
         }
+    // 1.6 : horloge MIDI externe (seulement si elle est choisie ; sinon rien de plus n'est calculé). Le tempo et
+    // la position passent par le même chemin que ceux d'un logiciel hôte, qui reste prioritaire s'il joue.
+    const bool external = syncExternal.load (std::memory_order_relaxed);
+    if (external != clockWasExternal) { clockIn.reset(); clockWasExternal = external; if (! external) { clockRxBpm.store (0.0); clockRxRun.store (false); } }
+    if (external)
+    {
+        clockIn.beginBlock (n);
+        for (const auto meta : midi)
+            clockIn.message (meta.data, meta.numBytes, meta.samplePosition);
+        clockIn.endBlock (n);
+        if (! bi.host.playing && ! hostTempo && clockIn.receivedBpm() > 0.0)
+        {
+            bi.bpm = clockIn.bpm();
+            if (clockIn.playing()) { bi.host.playing = true; bi.host.ppq = clockIn.ppq(); }
+        }
+        clockRxBpm.store (clockIn.receivedBpm(), std::memory_order_relaxed);
+        clockRxRun.store (clockIn.playing(), std::memory_order_relaxed);
+    }
     bi.bpm = juce::jlimit (20.0, 400.0, bi.bpm);
     currentBpm.store (bi.bpm, std::memory_order_relaxed);
     bi.swing = pSwing->load();
@@ -2343,6 +2363,7 @@ void GrooveboxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         float* dstR = outR != nullptr ? outR + pos : monoOut.data();
         const double nowMsOut = juce::Time::getMillisecondCounterHiRes();
         engine.process (inL, inR, outL + pos, dstR, len, bi, count > 0 ? midiEvents.data() + first : nullptr, count);
+        if (pos == 0) { blockSeqRunning = engine.sequencer().isRunning(); blockSeqPpq = engine.sequencer().getPpq(); }
         // après la 1.1 : messages des pistes MIDI de ce morceau, placés à leur échantillon dans le bloc
         {
             const auto& q = engine.midiOut;
@@ -2368,6 +2389,16 @@ void GrooveboxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     monitorBusy.fetch_add (1);
     if (auto* mc = monitorChain.load(); mc != nullptr && outR != nullptr) mc->monitorProcess (outL, outR, n);
     monitorBusy.fetch_sub (1);
+    // 1.6 : horloge MIDI envoyée (si elle est choisie, et jamais en suivant une horloge externe : pas de boucle)
+    const bool sending = clockSend.load (std::memory_order_relaxed) && ! external;
+    if (sending != clockWasSending)
+    {
+        if (! sending && clockWasSending) { const juce::uint8 stop[1] { 0xFC }; midiOutBuf.addEvent (stop, 1, 0); }
+        clockOut.reset(); clockWasSending = sending;
+    }
+    if (sending)
+        clockOut.block (blockSeqRunning, std::max (0.0, blockSeqPpq), bi.bpm, n, [this, n] (const std::uint8_t* d, int len, int off)
+                        { midiOutBuf.addEvent (d, len, juce::jlimit (0, n - 1, off)); });
     // après la 1.1 : la sortie MIDI du bloc = les messages des pistes MIDI (jamais l'entrée renvoyée telle quelle)
     midi.clear();
     if (! midiOutBuf.isEmpty()) { midi.addEvents (midiOutBuf, 0, n, 0); midiOutBuf.clear(); }

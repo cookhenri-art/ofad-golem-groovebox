@@ -23,6 +23,7 @@
 #include <JuceHeader.h>
 
 #include "engine/Engine.h"
+#include "engine/MidiClock.h"
 #include "Recorder.h"
 #include "Montage.h"
 #include "AndroidPerfHint.h"
@@ -421,6 +422,17 @@ public:
     void startMidiLearn (int target) noexcept { learnTarget.store (target); }
     /** v0.46 : canaux MIDI. Canal des notes et des commandes : 0 = tous, 1 à 16 ; commandes apprises
         actives ou non ; canal propre à une piste (0 = elle joue quand elle est choisie). */
+    /** 1.6 : synchro MIDI — suivre une horloge MIDI externe, envoyer l'horloge de GOLEM (-1 : inchangé). Coupées
+        par défaut : coupées, rien ne s'ajoute au traitement du son. */
+    void setMidiSync (int external, int send) noexcept
+    {
+        if (external >= 0) syncExternal.store (external != 0, std::memory_order_relaxed);
+        if (send >= 0) clockSend.store (send != 0, std::memory_order_relaxed);
+    }
+    bool getSyncExternal() const noexcept { return syncExternal.load (std::memory_order_relaxed); }
+    bool getClockSend() const noexcept { return clockSend.load (std::memory_order_relaxed); }
+    double getClockRxBpm() const noexcept { return clockRxBpm.load (std::memory_order_relaxed); }
+    bool getClockRxRunning() const noexcept { return clockRxRun.load (std::memory_order_relaxed); }
     void setMidiRoute (int noteChan, int ctrlChan, bool ctrlOn) noexcept
     {
         midiNoteChan.store (juce::jlimit (0, 16, noteChan)); midiCtrlChan.store (juce::jlimit (0, 16, ctrlChan)); midiCtrlOn.store (ctrlOn);
@@ -627,6 +639,13 @@ private:
     std::atomic<double> timedBreakRequest { 0.0 };
     double timedBreakBeats = 0.0, lastBlockBeats = 0.0; // fil audio : temps restants, durée du bloc précédent
     std::atomic<double> currentBpm { 120.0 };
+    // 1.6 : synchro par horloge MIDI (fil audio pour les deux horloges ; réglages et témoins en atomiques)
+    std::atomic<bool> syncExternal { false }, clockSend { false }, clockRxRun { false };
+    std::atomic<double> clockRxBpm { 0.0 };
+    engine::MidiClockIn clockIn;
+    engine::MidiClockOut clockOut;
+    bool clockWasExternal = false, clockWasSending = false, blockSeqRunning = false;
+    double blockSeqPpq = 0.0;
     std::atomic<std::uint32_t> projectVersion { 0 };
     std::atomic<float> cpuAvg { 0.0f }, cpuPeak { 0.0f };
     struct LoadMeter { juce::int64 last = 0; double used = 0.0, wall = 0.0, maxUsed = 0.0; int count = 0; } loadMeter; // fil audio seulement

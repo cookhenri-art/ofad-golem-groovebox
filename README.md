@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/⬇_Télécharger_1.5.0-Windows_·_Mac_·_Android_·_iPhone-F5A623?style=for-the-badge" alt="Télécharger la 1.5.0 pour Windows, Mac, Android et iPhone"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/⬇_Télécharger_1.6.0-Windows_·_Mac_·_Android_·_iPhone-F5A623?style=for-the-badge" alt="Télécharger la 1.6.0 pour Windows, Mac, Android et iPhone"></a>
   <a href="docs/NOTICE.pdf"><img src="https://img.shields.io/badge/📘_Notice-PDF-2B2F3A?style=for-the-badge" alt="Notice de prise en main (PDF)"></a>
   <a href="docs/NOTICE-EN.pdf"><img src="https://img.shields.io/badge/📘_Manual_(English)-PDF-2B2F3A?style=for-the-badge" alt="Manual in English (PDF)"></a>
   <a href="docs/CATALOGUE.pdf"><img src="https://img.shields.io/badge/🎹_Catalogue-PDF-2B2F3A?style=for-the-badge" alt="Catalogue des sons et effets (PDF)"></a>
@@ -36,13 +36,21 @@
 
 ---
 
-## 🆕 Nouveautés de la 1.5.0 — pianos, guitares, le Cercle et Acid Crunch
+## 🆕 Nouveautés de la 1.6.0 — synchro par horloge MIDI
+
+<p align="center"><b><a href="../../releases/tag/v1.6.0">Tout le détail et les téléchargements sur la page de la version 1.6.0</a></b></p>
+
+- **GOLEM suit un séquenceur externe** : Réglages › Contrôleur MIDI › **Synchro MIDI › Horloge MIDI externe**. Tempo, **Start / Stop / Continue** et **position dans le morceau** ; le tempo est corrigé en douceur pour rester calé, sans à-coups ni notes rejouées.
+- **GOLEM envoie son horloge** : **Envoyer l'horloge** cale un séquenceur, une boîte à rythmes ou un FM-1 sur le tempo de GOLEM (horloge, Start, Stop, position).
+- **Aucun changement de latence** : la synchro est coupée par défaut ; coupée, GOLEM ne fait aucun calcul de plus.
+
+## Nouveautés de la 1.5.0 — pianos, guitares, le Cercle et les basses acides
 
 <p align="center"><b><a href="../../releases/tag/v1.5.0">Tout le détail et les téléchargements sur la page de la version 1.5.0</a></b></p>
 
 - **Pianos et guitares** : quatre instruments **modélisés** (aucun échantillon) — **piano de concert** (cordes, marteaux en feutre, table d'harmonie, couvercle), **piano électrique** (tiges ou lames, distance et alignement du micro, trémolo, chorus), **guitare nylon ou acier** (pulpe, ongle ou médiator, prise de son : micro, capteur, pièce) et **guitare électrique** (micros, ampli clair, crunch ou saturé, corde par corde). Les guitares rejouent les accords **comme un guitariste** (une note par corde, grattage, arpège aux doigts, picking, basse + accord).
 - **L'Orbitorium mélodique revu : le Cercle** — la fondamentale au centre et un anneau par écart, une **ligne de vie** par note (A, B, silence), **94 figures**, enchaînement de figures avec une valeur par étape ; nouveau : la **note** de chaque ligne (de -2 à +3 octaves), son **rythme propre**, **Copier / Coller / Ranger** ; **59 préréglages** par style, dont piano et guitare.
-- **Acid Crunch** : une nouvelle basse acide très réglable (carré fidèle, filtre à diodes, accents qui s'additionnent, glissé, vibrato à deux notes, 6 distorsions, écho) ; l'**Acid Lover** retouché (accent plus franc, glissé plus long).
+- **Les basses acides refaites** : l'**Acid Lover** et la nouvelle **Acid Crunch** partagent un moteur recalculé à partir des mesures de la vraie basse à séquenceur (carré et scie d'origine, filtre à diodes, accents qui s'accumulent, glissé) ; l'Acid Lover gagne une distorsion façon pédale, un écho et une réverbération, l'Acid Crunch son vibrato à deux notes et ses 6 distorsions.
 - **Téléphones modestes** : Réglages › Son › **Sortie audio Stable**, proposée toute seule quand le processeur sature (plus de son qui craque ou distord).
 - Aussi : craquements corrigés (pianos, guitare nylon), **Ctrl+Z** qui garde l'Orbitorium et le son, **Insérer au-dessus** dans les clips, niveaux des pianos et guitares remontés.
 
@@ -573,10 +581,15 @@ the machines that made this music, rebuilt from scratch with their own names, pa
 interface is available **in English** (choose it when installing on Windows, at first launch on Android, or in
 Settings). Free software (AGPL-3.0).
 
-**What's new in 1.5.0 — pianos, guitars, the Circle and Acid Crunch** ([1.5.0 page](../../releases/tag/v1.5.0)):
+**What's new in 1.6.0 — MIDI clock sync** ([1.6.0 page](../../releases/tag/v1.6.0)):
+- **GOLEM follows an external sequencer**: Settings › MIDI controller › **MIDI sync › External MIDI clock** — tempo, **Start / Stop / Continue** and **song position**, smoothly locked without jumps or retriggered notes.
+- **GOLEM sends its clock**: **Send clock** locks a sequencer, drum machine or FM-1 to GOLEM's tempo (clock, Start, Stop, position).
+- **No latency change**: sync is off by default; when off, GOLEM does no extra work.
+
+**What's new in 1.5.0 — pianos, guitars, the Circle and the acid basses** ([1.5.0 page](../../releases/tag/v1.5.0)):
 - **Pianos and guitars**: four **physically modelled** instruments (no samples) — **concert piano** (strings, felt hammers, soundboard, lid), **electric piano** (tines or reeds, pickup distance and alignment, tremolo, chorus), **nylon or steel guitar** (flesh, nail or pick, miking: mic, pickup, room) and **electric guitar** (pickups, clean / crunch / high-gain amp, string by string). The guitars replay chords **like a guitarist** (one note per string, strumming, fingerpicking, picking, bass + chord).
 - **The melodic Orbitorium, reworked: the Circle** — the root in the centre and one ring per interval, a **life line** per note (A, B, rest), **94 figures**, chained figures with a note value per step; new: each line's **note** (-2 to +3 octaves), its **own rhythm**, **Copy / Paste / Store**; **59 style presets**, piano and guitar included.
-- **Acid Crunch**: a new, deeply tweakable acid bass (faithful square, diode filter, stacking accents, glide, two-note vibrato, 6 distortions, echo); **Acid Lover** touched up (punchier accent, longer glide).
+- **The acid basses rebuilt**: **Acid Lover** and the new **Acid Crunch** share an engine rebuilt from measurements of the original sequencer bass (original square and saw, diode filter, building accents, glide); Acid Lover gains a pedal-style distortion, an echo and a reverb, Acid Crunch its two-note vibrato and 6 distortions.
 - **Modest phones**: Settings › Sound › **Stable audio output**, suggested automatically when the processor is overloaded (no more crackling or distorted sound).
 - Also: crackles fixed (pianos, nylon guitar), **Ctrl+Z** keeps the Orbitorium and the sound, **Insert above** in the clips, pianos and guitars levels raised.
 
@@ -613,7 +626,7 @@ Settings). Free software (AGPL-3.0).
 Previous releases: [what's new in 1.3.0](../../releases/tag/v1.3.0) · [what's new in 1.2.0](../../releases/tag/v1.2.0) · [what's new in 1.1.0](../../releases/tag/v1.1.0) · [what's new in 1.0.0](../../releases/tag/v1.0.0) (FM Player and free FM-1 firmwares, single-view workflow, Play view, Big mode…).
 
 <p align="center">
-  <b><a href="../../releases/tag/v1.5.0">Download 1.5.0 (Windows · Mac · Android · iPhone)</a></b> ·
+  <b><a href="../../releases/tag/v1.6.0">Download 1.6.0 (Windows · Mac · Android · iPhone)</a></b> ·
   <b><a href="docs/NOTICE-EN.pdf">Manual in English (PDF)</a></b> ·
   <b><a href="docs/CATALOGUE.pdf">Catalogue (PDF)</a></b>
 </p>

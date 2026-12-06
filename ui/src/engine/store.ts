@@ -94,6 +94,8 @@ export function setPadOctave(octave: number) {
 /** Dossiers de travail (Réglages) : chemin affiché seulement ; l'interface n'envoie que des chemins relatifs. */
 export type FolderKind = "samples" | "projects" | "presets";
 export interface FolderInfo { path: string; custom: boolean }
+/** 1.6 : synchro MIDI */
+export interface MidiSyncState { ext: boolean; send: boolean; bpm: number; run: boolean }
 export interface Fm1Screen { lcd: string; leds: number[]; booted: boolean; halted: boolean }
 export interface FoldersData { canChoose: boolean; samples: FolderInfo; projects: FolderInfo; presets: FolderInfo }
 /** Contenu d'un sous-dossier : [nom, dossier (1) ou fichier (0), octets]. */
@@ -553,6 +555,9 @@ export async function connect() {
   if (readPref("wifiRemote", false)) void actions.wifiListen(true);
   // 4 déc. 2026 (Android) : sortie audio « Stable » remise si elle était choisie (Réglages)
   if (readPref("audioStable", false)) void actions.audioMode(true);
+  // 1.6 : synchro MIDI remise comme elle était choisie (Réglages › Contrôleur MIDI)
+  if (readPref("midiSyncExt", false) || readPref("midiClockSend", false))
+    void actions.midiSync(readPref("midiSyncExt", false), readPref("midiClockSend", false));
   // 1.1 : retour du PC vers la télécommande (liste de messages, octets sans F0 ni F7)
   window.__JUCE__.backend.addEventListener("remoteIn", (list: unknown) => {
     if (Array.isArray(list)) for (const m of list) if (Array.isArray(m)) remoteInListeners.forEach((f) => f(m as number[]));
@@ -810,6 +815,12 @@ export const actions = {
     if (!hasNative("audioMode")) return null;
     const r = Number(await call("audioMode", stable === undefined ? -1 : stable ? 1 : 0));
     return r === 1 ? true : r === 0 ? false : null;
+  },
+  /** 1.6 : synchro MIDI — suivre une horloge externe, envoyer l'horloge de GOLEM (undefined : inchangé).
+      Renvoie l'état et le tempo reçu (0 : aucune horloge), null hors application. */
+  async midiSync(external?: boolean, send?: boolean): Promise<MidiSyncState | null> {
+    if (!hasNative("midiSync")) return null;
+    return callJson<MidiSyncState>("midiSync", external === undefined ? -1 : external ? 1 : 0, send === undefined ? -1 : send ? 1 : 0);
   },
   /** Un message (liste d'octets) ou plusieurs (liste de listes). */
   /** Après la 1.1 : pistes MIDI — sortie MIDI (application autonome) ; id : la choisir ("" : aucune). host : dans un logiciel hôte. */

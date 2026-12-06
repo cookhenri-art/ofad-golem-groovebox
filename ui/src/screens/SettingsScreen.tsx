@@ -6,7 +6,7 @@
 
 import { switchLang } from "../lang";
 import { useEffect, useRef, useState } from "react";
-import { actions, CURVE_CPU_LIMIT, getState, hasNative, readPref, setUi, showMessage, useStore, writePref, type FolderKind } from "../engine/store";
+import { actions, CURVE_CPU_LIMIT, getState, hasNative, readPref, setUi, showMessage, useStore, writePref, type FolderKind, type MidiSyncState } from "../engine/store";
 import { busName } from "../engine/params";
 import { FolderBrowser } from "../controls/FolderBrowser";
 import { cleanName } from "../controls/PresetPanel";
@@ -80,6 +80,20 @@ export function SettingsScreen() {
     if (r === null) { showMessage("La sortie audio n'a pas pu changer : l'ancienne est gardée."); return; }
     setStableOut(r); writePref("audioStable", r);
     showMessage(r ? "Sortie audio stable : blocs de 1024 échantillons, moins de craquements, un peu plus de latence au jeu en direct." : "Sortie audio rapide : latence la plus courte (le téléphone choisit la taille des blocs).", 6000);
+  };
+  // 1.6 : synchro MIDI (null : réglage absent, hors application) ; tempo reçu relu deux fois par seconde
+  const [sync, setSync] = useState<MidiSyncState | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const read = () => void actions.midiSync().then((r) => { if (alive) setSync(r); });
+    read();
+    const id = window.setInterval(read, 500);
+    return () => { alive = false; window.clearInterval(id); };
+  }, []);
+  const chooseSync = async (external?: boolean, send?: boolean) => {
+    const r = await actions.midiSync(external, send);
+    if (!r) return;
+    setSync(r); writePref("midiSyncExt", r.ext); writePref("midiClockSend", r.send);
   };
   // v0.46 fix27 : retour visuel des boutons du projet
   const [lit, setLit] = useState<string | null>(null);
@@ -345,6 +359,24 @@ export function SettingsScreen() {
               title={route.ctrlOn ? "Les commandes apprises agissent (toucher pour les couper : le contrôleur ne fait plus que jouer)" : "Commandes apprises coupées (toucher pour les réactiver)"}
               onClick={() => void actions.setMidiRoute(route.note, route.ctrl, !route.ctrlOn)}>{route.ctrlOn ? "Commandes actives" : "Commandes coupées"}</button>
           </div>
+          {/* 1.6 : synchro par horloge MIDI (coupée par défaut : rien ne s'ajoute au traitement du son) */}
+          {sync && (
+            <div className="settings-row midi-sync">
+              <span className="midi-name">Synchro MIDI</span>
+              <button type="button" className={`touch touch--small${sync.ext ? "" : " touch--on"}`} aria-pressed={!sync.ext}
+                title="GOLEM suit son propre tempo" onClick={() => void chooseSync(false)}>Tempo interne</button>
+              <button type="button" className={`touch touch--small${sync.ext ? " touch--on" : ""}`} aria-pressed={sync.ext}
+                title="GOLEM suit l'horloge MIDI d'un séquenceur externe : tempo, Start, Stop, Continue, position dans le morceau"
+                onClick={() => void chooseSync(true)}>Horloge MIDI externe</button>
+              <button type="button" className={`touch touch--small${sync.send && !sync.ext ? " touch--on" : ""}`} aria-pressed={sync.send}
+                disabled={sync.ext}
+                title="GOLEM envoie son horloge MIDI (avec Start, Stop, position) sur la sortie MIDI choisie pour les pistes MIDI"
+                onClick={() => void chooseSync(undefined, !sync.send)}>{sync.send ? "Horloge envoyée" : "Envoyer l'horloge"}</button>
+              {sync.ext && (
+                <small className="tabular">{sync.bpm > 0 ? `Reçue : ${sync.bpm.toFixed(1)} BPM${sync.run ? " · lecture" : " · arrêt"}` : "En attente d'une horloge MIDI…"}</small>
+              )}
+            </div>
+          )}
           <p className="settings-note">Une piste peut aussi avoir son propre canal (écran PISTES, « Canal MIDI ») : elle joue alors ce canal même quand elle n'est pas choisie, et la piste choisie ne reçoit plus les notes de ce canal.</p>
           {midi.learn !== -1 && (
             <div className="learn-banner" role="status">

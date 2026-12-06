@@ -1,4 +1,4 @@
-# OFAD GOLEM 1.2 — Implémentation MIDI
+# OFAD GOLEM 1.6 — Implémentation MIDI
 
 Ce document décrit ce que GOLEM reçoit en MIDI, comment il choisit la piste qui joue, comment on
 appelle un son par son numéro, ce qu'envoie la télécommande (GOLEM sur un téléphone) et ce qu'envoie une
@@ -56,8 +56,8 @@ le système le donne.
 | CC 102 à 105 | Oui | Son de l'effet des inserts 1 à 4 de la piste réglée sur ce canal (§ 6) |
 | Autres CC | Oui | Commande apprise (réglage, bouton, transport, scène…) ; non apprise : envoyée à l'instrument (le FM Player la passe au firmware) |
 | Changement de programme | Oui | Son de l'instrument (§ 5) ou scène |
-| Horloge MIDI, Start / Stop / Continue | Non | Dans un logiciel hôte, GOLEM suit le tempo et le transport de l'hôte |
-| Position de morceau (SPP) | Non | |
+| Horloge MIDI (F8), Start (FA) / Continue (FB) / Stop (FC) | Oui (1.6), si **Synchro MIDI : Horloge MIDI externe** | GOLEM suit le tempo et la lecture du séquenceur externe (§ 9). Dans un logiciel hôte, le tempo et la lecture de l'hôte restent prioritaires |
+| Position de morceau (SPP, F2) | Oui (1.6), même réglage | Position de départ du Continue suivant (§ 9) |
 | SysEx | Oui | Télécommande GOLEM uniquement (§ 7) ; les autres SysEx sont ignorés. Les firmwares du FM Player reçoivent leurs propres fichiers .syx depuis l'écran du FM Player |
 
 ### Apprentissage
@@ -168,4 +168,25 @@ PC, Mac, téléphone) ou vers la **sortie MIDI du greffon** (logiciel hôte).
 - Rien n'est envoyé au chargement d'un projet (le son de l'appareil n'est pas écrasé), sauf si « Envoyer au
   départ » est coché : les valeurs partent au lancement de la lecture.
 - Ce que l'appareil renvoie ne rejoue pas la piste (pas de boucle MIDI).
-- GOLEM n'envoie **ni horloge MIDI, ni start / stop, ni SysEx** (hors télécommande).
+- GOLEM n'envoie **pas de SysEx** (hors télécommande). L'horloge MIDI, Start / Stop et la position partent si
+  **Envoyer l'horloge** est choisi (§ 9).
+
+## 9. Synchro par horloge MIDI (1.6)
+
+Réglages › **Contrôleur MIDI** › **Synchro MIDI**. Les deux réglages sont **coupés par défaut** : coupés, GOLEM
+ne fait aucun calcul de plus et sa latence ne change pas. Ils sont gardés sur l'appareil (pas dans le projet).
+
+| Réglage | Effet |
+|---|---|
+| **Tempo interne** | GOLEM joue à son propre tempo (par défaut) |
+| **Horloge MIDI externe** | GOLEM suit l'horloge reçue sur **toutes les entrées MIDI actives** : tempo (24 impulsions par noire, moyenné sur une noire), **Start** (lecture depuis le début), **Stop**, **Continue** (reprise à la dernière position, ou à celle donnée par la **position de morceau**). Le témoin affiche le tempo reçu et l'état de la lecture |
+| **Envoyer l'horloge** | GOLEM envoie son horloge (24 impulsions par noire, aussi à l'arrêt pour que les appareils affichent le tempo), **Start** quand la lecture part du début, **position de morceau + Continue** quand elle part d'ailleurs, **Stop** à l'arrêt. Sortie : l'appareil choisi pour les pistes MIDI (application) ou la sortie MIDI du greffon (logiciel hôte). Indisponible en suivant une horloge externe (pas de boucle) |
+
+- La lecture démarre à la première impulsion qui suit Start ou Continue, comme sur les machines.
+- Les impulsions arrivent rarement à l'échantillon près (câbles, pilotes, Bluetooth) : GOLEM corrige son tempo
+  en douceur pour rester calé sur l'horloge, sans à-coups ni notes rejouées. Il ne saute de position que sur
+  Start, Continue, la position de morceau, ou un écart de plus d'un quart de temps.
+- Retard sur l'horloge reçue : au plus un bloc audio (1 à 10 ms selon l'appareil).
+- Sans impulsion pendant 0,6 s, GOLEM s'arrête (câble débranché, séquenceur éteint).
+- Le **FM Player** suit déjà le tempo de GOLEM (réglage « Horloge MIDI » du FM Player) : avec la synchro
+  externe, ses firmwares suivent donc aussi le séquenceur externe.

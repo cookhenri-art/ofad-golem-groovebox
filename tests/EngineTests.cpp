@@ -11,6 +11,7 @@
 #include "synth/SynthCore.h"
 #include "engine/Arpeggiator.h"
 #include "synth/ModHub.h"
+#include "engine/MidiClock.h"
 
 #include <algorithm>
 #include <cctype>
@@ -2697,6 +2698,83 @@ static void testRestoration11()
     }
 }
 
+// 1.6 : horloge MIDI reçue (tempo, position continue malgré la gigue, Stop, SPP + Continue) et envoyée
+static void testMidiClock16()
+{
+    using namespace grv::engine;
+    const double sr = 48000.0;
+    MidiClockIn in; in.prepare (sr);
+    const int blk = 256;
+    const double iv = sr * 60.0 / (120.0 * 24.0); // 1000 échantillons entre deux impulsions à 120 BPM
+    double nextTick = 100.0; long long t = 0;
+    unsigned rng = 12345;
+    bool started = false, jumped = false, everPlayed = false;
+    double prevEnd = -1.0;
+    for (int b = 0; b < 48000 * 6 / blk; ++b)
+    {
+        in.beginBlock (blk);
+        if (in.playing())
+        {
+            everPlayed = true;
+            if (prevEnd >= 0.0 && std::abs (in.ppq() - prevEnd) > 1.0e-9) jumped = true;
+            prevEnd = in.ppq() + blk * in.bpm() / 60.0 / sr;
+        }
+        if (! started && t >= 2000) { const std::uint8_t fa[1] { 0xFA }; in.message (fa, 1, 0); started = true; }
+        while (nextTick < (double) (t + blk))
+        {
+            const std::uint8_t f8[1] { 0xF8 };
+            rng = rng * 1103515245u + 12345u;
+            const int jitter = (int) ((rng >> 16) % 61) - 30; // ±30 échantillons
+            in.message (f8, 1, std::clamp ((int) (nextTick - (double) t) + jitter, 0, blk - 1));
+            nextTick += iv;
+        }
+        in.endBlock (blk);
+        t += blk;
+    }
+    CHECK (everPlayed);
+    CHECK (std::abs (in.receivedBpm() - 120.0) < 1.0);
+    CHECK (! jumped);                                  // position continue malgré la gigue
+    // position attendue : (temps depuis la première impulsion après Start) en noires
+    {
+        in.beginBlock (blk);
+        const double expected = (double) (t - 2100) / sr * 2.0; // 2 noires par seconde
+        CHECK (std::abs (in.ppq() - expected) < 0.05);
+        in.endBlock (blk); t += blk;
+    }
+    // Stop : plus de lecture ; SPP (mesure 3 = 32 doubles croches) puis Continue : repart à la noire 8
+    { const std::uint8_t fc[1] { 0xFC }; in.message (fc, 1, 0); }
+    in.beginBlock (blk); CHECK (! in.playing()); in.endBlock (blk); t += blk;
+    { const std::uint8_t spp[3] { 0xF2, 32, 0 }; in.message (spp, 3, 0); const std::uint8_t fb[1] { 0xFB }; in.message (fb, 1, 1); }
+    for (int b = 0; b < 20; ++b)
+    {
+        in.beginBlock (blk);
+        while (nextTick < (double) (t + blk)) { const std::uint8_t f8[1] { 0xF8 }; in.message (f8, 1, std::clamp ((int) (nextTick - (double) t), 0, blk - 1)); nextTick += iv; }
+        in.endBlock (blk); t += blk;
+    }
+    in.beginBlock (blk);
+    CHECK (in.playing() && in.ppq() > 8.0 && in.ppq() < 8.0 + 20.0 * blk / sr * 2.0 + 0.1);
+    in.endBlock (blk);
+
+    // horloge envoyée : Start puis 48 impulsions par seconde à 120 BPM, Stop à l'arrêt
+    MidiClockOut out; out.prepare (sr);
+    int ticks = 0, starts = 0, stops = 0, lastOff = -1, badOrder = 0;
+    double ppq = 0.0;
+    for (int b = 0; b < (int) sr / blk; ++b)
+    {
+        lastOff = -1;
+        out.block (true, ppq, 120.0, blk, [&] (const std::uint8_t* d, int, int off)
+        {
+            if (d[0] == 0xF8) ++ticks; else if (d[0] == 0xFA) ++starts; else if (d[0] == 0xFC) ++stops;
+            if (off < lastOff) ++badOrder;
+            lastOff = off;
+        });
+        ppq += blk * 120.0 / 60.0 / sr;
+    }
+    CHECK (starts == 1 && std::abs (ticks - 48) <= 1 && badOrder == 0);
+    out.block (false, ppq, 120.0, blk, [&] (const std::uint8_t* d, int, int) { if (d[0] == 0xFC) ++stops; });
+    CHECK (stops == 1);
+}
+
 int main()
 {
     std::printf ("Tests du moteur\n");
@@ -2757,6 +2835,7 @@ int main()
     testMidiTrackEngine();
     testMidiTrackSequencer();
     testTitan11();
+    testMidiClock16();
     testCpu();
     if (failures == 0) std::printf ("OK\n");
     return failures == 0 ? 0 : 1;

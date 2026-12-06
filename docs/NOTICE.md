@@ -1439,6 +1439,19 @@ nouveau son.
 - Téléphone avec un seul port USB-C : un hub USB-C avec charge (PD) permet de brancher en même temps
   le clavier, la sortie son USB vers la table de mixage et le chargeur.
 
+### Synchro par horloge MIDI (1.6)
+
+Réglages › Contrôleur MIDI › **Synchro MIDI** — coupée par défaut : sans elle, rien ne change dans le calcul
+du son ni dans la latence.
+
+- **Horloge MIDI externe** : GOLEM suit un séquenceur, une boîte à rythmes ou un logiciel qui envoie son
+  horloge MIDI : le **tempo**, **Start**, **Stop**, **Continue** et la **position dans le morceau**. Le témoin
+  affiche le tempo reçu. Le tempo est corrigé en douceur pour rester calé, sans à-coups.
+- **Envoyer l'horloge** : GOLEM devient le maître : il envoie son horloge, Start, Stop et la position à
+  l'appareil choisi pour les pistes MIDI (ou à la sortie MIDI du greffon), pour caler un séquenceur, une
+  boîte à rythmes ou un FM-1 sur son tempo.
+- Le détail (messages, retard, arrêt sans horloge) est au § 9 de l'**Implémentation MIDI**.
+
 ### Affecter les commandes du contrôleur
 
 - Clic droit (appui long) sur un réglage › **Apprendre MIDI**, puis toucher la commande du contrôleur.

@@ -1,4 +1,4 @@
-# OFAD GOLEM 1.2 — MIDI implementation
+# OFAD GOLEM 1.6 — MIDI implementation
 
 This document describes what GOLEM receives over MIDI, how it picks the track that plays, how to call
 a sound by its number, what the remote (GOLEM on a phone) sends and what a MIDI track sends to an
@@ -55,8 +55,8 @@ reports it.
 | CC 102 to 105 | Yes | Sound of the effect in inserts 1 to 4 of the track set to that channel (§ 6) |
 | Other CCs | Yes | Learned command (parameter, button, transport, scene…); not learned: sent to the instrument (the FM Player passes it to the firmware) |
 | Program change | Yes | Instrument sound (§ 5) or scene |
-| MIDI clock, Start / Stop / Continue | No | In host software, GOLEM follows the host's tempo and transport |
-| Song position pointer | No | |
+| MIDI clock (F8), Start (FA) / Continue (FB) / Stop (FC) | Yes (1.6), with **MIDI sync: External MIDI clock** | GOLEM follows the external sequencer's tempo and transport (§ 9). In host software, the host's tempo and transport keep priority |
+| Song position pointer (SPP, F2) | Yes (1.6), same setting | Start position of the next Continue (§ 9) |
 | SysEx | Yes | GOLEM remote only (§ 7); other SysEx is ignored. FM Player firmwares receive their own .syx files from the FM Player screen |
 
 ### Learning
@@ -166,4 +166,25 @@ application) or to the **plug-in's MIDI output** (host software).
 - Nothing is sent when a project loads (the device's sound is not overwritten), unless "Send at start" is
   ticked: the values go out when playback starts.
 - What the device sends back does not replay the track (no MIDI loop).
-- GOLEM sends **no MIDI clock, start / stop or SysEx** (apart from the remote).
+- GOLEM sends **no SysEx** (apart from the remote). MIDI clock, Start / Stop and song position are sent when
+  **Send clock** is on (§ 9).
+
+## 9. MIDI clock sync (1.6)
+
+Settings › **MIDI controller** › **MIDI sync**. Both settings are **off by default**: when off, GOLEM does no extra
+work and its latency doesn't change. They are kept on the device (not in the project).
+
+| Setting | Effect |
+|---|---|
+| **Internal tempo** | GOLEM plays at its own tempo (default) |
+| **External MIDI clock** | GOLEM follows the clock received on **all active MIDI inputs**: tempo (24 pulses per quarter note, averaged over one beat), **Start** (play from the beginning), **Stop**, **Continue** (resume from the last position, or the one given by the **song position pointer**). The indicator shows the received tempo and transport state |
+| **Send clock** | GOLEM sends its clock (24 pulses per quarter note, also while stopped so devices show the tempo), **Start** when playback starts from the beginning, **song position + Continue** when it starts elsewhere, **Stop** when it stops. Output: the device chosen for MIDI tracks (application) or the plugin's MIDI output (host software). Unavailable while following an external clock (no loop) |
+
+- Playback starts on the first pulse after Start or Continue, as on hardware.
+- Pulses rarely arrive sample-accurate (cables, drivers, Bluetooth): GOLEM smoothly corrects its tempo to stay
+  locked to the clock, without jumps or retriggered notes. It only jumps on Start, Continue, song position, or a
+  drift of more than a quarter beat.
+- Delay behind the received clock: one audio block at most (1 to 10 ms depending on the device).
+- With no pulse for 0.6 s, GOLEM stops (cable unplugged, sequencer off).
+- The **FM Player** already follows GOLEM's tempo (the FM Player's "MIDI clock" setting): with external sync, its
+  firmwares follow the external sequencer too.
