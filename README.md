@@ -46,6 +46,8 @@
 
 - **Fièvre Rouge** (Polys) : analogique virtuel à **deux filtres en quatre montages** (SER 4, SER 6, PAR 4, SPLIT) et **saturation entre les filtres** (7 courbes). Oscillateurs à forme continue, de **64 ondes spectrales** à la scie puis à l'impulsion, synchro, FM, unisson jusqu'à 4 voix par note, enveloppes ADSTR, 3 LFO, chorus et délai ; **93 sons d'usine**.
 - **Titane Noir** (Nappes) : oscillateur 1 en **hyper-scie** (jusqu'à 9 scies), **table** ou **formants**, 3 oscillateurs, anneau, filtre en **échelle** qui oscille seul, saturations en plus (redresseur, bits, échantillonnage), chorus, délai et réverbération ; **99 sons d'usine**.
+- **Préréglages de batterie avec leurs échantillons** : enregistrer un préréglage de kit (ou de pad) range aussi les échantillons de ses pads, dans un dossier à côté du préréglage ; en le rechargeant, chaque pad retrouve son échantillon.
+- **Horloge MIDI reçue plus stable** (retour d'un utilisateur) : tempo calculé sur toutes les impulsions, réglage **Lissage** (Rapide / Normal / Stable) pour les horloges qui tremblent (USB d'un microcontrôleur), **Décalage** de -50 à +50 ms, et la note du **pas 1** joue dès le Start.
 
 ## Nouveautés de la 1.6.0 — synchro par horloge MIDI
 

@@ -108,4 +108,4 @@ if __name__ == "__main__":
           "Les noms sont propres au Groovebox ; chaque module reprend le principe d'une famille de machines, jamais son nom, sa façade ni ses sons.", "110px")
     # 1.2 : implémentation MIDI, français puis anglais, dans un seul document
     build(["IMPLEMENTATION-MIDI.md", "MIDI-IMPLEMENTATION.en.md"], "IMPLEMENTATION-MIDI.pdf", "OFAD GOLEM — Implémentation MIDI / MIDI implementation",
-          "Implémentation MIDI · français puis anglais · version 1.6", "Ce que GOLEM reçoit et envoie en MIDI. English version from the second part.", "110px")
+          "Implémentation MIDI · français puis anglais · version 1.7", "Ce que GOLEM reçoit et envoie en MIDI. English version from the second part.", "110px")
