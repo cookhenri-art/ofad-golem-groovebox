@@ -157,7 +157,7 @@ def load_params(catalog_path, kind, key, params_json):
     orbi_x = []
     for b in built[len(mod["params"]) + 1:]:
         b = dict(b, name=_extra_fr(b["name"]))
-        if b["name"].startswith(("ORBI ", "ORB ")) or b["name"] in ("Orbite", "Orbit"):
+        if b["name"].startswith(("ORBI ", "ORB ")) or b["name"] in ("Orbite", "Orbit", "Anneau", "Ring"):   # 7 déc. 2026 : « Anneau » (le Cercle)
             # 29 nov. 2026 (soir) : Orbitorium du greffon (GolemMpc.h addOrbiParams) : préréglage, orbite
             # choisie, réglages miroirs (dans l'ordre des champs) ; rangés sur la touche ORBI
             q = P(b["index"], "__orbi_%d" % b["index"], b["name"], None, None, b["choices"] if b["kind"] == "choice" else [])
@@ -3217,6 +3217,9 @@ def auto_skin_flow(skin, P_, mod, face, title, accent, console=None):
             # synthé gardent alors leurs réglages principaux)
             natural = sum(len(t[1]) for t in group_tabs(_copy.deepcopy(fpanels), max_tabs=11 - fn_start, max_screens=99))
             orbi_n = 4 if natural + 4 <= 32 - main_entries else 3 if natural + 3 <= 32 - main_entries else 2   # 30 nov. 2026 : 4e écran (Composition)
+            if ORBI_DATA[0].get("mel") and "cfig" in ORBI_DATA[0]["mir"]:
+                # 7 déc. 2026 (MPC 1.4.0) : le Cercle : jusqu'à 7 écrans, 4 au moins (les deux du cercle)
+                orbi_n = next((k for k in (7, 6, 5, 4) if natural + k <= 32 - main_entries), 4)
         tabs = [list(t) for t in group_tabs(fpanels, max_tabs=12 - fn_start - (1 if orbi_n else 0), max_screens=32 - main_entries - orbi_n)]
         # onglet SORTIE seul (volume global...) : rangé dans un écran qui a de la place (JEU d'abord)
         for t in [t for t in tabs if t[0] == "SORTIE"]:
@@ -3242,7 +3245,7 @@ def auto_skin_flow(skin, P_, mod, face, title, accent, console=None):
     # (façade, KIT) et après GLOBAL sur les boîtes ; s'il n'y a pas de page d'accueil, après la première touche
     if ORBI_DATA[0]:
         used_scr = sum(len(t[1]) for t in tabs) + main_entries
-        n_or = min(4, 32 - used_scr)
+        n_or = min(7 if (ORBI_DATA[0].get("mel") and "cfig" in ORBI_DATA[0]["mir"]) else 4, 32 - used_scr)   # 7 déc. 2026 : Cercle
         if kit:
             n_or = min(n_or, 2)
         if n_or >= 1:
@@ -3694,11 +3697,16 @@ SEQ_KEEP = {"dfam"}
 # vont sur la touche ORBI : réglages communs, puis l'orbite choisie (« Orbite » + réglages miroirs, GolemMpc.h).
 # 30 nov. 2026 : « Composition » (voix, septièmes, basse du renversement, forme, emprunts, accents)
 # 1er déc. 2026 : Mon motif A / B (« omcma… », « omcmb… ») avec l'Orbitorium, pas sur les écrans du son
-ORBI_RE = _re.compile(r"^(om(\d|on$|swing$|scale|root$|oct$|range$|prog$|chord$|evol|seed$|key|kp\d$|voice$|bass$|form$|borrow$|accf$|acct$|cm[ab])|ob\d|orbi)")
+ORBI_RE = _re.compile(r"^(om(\d|on$|swing$|scale|root$|oct$|range$|prog$|chord$|evol|seed$|key|kp\d$|voice$|bass$|form$|borrow$|accf$|acct$|cm[ab]|circle$|ret|life$)|ob\d|orbi)")   # 7 déc. 2026 : + le Cercle
 ORBI_MEL_FIELDS = ["note", "len", "hits", "rot", "free", "vel", "prob", "dir", "mute", "solo", "lock", "gate",
                    "grid", "acc", "var", "phrase", "motif", "amb", "mlen", "follow", "step", "shift",
                    "play", "orn", "ornp", "antic",   # 30 nov. 2026 : comme GolemMpc.h (à la fin)
-                   "fper", "fges", "fmot", "when"]   # 1er déc. 2026 : fin de phrase, mesures jouées
+                   "fper", "fges", "fmot", "when",   # 1er déc. 2026 : fin de phrase, mesures jouées
+                   # 7 déc. 2026 (MPC 1.4.0) : le Cercle de la note choisie (comme GolemMpc.h, à la fin)
+                   "cmoth", "cans", "cplace", "cfig", "cval", "cglide", "cvarb", "cacc",
+                   "cl1", "cl2", "cl3", "cl4", "cl5", "cl6", "cl7", "cl8",
+                   "cchain", "cfig2", "cfig3", "cfig4", "cvalb", "cnote", "coct", "crhy",
+                   "cans2", "cans3", "cans4", "cval2", "cval3", "cval4"]
 ORBI_DRUM_FIELDS = ["pad", "len", "hits", "rot", "free", "vel", "prob", "dir", "mute", "solo", "lock",
                     "grid", "acc", "var", "phrase", "rmotif", "fper", "fges", "fmot", "when"]
 ORBI_LABELS = {"omon": "Marche", "omscale": "Gamme", "omroot": "Tonique", "omoct": "Octave", "omscaleonly": "Gamme seule",
@@ -3717,7 +3725,16 @@ ORBI_LABELS = {"omon": "Marche", "omscale": "Gamme", "omroot": "Tonique", "omoct
                "omborrow": "Emprunts", "omaccf": "Force accents", "omacct": "Accents sur",
                "play": "Jeu", "orn": "Ornement", "ornp": "Proba ornement", "antic": "Anticip.",
                # 1er déc. 2026 : fin de phrase
-               "fper": "Fin de phrase", "fges": "Geste de fin", "fmot": "Motif de fin", "when": "Joue"}
+               "fper": "Fin de phrase", "fges": "Geste de fin", "fmot": "Motif de fin", "when": "Joue",
+               # 7 déc. 2026 (MPC 1.4.0) : le Cercle
+               "omcircle": "Mode", "omret": "Retour du motif", "omlife": "Case de vie", "omretf": "1re note devient",
+               "omretl": "Dern. note devient", "cmoth": "Mère", "cans": "Répond à", "cplace": "Placement", "cfig": "Figure",
+               "cval": "Valeur", "cglide": "Glissé", "cvarb": "Variante B", "cacc": "Accent", "cchain": "Enchaînement",
+               "cfig2": "Figure 2", "cfig3": "Figure 3", "cfig4": "Figure 4", "cvalb": "Valeur B", "cnote": "Note de la ligne",
+               "coct": "Octave ligne", "crhy": "Rythme", "cans2": "Répond à 2", "cans3": "Répond à 3", "cans4": "Répond à 4",
+               "cval2": "Valeur A 2", "cval3": "Valeur A 3", "cval4": "Valeur A 4"}
+for _k in range(1, 9):
+    ORBI_LABELS["cl%d" % _k] = "Vie %d" % _k
 for _k in range(1, 6):
     ORBI_LABELS["omkp%d" % _k] = "Tonalité %d" % _k
 # 30 nov. 2026 : dans la version anglaise, « Accord » se traduit « Tune » (accordage) ; ici c'est la durée de l'accord
@@ -3766,7 +3783,7 @@ def orbi_screens(od, n):
         if key == "pre":
             q, lab = od["pre"], "Préréglage"
         elif key == "sel":
-            q, lab = od["sel"], "Orbite"
+            q, lab = od["sel"], ("Anneau" if "cfig" in mir else "Orbite")   # 7 déc. 2026 : le Cercle
         elif key in mir:
             q, lab = mir[key], orbi_label(key)
         else:
@@ -3793,6 +3810,27 @@ def orbi_screens(od, n):
         kp = ["omkp%d" % k for k in range(1, 6)]
         if n <= 1:
             return [[pan("Orbitorium · l'orbite choisie", TONES[0], compact, {"note": "big", "hits": "big"})]]
+        # 7 déc. 2026 (MPC 1.4.0) : le Cercle (seul mode des synthés dans GOLEM) : deux écrans pour l'anneau choisi —
+        # sa ligne de vie et sa figure, puis l'enchaînement et la note de la ligne ; ils passent avant la suite de l'orbite
+        circ = "cfig" in mir
+        if circ:
+            ca = ["sel", "cmoth", "cans", "cplace", "cfig", "cval", "cvarb", "cglide"] + ["cl%d" % i for i in range(1, 9)]
+            cb = ["sel", "cacc", "crhy", "cnote", "coct", "cchain", "cfig2", "cfig3", "cfig4", "cvalb"]
+            cg = ["omret", "omretf", "omretl", "omlife"]
+            cmore = ["sel", "cans2", "cans3", "cans4", "cval2", "cval3", "cval4"]
+            out = [[pan("Orbitorium · joue pendant la lecture de la machine", TONES[0], glob[:7]), pan("Harmonie et évolution", TONES[1], glob[7:] + ["omvoice", "omaccf"])],
+                   [pan("L'anneau choisi · rythme, vélocité, durée", TONES[2], orb, {"note": "big", "hits": "big"})]]
+            if n >= 3:
+                out.append([pan("Cercle · l'anneau choisi : figure et ligne de vie", TONES[3], ca, {"cfig": "big"})])
+            if n >= 4:
+                out.append([pan("Cercle · enchaînement et note de la ligne", TONES[3], cb), pan("Retour du motif", TONES[1], cg)])
+            if n >= 5:
+                out.append([pan("L'orbite choisie · suite", TONES[2], more), pan("Fin de phrase", TONES[3], fin), pan("Jeu et ornements", TONES[2], jeu)])
+            if n >= 6:
+                out.append([pan("Composition", TONES[1], compo), pan("Ordre des tonalités", TONES[3], kp)])
+            if n >= 7:
+                out.append([pan("Cercle · réponses et valeurs de l'enchaînement", TONES[3], cmore)])
+            return out
         out = [[pan("Orbitorium · joue pendant la lecture de la machine", TONES[0], glob[:7]), pan("Harmonie et évolution", TONES[1], glob[7:] + ["omvoice", "omaccf"])],
                [pan("L'orbite choisie · ses réglages", TONES[2], orb, {"note": "big", "hits": "big"})]]
         if n >= 4:

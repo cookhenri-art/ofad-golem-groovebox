@@ -343,6 +343,61 @@ inline std::vector<std::string> mpcNames (const ModuleDesc& d)
     return out;
 }
 
+/** 7 déc. 2026 (MPC 1.4.0) : choix du Cercle de l'Orbitorium raccourcis à 14 caractères en gardant ce qui les
+    distingue (les figures : le premier mot et le motif entre parenthèses, « Montee 3-5-8 » ; sinon le motif seul),
+    puis rendus uniques. Les autres réglages gardent la coupe simple. */
+inline bool circleChoiceParam (const std::string& id)
+{
+    if (id == "omret" || id == "omretf" || id == "omretl") return true;
+    size_t i = 2;
+    if (id.size() < 4 || id.compare (0, 2, "om") != 0) return false;
+    while (i < id.size() && id[i] >= '0' && id[i] <= '9') ++i;
+    return i > 2 && i < id.size() && id[i] == 'c' && id.compare (i, 6, "circle") != 0;
+}
+inline std::vector<std::string> circleChoices (const std::vector<std::string>& src)
+{
+    static const std::pair<const char*, const char*> fixed[] {
+        { "A l'envers (retrograde)", "Retrograde" }, { "Plus lente (valeur x 2)", "Plus lente x2" },
+        { "Plus rapide (valeur 2)", "Plus rapide /2" }, { "Premiere note +1", "1re note +1" },
+        { "Octave en dessous", "Octave dessous" }, { "Octave au-dessus", "Octave dessus" },
+        { "Derniere note a l'octave", "Dern. a l'oct." }, { "Une tierce plus haut", "Tierce + haut" },
+        { "Une tierce plus bas", "Tierce + bas" }, { "Arrivee plus basse", "Arrivee basse" },
+        { "Par defaut (tierce, quinte)", "Par defaut" }, { "Apres 1 quadruple", "Apr. quadruple" },
+        { "Apres 1 triolet de doubles", "Apr. trio. dbl" }, { "Apres 1 triolet de croches", "Apr. trio. cro" },
+        { "Celle de l'anneau", "De l'anneau" }, { "Repond a sa mere", "Suit sa mere" },
+        { "Triolet de doubles", "Trio. doubles" }, { "Chaque case (1)", "Chaque case" },
+        { "Premiere note change", "Change la 1re" }, { "Derniere note change", "Change la der." } };
+    std::vector<std::string> out;
+    for (const auto& raw : src)
+    {
+        auto c = fold (raw);
+        if (c.size() > 14)
+        {
+            bool done = false;
+            for (const auto& [a, b] : fixed) if (c == a) { c = b; done = true; break; }
+            if (! done && c.rfind ("Toutes les ", 0) == 0) { c = "Toutes " + c.substr (11); done = c.size() <= 14; }
+            const auto o = c.find ('('), e = c.rfind (')');
+            if (! done && o != std::string::npos && e != std::string::npos && e > o)
+            {
+                std::string inner;
+                for (size_t k = o + 1; k < e; ++k) if (c[k] != ' ') inner += c[k];
+                const auto w = c.substr (0, c.find (' '));
+                if (w.size() + 1 + inner.size() <= 14) c = w + " " + inner;
+                else if (inner.size() <= 14) c = inner;
+            }
+        }
+        out.push_back (cut (c, 14));
+    }
+    // uniques : « Nom 2 », « Nom 3 »… pour les doublons qui restent
+    for (size_t i = 0; i < out.size(); ++i)
+    {
+        int n = 1;
+        for (size_t j = i + 1; j < out.size(); ++j)
+            if (out[j] == out[i]) { const auto tag = " " + std::to_string (++n); out[j] = cut (out[j], 14 - tag.size()) + tag; }
+    }
+    return out;
+}
+
 /** Réglage MPC équivalent (mêmes bornes, même courbe que GOLEM). */
 inline mpc::Param mpcParam (const ParamDesc& p, const std::string& name)
 {
@@ -353,7 +408,8 @@ inline mpc::Param mpcParam (const ParamDesc& p, const std::string& name)
     if (! p.choices.empty())
     {
         q.kind = mpc::Param::Kind::Choice;
-        for (const auto& c : p.choices) q.choices.push_back (cut (fold (c), 14));
+        if (circleChoiceParam (p.id)) q.choices = circleChoices (p.choices);   // 7 déc. 2026 : le Cercle
+        else for (const auto& c : p.choices) q.choices.push_back (cut (fold (c), 14));
         if (q.choices.size() == 1) q.choices.push_back (q.choices[0]);
         q.min = 0; q.max = (float) q.choices.size() - 1;
         q.def = std::clamp (std::round (p.def), 0.0f, q.max);
@@ -1452,7 +1508,12 @@ public:
     static constexpr const char* orbiMelFields[] { "note", "len", "hits", "rot", "free", "vel", "prob", "dir", "mute", "solo", "lock", "gate",
                                                     "grid", "acc", "var", "phrase", "motif", "amb", "mlen", "follow", "step", "shift",
                                                     "play", "orn", "ornp", "antic",     // 30 nov. 2026 : « Composition » (à la fin)
-                                                    "fper", "fges", "fmot", "when" };  // 1er déc. 2026 : fin de phrase, mesures jouées (à la fin)
+                                                    "fper", "fges", "fmot", "when",    // 1er déc. 2026 : fin de phrase, mesures jouées (à la fin)
+                                                    // 7 déc. 2026 (MPC 1.4.0) : le Cercle (« om<k>c… ») de la note choisie (à la fin)
+                                                    "cmoth", "cans", "cplace", "cfig", "cval", "cglide", "cvarb", "cacc",
+                                                    "cl1", "cl2", "cl3", "cl4", "cl5", "cl6", "cl7", "cl8",
+                                                    "cchain", "cfig2", "cfig3", "cfig4", "cvalb", "cnote", "coct", "crhy",
+                                                    "cans2", "cans3", "cans4", "cval2", "cval3", "cval4" };
     static constexpr const char* orbiDrumFields[] { "pad", "len", "hits", "rot", "free", "vel", "prob", "dir", "mute", "solo", "lock",
                                                      "grid", "acc", "var", "phrase", "rmotif", "fper", "fges", "fmot", "when" };
     int orbiPre = -1, orbiSel = -1, orbiProxy = -1, orbiCount = 0, orbiNF = 0, orbiShown = -1, orbiApplied = 0;
@@ -1489,8 +1550,17 @@ public:
         {
             mpc::Param q;
             q.id = "mpc_orbsel"; q.name = fold (L ("Orbite")); q.kind = mpc::Param::Kind::Choice;
-            q.choices.push_back (fold (L ("Centre")));
-            for (int k = 1; k < orbiCount; ++k) q.choices.push_back (fold (L ("Orbite")) + " " + std::to_string (k));
+            if (mel && desc.indexOf ("omcircle") >= 0)
+            {
+                // 7 déc. 2026 (MPC 1.4.0) : le Cercle : la fondamentale et ses sept écarts (même index d'orbite)
+                q.name = fold (L ("Anneau"));
+                for (const char* nm : { "Fondamentale", "2de", "3ce", "4te", "5te", "6te", "7e", "Octave" }) q.choices.push_back (fold (L (nm)));   // circRingNames()
+            }
+            else
+            {
+                q.choices.push_back (fold (L ("Centre")));
+                for (int k = 1; k < orbiCount; ++k) q.choices.push_back (fold (L ("Orbite")) + " " + std::to_string (k));
+            }
             q.min = 0; q.max = (float) orbiCount - 1; q.def = 0;
             addParam (q);
         }
@@ -1503,7 +1573,15 @@ public:
             { "phrase", "Phrase" }, { "motif", "Motif" }, { "amb", "Ambitus" }, { "mlen", "Longueur du motif" }, { "follow", "Suit l'accord" },
             { "step", "Pas du motif" }, { "shift", "D\xC3\xA9" "calage du motif" }, { "pad", "Son" }, { "rmotif", "Motif rythmique" },
             { "play", "Jeu" }, { "orn", "Ornement" }, { "ornp", "Proba ornement" }, { "antic", "Anticip." },
-            { "fper", "Fin de phrase" }, { "fges", "Geste de fin" }, { "fmot", "Motif de fin" }, { "when", "Joue" } };
+            { "fper", "Fin de phrase" }, { "fges", "Geste de fin" }, { "fmot", "Motif de fin" }, { "when", "Joue" },
+            // 7 déc. 2026 : le Cercle
+            { "cmoth", "M\xC3\xA8re" }, { "cans", "R\xC3\xA9pond \xC3\xA0" }, { "cplace", "Placement" }, { "cfig", "Figure" },
+            { "cval", "Valeur" }, { "cglide", "Gliss\xC3\xA9" }, { "cvarb", "Variante B" }, { "cacc", "Accent" },
+            { "cl1", "Vie 1" }, { "cl2", "Vie 2" }, { "cl3", "Vie 3" }, { "cl4", "Vie 4" }, { "cl5", "Vie 5" }, { "cl6", "Vie 6" },
+            { "cl7", "Vie 7" }, { "cl8", "Vie 8" }, { "cchain", "Encha\xC3\xAEnement" }, { "cfig2", "Figure 2" }, { "cfig3", "Figure 3" },
+            { "cfig4", "Figure 4" }, { "cvalb", "Valeur B" }, { "cnote", "Note de la ligne" }, { "coct", "Octave" }, { "crhy", "Rythme" },
+            { "cans2", "R\xC3\xA9pond \xC3\xA0 2" }, { "cans3", "R\xC3\xA9pond \xC3\xA0 3" }, { "cans4", "R\xC3\xA9pond \xC3\xA0 4" },
+            { "cval2", "Valeur A 2" }, { "cval3", "Valeur A 3" }, { "cval4", "Valeur A 4" } };
         for (int f = 0; f < nf; ++f)
         {
             const int i = orbiIdx[(size_t) f];

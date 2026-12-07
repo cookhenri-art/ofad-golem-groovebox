@@ -7,8 +7,27 @@ INSTRUMENTS = {
                   "shape every layer (filters, EQ, transients, drive) and finish in a 9-module rack: EQ, mid/side, distortion, "
                   "kick shaper, transient designer, convolution, finisher, multiband, filters. Loudness-matched, phase-aligned."),
     "acid": ("Acid Lover", "Acid bass",
-             "Monophonic bass with a squelchy diode-ladder style filter, accent and slide. Five big knobs, instant acid lines, "
-             "plus saturation and distortion for the screaming moments."),
+             "Monophonic sequencer-bass sound rebuilt from measurements of the original: square and saw, diode-ladder filter, "
+             "accents that build up, slide. Pedal-style distortion, echo and reverb for the screaming moments; 29 factory sounds."),
+    "crunch": ("Acid Crunch", "Acid bass with grit",
+               "Same acid engine, with a two-note vibrato and 6 distortions, from warm crunch to full fuzz: the acid line that bites."),
+    "epiano": ("Piano electrique", "Modelled electric piano",
+               "Physically modelled electric piano, no samples: tines or reeds, hammer hardness, pickup distance and alignment, "
+               "tremolo and chorus. From soft ballads to barking funk."),
+    "piano": ("Piano de concert", "Modelled concert piano",
+              "Physically modelled grand piano, no samples: strings, felt hammers, soundboard and lid. Expressive and light on memory."),
+    "gtrny": ("Guitare nylon", "Modelled acoustic guitar",
+              "Nylon or steel strings, flesh, nail or pick, pickup or microphone. Chords are played like a guitarist would: one note "
+              "per string, strumming, fingerpicking, bass + chord."),
+    "gtrel": ("Guitare electrique", "Modelled electric guitar",
+              "Modelled electric guitar with pickups and a clean, crunch or overdriven amp, string by string, with the same "
+              "guitarist voicings and playing styles."),
+    "fievre": ("Fievre Rouge", "Two-filter virtual analogue",
+               "Two oscillators morphing from 64 spectral waves to saw and pulse, two filters in four routings with saturation "
+               "between them, unison up to 4 voices per note, 3 LFOs, chorus and delay. 93 factory sounds."),
+    "titane": ("Titane Noir", "Hyper-saw and wavetable pads",
+               "Oscillator 1 as a hyper-saw (up to 9 saws), wavetable or formants, 3 oscillators, ring modulator, self-oscillating "
+               "ladder filter, extra saturations, built-in chorus, delay and reverb. 99 factory sounds."),
     "mono": ("Fatsub", "Fat mono / duo bass",
              "Two oscillators with feedback, a 6 to 24 dB ladder filter, two modulation buses and loopable DAHDSR envelopes. "
              "Huge low end, duo mode, arpeggiator."),

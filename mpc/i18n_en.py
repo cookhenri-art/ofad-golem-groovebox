@@ -150,7 +150,7 @@ def translate(text, depth=0):
 # ------------------------------------------------------------------ noms des greffons
 PREFIX = {"Basse": "Bass", "Nappe": "Pad", "Compresseur": "Compressor", "Limiteur": "Limiter", "Multibande": "Multiband",
           "Distorsion": "Distortion", "Transitoires": "Transients", "Filtre": "Filter", "Vocodeur": "Vocoder",
-          "Retro": "Retro", "Resto": "Restoration"}
+          "Retro": "Retro", "Resto": "Restoration", "Clavier": "Keys", "Guitare": "Guitar"}
 
 
 def plugin_name(name, golem_name=None):

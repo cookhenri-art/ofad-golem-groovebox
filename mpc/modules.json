@@ -1051,6 +1051,76 @@
    "make": "std::make_unique<grv::effects::SidechainSend>()",
    "base_name": "Relais",
    "mpc_only": true
+  },
+  {
+   "key": "crunch",
+   "kind": "instrument",
+   "name": "Basse - Acid Crunch",
+   "uid": "OIcr",
+   "category": "Synth",
+   "header": "instruments/AcidCrunch.h",
+   "make": "std::make_unique<grv::instruments::AcidCrunch>()",
+   "base_name": "Acid Crunch"
+  },
+  {
+   "key": "epiano",
+   "kind": "instrument",
+   "name": "Clavier - Piano electrique",
+   "uid": "OIep",
+   "category": "Synth",
+   "header": "instruments/ElectricPiano.h",
+   "make": "std::make_unique<grv::instruments::EpianoSynth>()",
+   "base_name": "Piano electrique"
+  },
+  {
+   "key": "piano",
+   "kind": "instrument",
+   "name": "Clavier - Piano de concert",
+   "uid": "OIpc",
+   "category": "Synth",
+   "header": "instruments/AcousticPiano.h",
+   "make": "std::make_unique<grv::instruments::PianoSynth>()",
+   "base_name": "Piano de concert"
+  },
+  {
+   "key": "gtrny",
+   "kind": "instrument",
+   "name": "Guitare - Nylon",
+   "uid": "OIgn",
+   "category": "Synth",
+   "header": "instruments/Guitars.h",
+   "make": "std::make_unique<grv::instruments::NylonGuitar>()",
+   "base_name": "Guitare nylon"
+  },
+  {
+   "key": "gtrel",
+   "kind": "instrument",
+   "name": "Guitare - Electrique",
+   "uid": "OIge",
+   "category": "Synth",
+   "header": "instruments/Guitars.h",
+   "make": "std::make_unique<grv::instruments::ElectricGuitar>()",
+   "base_name": "Guitare electrique"
+  },
+  {
+   "key": "fievre",
+   "kind": "instrument",
+   "name": "Poly - Fievre Rouge",
+   "uid": "OIfv",
+   "category": "Synth",
+   "header": "instruments/FievreRouge.h",
+   "make": "std::make_unique<grv::instruments::FievreRouge>()",
+   "base_name": "Fievre Rouge"
+  },
+  {
+   "key": "titane",
+   "kind": "instrument",
+   "name": "Nappe - Titane Noir",
+   "uid": "OItn",
+   "category": "Synth",
+   "header": "instruments/TitaneNoir.h",
+   "make": "std::make_unique<grv::instruments::TitaneNoir>()",
+   "base_name": "Titane Noir"
   }
  ]
 }
