@@ -31,6 +31,8 @@ sequencer, orbits, 16 pads, scenes. The whole studio in your phone.
 
 👉 Download 1.7: https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/v1.7.0
 
+☕ If you like GOLEM, buy me a coffee on Ko-fi: https://ko-fi.com/ofadgolem — it helps keep it free.
+
 ---
 
 ## Post 2 — français et anglais (groupes mixtes ou francophones)
@@ -52,6 +54,9 @@ their samples, and steadier MIDI clock sync.
 
 👉 https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/v1.7.0
 
+☕ Si GOLEM vous plaît, offrez-moi un café sur Ko-fi : https://ko-fi.com/ofadgolem — ça aide à le garder libre et gratuit.
+☕ Buy me a coffee: https://ko-fi.com/ofadgolem
+
 ---
 
 ## Post 3 — anglais (groupes de matériel, DAWless)
@@ -66,3 +71,5 @@ their samples, and steadier MIDI clock sync.
 Plus two new synths, Fièvre Rouge and Titane Noir. Free groovebox (AGPL-3.0) for Windows, Mac, Android and iPhone.
 
 👉 https://github.com/cookhenri-art/ofad-golem-groovebox/releases/tag/v1.7.0
+
+☕ If you like GOLEM, buy me a coffee on Ko-fi: https://ko-fi.com/ofadgolem — it helps keep it free.
