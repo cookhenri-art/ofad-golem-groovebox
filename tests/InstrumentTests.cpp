@@ -24,6 +24,8 @@
 #include "instruments/SpSampler.h"
 #include "instruments/Blofeld.h"
 #include "instruments/Ob6.h"
+#include "instruments/FievreRouge.h"
+#include "instruments/TitaneNoir.h"
 #include "instruments/Orbit.h"
 #include "instruments/Fm6.h"
 #include "instruments/Fm4.h"
@@ -3442,6 +3444,35 @@ static void testPadPolys()
     CHECK (play ("ob6", { { "xoscb", 80.0f }, { "xfreqa", 1.0f } }), "X-Mod osc. 2 → fr\xC3\xA9quence 1");
     CHECK (play ("ob6", { { "unison", 1.0f }, { "univoices", 8.0f } }), "unisson");
     CHECK (play ("ob6", { { "lfoamt", 80.0f }, { "lfoamp", 1.0f } }), "tr\xC3\xA9molo du LFO");
+
+    // 1.7 : Fièvre Rouge — quatre montages, sept saturations, formes et ondes spectrales, FM, synchro, unisson
+    CHECK (descOf ("fievre") && descOf ("fievre")->family == "Polys", "Fi\xC3\xA8vre Rouge au catalogue (Polys)");
+    if (descOf ("fievre"))
+    {
+        CHECK (at ("fievre", "satcurve") == fievre::satCurve && at ("fievre", "dltone") == fievre::dlTone && (int) descOf ("fievre")->params.size() >= fievre::numSlots, "Fi\xC3\xA8vre Rouge : positions");
+        for (float r : { 0.0f, 1.0f, 2.0f, 3.0f })
+            for (float c : { 0.0f, 3.0f, 5.0f, 6.0f })
+                CHECK (play ("fievre", { { "routing", r }, { "satcurve", c }, { "vol", 90.0f }, { "reso1", 95.0f }, { "reso2", 95.0f } }, 400), "Fi\xC3\xA8vre Rouge : montage et saturation");
+        for (float m : { 0.0f, 1.0f, 2.0f, 3.0f }) CHECK (play ("fievre", { { "f1mode", m }, { "f2mode", 3.0f - m }, { "fbal", 80.0f } }), "Fi\xC3\xA8vre Rouge : modes des filtres");
+        CHECK (play ("fievre", { { "o1shape", -100.0f }, { "o1wave", 64.0f }, { "o2shape", 100.0f }, { "o2pw", 100.0f } }), "formes et ondes spectrales");
+        CHECK (play ("fievre", { { "fmamt", 100.0f }, { "fmmode", 2.0f }, { "o2sync", 1.0f }, { "o2shape", -100.0f } }), "FM et synchro");
+        CHECK (play ("fievre", { { "unison", 2.0f }, { "voices", 12.0f }, { "chmix", 60.0f }, { "chfb", -80.0f }, { "dlsend", 60.0f }, { "dlfb", 90.0f } }), "unisson, chorus, d\xC3\xA9lai");
+        CHECK (play ("fievre", { { "l1env", 1.0f }, { "l1osc", 100.0f }, { "l3dest", 4.0f }, { "l3amt", 100.0f }, { "ft", -100.0f }, { "at", 100.0f } }), "LFO et ADSTR");
+    }
+
+    // 1.7 : Titane Noir — modes de l'oscillateur 1, échelle, saturations étendues, oscillateurs 2 et 3, effets
+    CHECK (descOf ("titane") && descOf ("titane")->family == "Nappes", "Titane Noir au catalogue (Nappes)");
+    if (descOf ("titane"))
+    {
+        CHECK (at ("titane", "satcurve") == titane::satCurve && at ("titane", "rvdecay") == titane::rvDecay && (int) descOf ("titane")->params.size() >= titane::numSlots, "Titane Noir : positions");
+        for (float m : { 0.0f, 1.0f, 2.0f, 3.0f })
+            CHECK (play ("titane", { { "o1mode", m }, { "o1saws", 9.0f }, { "o1spread", 100.0f }, { "o1index", 100.0f }, { "o1formant", 100.0f }, { "envidx", 100.0f }, { "l1idx", 100.0f } }), "Titane Noir : modes de l'oscillateur 1");
+        for (float r : { 0.0f, 1.0f, 2.0f, 3.0f })
+            for (float c : { 0.0f, 7.0f, 8.0f, 9.0f })
+                CHECK (play ("titane", { { "routing", r }, { "satcurve", c }, { "vol", 100.0f }, { "f1mode", 4.0f }, { "reso1", 100.0f }, { "reso2", 95.0f } }, 400), "Titane Noir : montage, \xC3\xA9" "chelle et saturation");
+        CHECK (play ("titane", { { "o2mode", 1.0f }, { "o2lvl", 100.0f }, { "o3lvl", 100.0f }, { "o3shape", -100.0f }, { "ring", 100.0f }, { "fmamt", 100.0f }, { "o2sync", 1.0f } }), "Titane Noir : oscillateurs 2 et 3, anneau");
+        CHECK (play ("titane", { { "unison", 2.0f }, { "voices", 12.0f }, { "chmix", 100.0f }, { "dlsend", 80.0f }, { "dlfb", 95.0f }, { "rvmix", 100.0f }, { "rvdecay", 12.0f } }), "Titane Noir : unisson et effets");
+    }
 
     // orbiteur : trajectoires, modulations des coins, filtres, pile mono, bruit
     for (int sh = 0; sh < 7; ++sh) CHECK (play ("orbit", { { "shape", (float) sh }, { "speed", 7.0f } }, 600), "trajectoire");

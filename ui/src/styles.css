@@ -5476,3 +5476,55 @@ html, body, #root { overflow: clip; }
 .orbi-side .fc-menu-box { overflow: hidden; }
 .orbi-side .fc-menu-value { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .orbi-side .fc-menu-box > button { flex: 0 0 auto; }
+
+/* 1.7 : Fièvre Rouge — panneau rouge vif, boutons noirs, écritures claires */
+.face--t-fievre { --face-panel: oklch(0.5 0.19 27); --face-accent: oklch(0.97 0.02 25); --fp-line: oklch(0.97 0.02 25 / 0.4); --fp-text: oklch(0.97 0.02 25); color: oklch(0.97 0.02 25);
+  background: linear-gradient(180deg, oklch(1 0 0 / 0.14), transparent 35%), var(--face-panel); }
+.face--t-fievre .face-title h2, .face--t-fievre .face-tag { color: oklch(0.98 0.01 25); }
+.face--t-fievre .face-pages button, .face--t-fievre .face-btn { color: oklch(0.97 0.02 25); background: oklch(0 0 0 / 0.22); }
+.face--t-fievre .face-pages button.on, .face--t-fievre .face-btn.on { color: oklch(0.32 0.12 27); background: oklch(0.96 0.02 25); }
+.face--t-fievre .face-close { color: oklch(0.97 0.02 25); background: oklch(0 0 0 / 0.25); }
+.face--t-fievre .fp { background: oklch(0 0 0 / 0.12); border-radius: 4px; border: 0; border-top: 1px solid oklch(1 0 0 / 0.25); }
+.face--t-fievre .fp-title { color: oklch(0.98 0.01 25); letter-spacing: 0.12em; text-transform: uppercase; font-size: 9.5px; font-weight: 700; }
+.face--t-fievre .encoder--knob .encoder-cap { background: radial-gradient(circle at 50% 30%, oklch(0.3 0 0), oklch(0.08 0 0) 72%); box-shadow: 0 3px 5px oklch(0 0 0 / 0.5), 0 0 0 2px oklch(0.25 0.06 27); }
+.face--t-fievre .encoder--knob .encoder-mark { background: oklch(0.97 0 0); }
+.face--t-fievre .knob-track { stroke: oklch(0.97 0.02 25 / 0.45); stroke-width: 1.5; }
+.face--t-fievre .knob-arc { stroke: oklch(0.98 0.01 25); stroke-width: 2; }
+.face--t-fievre .knob-label { color: oklch(0.98 0.01 25); font-weight: 700; text-transform: uppercase; font-size: 8.5px; }
+.face--t-fievre .knob-value { color: oklch(0.92 0.04 25); }
+.face--t-fievre .fc-switch-label { color: oklch(0.96 0.02 25); }
+.face--t-fievre .fc-switch-opts button { color: oklch(0.97 0.02 25); background: oklch(0 0 0 / 0.22); }
+.face--t-fievre .fc-switch-opts button.on { color: oklch(0.32 0.12 27); background: oklch(0.96 0.02 25); }
+.face--t-fievre .face-oct, .face--t-fievre .wheel-label { color: oklch(0.94 0.03 25); }
+.face--t-fievre .face-oct button { color: oklch(0.97 0.02 25); background: oklch(0 0 0 / 0.25); }
+.face--t-fievre .face-stripe { background: oklch(0.12 0 0); box-shadow: none; }
+.face--t-fievre .face-preset { color: oklch(0.97 0.02 25); }
+.face--t-fievre .face-preset-name { background: oklch(0.14 0.02 27); color: oklch(0.8 0.17 27); font-family: var(--font-mono, monospace); }
+.face--t-fievre .face-preset-name .preset-n { background: oklch(0 0 0 / 0.3); color: inherit; }
+
+/* 1.7 : Titane Noir — anthracite brossé, diodes et arcs rouges, écran blanc sur noir */
+.face--t-titane { --face-panel: oklch(0.25 0.006 260); --face-accent: oklch(0.66 0.21 27); --fp-line: oklch(0.9 0 0 / 0.18); --fp-text: oklch(0.9 0.005 260); color: oklch(0.9 0.005 260);
+  background: repeating-linear-gradient(90deg, oklch(1 0 0 / 0.018) 0 1px, transparent 1px 3px), linear-gradient(180deg, oklch(0.31 0.006 260), oklch(0.21 0.006 260)); }
+.face--t-titane .face-title h2 { color: oklch(0.96 0 0); letter-spacing: 0.18em; text-transform: uppercase; font-weight: 300; }
+.face--t-titane .face-tag { color: oklch(0.66 0.21 27); }
+.face--t-titane .face-pages button, .face--t-titane .face-btn { color: oklch(0.88 0 0); background: oklch(0 0 0 / 0.3); }
+.face--t-titane .face-pages button.on, .face--t-titane .face-btn.on { color: oklch(0.98 0 0); background: oklch(0.55 0.2 27); box-shadow: 0 0 8px oklch(0.6 0.22 27 / 0.6); }
+.face--t-titane .face-close { color: oklch(0.9 0 0); background: oklch(0 0 0 / 0.3); }
+.face--t-titane .fp { background: oklch(0 0 0 / 0.18); border-radius: 3px; border: 1px solid oklch(1 0 0 / 0.06); }
+.face--t-titane .fp-title { color: oklch(0.82 0.005 260); letter-spacing: 0.14em; text-transform: uppercase; font-size: 9.5px; font-weight: 600; }
+.face--t-titane .fp-title::before { content: ""; display: inline-block; width: 5px; height: 5px; margin-right: 6px; border-radius: 50%; background: oklch(0.62 0.23 27); box-shadow: 0 0 5px oklch(0.62 0.23 27); vertical-align: 1px; }
+.face--t-titane .encoder--knob .encoder-cap { background: radial-gradient(circle at 50% 28%, oklch(0.42 0.004 260), oklch(0.14 0.004 260) 75%); box-shadow: 0 3px 6px oklch(0 0 0 / 0.6), inset 0 1px 0 oklch(1 0 0 / 0.12); }
+.face--t-titane .encoder--knob .encoder-mark { background: oklch(0.66 0.21 27); }
+.face--t-titane .knob-track { stroke: oklch(1 0 0 / 0.14); stroke-width: 1.5; }
+.face--t-titane .knob-arc { stroke: oklch(0.64 0.22 27); stroke-width: 2; filter: drop-shadow(0 0 2px oklch(0.6 0.22 27 / 0.7)); }
+.face--t-titane .knob-label { color: oklch(0.86 0.004 260); font-weight: 600; text-transform: uppercase; font-size: 8.5px; letter-spacing: 0.04em; }
+.face--t-titane .knob-value { color: oklch(0.72 0.12 27); }
+.face--t-titane .fc-switch-label { color: oklch(0.86 0.004 260); }
+.face--t-titane .fc-switch-opts button { color: oklch(0.85 0 0); background: oklch(0 0 0 / 0.32); }
+.face--t-titane .fc-switch-opts button.on { color: oklch(0.98 0 0); background: oklch(0.52 0.2 27); }
+.face--t-titane .face-oct, .face--t-titane .wheel-label { color: oklch(0.82 0 0); }
+.face--t-titane .face-oct button { color: oklch(0.9 0 0); background: oklch(0 0 0 / 0.3); }
+.face--t-titane .face-stripe { background: linear-gradient(90deg, oklch(0.55 0.2 27), oklch(0.35 0.14 27)); box-shadow: none; }
+.face--t-titane .face-preset { color: oklch(0.9 0 0); }
+.face--t-titane .face-preset-name { background: oklch(0.08 0 0); color: oklch(0.97 0 0); font-family: var(--font-mono, monospace); letter-spacing: 0.06em; box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.1); }
+.face--t-titane .face-preset-name .preset-n { background: oklch(1 0 0 / 0.1); color: inherit; }

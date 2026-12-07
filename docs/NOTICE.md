@@ -1417,6 +1417,56 @@ nouveau son.
 - **Acid Crunch** : mêmes réglages qu'avant ; le son passe par le nouveau moteur (le calibrage règle directement le
   passe-haut d'entrée, le gain et le temps de l'accent, les volts par octave et la largeur du carré).
 
+### 25. Fièvre Rouge : le poly virtuel à saturation entre les filtres (1.7)
+
+Un synthé polyphonique (famille **Polys**) en façade rouge, sur le principe des grands synthés virtuels analogiques
+de la fin des années 1990 : deux oscillateurs très souples, deux filtres que l'on monte de quatre façons, une
+saturation placée entre les deux filtres. Tout est calculé par GOLEM : les 64 ondes spectrales sont recréées par
+synthèse additive, aucune donnée de machine n'est reprise.
+
+- **Oscillateurs** : la **Forme** passe d'un bout à l'autre sans coupure, des **ondes spectrales** (à gauche,
+  64 ondes au choix) à la **scie** (au milieu) puis à l'**impulsion** (à droite, avec sa **largeur**). Oscillateur 2 :
+  désaccord, demi-tons, **synchro sur l'oscillateur 1**, **FM** (quatre sources : triangle positif, triangle, onde de
+  l'oscillateur 1, bruit). **Sous-oscillateur** (carré ou triangle), **bruit** avec sa couleur.
+- **Unisson** : arrêt, jumeau ou 4 voix par note, avec désaccord et écart stéréo ; jusqu'à 24 voix en tout.
+- **Filtres** : deux filtres à 2 pôles (passe-bas, passe-haut, passe-bande, réjection). Quatre montages :
+  **SER 4** (les deux à la suite), **SER 6** (le filtre 1 devient un 4 pôles), **PAR 4** (en parallèle, avec la
+  balance) et **SPLIT** (oscillateur 1 dans le filtre 1, oscillateur 2 dans le filtre 2, à gauche et à droite).
+  Coupure 2 en décalage, résonances, enveloppes avec polarité, suivi clavier.
+- **Saturation** entre le filtre 1 et le filtre 2 : 7 courbes (arrêt, légère, douce, moyenne, dure, numérique,
+  façonneur). Au-dessus de 50 %, le **volume** pousse la saturation.
+- **Enveloppes ADSTR** : un réglage **Temps** fait descendre ou monter lentement le maintien pendant que la note est
+  tenue.
+- **Trois LFO** (par voix ou communs), synchronisables au tempo : hauteurs, largeurs, résonances, formes,
+  coupures, panoramique ; le troisième vers une destination au choix. **Vélocité** vers les formes, la FM et les
+  enveloppes des filtres.
+- **Effets** : **chorus** (retour négatif : flanger plus doux) et **délai** ping-pong synchronisé au tempo.
+- **Arpégiateur** et Orbitorium mélodique, comme les autres synthés.
+- 93 préréglages : leads trance et psy, hoovers, basses, acide, nappes, cordes, cuivres, claviers, plucks, arpèges,
+  effets.
+
+### 26. Titane Noir : hyper-scie, tables et formants (1.7)
+
+Un synthé de nappes (famille **Nappes**) en façade anthracite, sur le principe de la génération suivante de ces
+synthés virtuels : plus de sources, des oscillateurs qui changent de nature, un filtre en échelle. Les tables sont
+les 64 ondes de Fièvre Rouge, calculées par GOLEM.
+
+- **Oscillateur 1 à quatre modes** : **Classique** (la forme continue de Fièvre Rouge), **Hyper-scie** (jusqu'à
+  9 scies désaccordées dans un seul oscillateur, avec l'**écart** et le niveau des **scies latérales**), **Table**
+  (balayage continu dans les ondes, avec fondu entre ondes voisines) et **Formants** (l'onde rejouée 1 à 8 fois plus
+  vite sous une fenêtre : une bosse de timbre qui se déplace sans changer la note).
+- **Oscillateur 2** (classique ou table) avec synchro et FM par l'oscillateur 1, **oscillateur 3**,
+  **modulateur en anneau** (osc. 1 × osc. 2), sous-oscillateur, bruit.
+- **Filtres** : les quatre montages de Fièvre Rouge ; le filtre 1 a en plus un mode **échelle** 24 ou 12 dB qui
+  oscille seul en haut de la résonance.
+- **Saturation** entre les filtres : les sept courbes de Fièvre Rouge, plus **redresseur**, **réduction de bits** et
+  **réduction d'échantillonnage** (le volume au-dessus de 50 % règle la quantité).
+- **Modulations** : l'enveloppe du filtre et le LFO 1 déplacent la **position dans la table** et le **formant** ;
+  LFO 3 vers les hauteurs, les tables, le formant, l'écart des scies, le volume ou la coupure 2.
+- **Effets** : chorus, délai ping-pong au tempo, **réverbération**. Arpégiateur et Orbitorium mélodique.
+- 11 préréglages pour commencer (nappes, leads, basses, plucks, cloches, cordes, textures) ; la banque complète
+  suivra.
+
 ## Contrôleur MIDI
 
 ### Brancher un contrôleur : prêt à jouer

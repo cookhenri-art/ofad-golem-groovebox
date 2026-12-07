@@ -69,7 +69,7 @@ juce::String UserPresets::formerName (const juce::String& moduleType)
         { "drumImp", "Batterie Impact" }, { "drumNrv", "Batterie Nerve" }, { "dfam", "Percussion \xC3\xA0 s\xC3\xA9quenceur" },
         { "acid", "Basse acide" }, { "mono", "Basse mono" }, { "ms20", "Mono semi-modulaire" }, { "sh101", "Mono \xC3\xA0 m\xC3\xA9langeur" },
         { "poly5", "Poly analogique" }, { "polyj", "Poly chorus" }, { "hybrid", "Poly hybride" }, { "morph", "Wave morph" },
-        { "pads", "Nappes" }, { "blo", "Poly \xC3\xA0 tables d'ondes" }, { "ob6", "Poly \xC3\xA0 filtre d'\xC3\xA9tat" },
+        { "pads", "Nappes" }, { "blo", "Poly \xC3\xA0 tables d'ondes" }, { "ob6", "Poly \xC3\xA0 filtre d'\xC3\xA9tat" }, { "fievre", "VA \xC3\xA0 saturation entre filtres" }, { "titane", "VA \xC3\xA0 hyper-scie et tables" },
         { "sampler", "Sampler \xC3\xA0 d\xC3\xA9" "coupes" }, { "keys", "Sampler chromatique" }, { "sp", "Sampler \xC3\xA0 pads" },
         { "octa", "Sampler de performance" }, { "voc16", "Vocodeur 16 bandes" }, { "vocstr", "Vocodeur \xC3\xA0 cordes" },
         { "vocspec", "Vocodeur spectral" }, { "vocsyn", "Voix de synth\xC3\xA8se" },

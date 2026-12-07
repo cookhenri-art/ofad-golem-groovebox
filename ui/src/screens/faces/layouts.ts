@@ -2812,4 +2812,158 @@ const crunch: FaceLayout = {
   ],
 };
 
-export const FACE_LAYOUTS: Record<string, FaceLayout> = { mono, acid, drumA, drum80, drum90, poly5, polyj, hybrid, morph, pads, octa, ms20, sh101, blo, ob6, orbit, fm6, fm4, fmx, muse, hots, lyra, bitm, drumImp, drumNrv, dfam, voc16, vocstr, vocspec, vocsyn, sampler, keys, sp, gluta, gooddoc, gooddoc2, fmplayer, microton, kickforge, gamer, croc, myc, epiano, piano, gtrny, gtrel, crunch };
+/** Fièvre Rouge (1.7) : VA à deux oscillateurs à 64 ondes, deux filtres en quatre montages et saturation entre les
+    filtres. Panneau rouge, boutons noirs. Page 1 : le son ; page 2 : LFO, vélocité, effets et jeu. */
+const fievre: FaceLayout = {
+  theme: "fievre",
+  wheels: true,
+  pages: [
+    {
+      id: "sound", label: "Son",
+      rows: [
+        [
+          { title: "Oscillateur 1", cols: 4, grow: 1.2, ctl: [
+            { id: "o1shape", k: "big", label: "Forme" }, { id: "o1wave", label: "Onde" }, { id: "o1pw", label: "Largeur" }, { id: "o1semi", k: "small", label: "Demi-tons" },
+          ] },
+          { title: "Oscillateur 2", cols: 5, grow: 1.6, ctl: [
+            { id: "o2shape", k: "big", label: "Forme" }, { id: "o2wave", label: "Onde" }, { id: "o2pw", label: "Largeur" },
+            { stack: [{ id: "o2semi", k: "small", label: "Demi-tons" }, { id: "o2detune", k: "small", label: "Désaccord" }] },
+            { stack: [{ id: "o2sync", k: "toggle", label: "Synchro" }, { id: "fmamt", label: "FM" }, { id: "fmmode", k: "menu", label: "Mode FM" }] },
+          ] },
+          { title: "Mélangeur", cols: 3, grow: 1, ctl: [
+            { id: "oscbal", label: "Osc. 1 / 2" }, { stack: [{ id: "sub", label: "Sous-osc." }, { id: "subwave", k: "switch", label: "Onde", short: ["Carré", "Tri."] }] },
+            { stack: [{ id: "noise", label: "Bruit" }, { id: "noisecol", k: "small", label: "Couleur" }] }, { id: "vol", k: "big", label: "Vol. / satur." },
+          ] },
+        ],
+        [
+          { title: "Filtres et saturation", cols: 8, grow: 3, tone: "oklch(0.95 0.03 25)", ctl: [
+            { id: "cutoff", k: "big", label: "Coupure" }, { id: "reso1", label: "Réso 1" }, { id: "env1", label: "Env. 1" }, { id: "key1", k: "small", label: "Clavier 1" },
+            { id: "cut2", label: "Coupure 2" }, { id: "reso2", label: "Réso 2" }, { id: "env2", label: "Env. 2" }, { id: "key2", k: "small", label: "Clavier 2" },
+            { id: "routing", k: "switch", label: "Montage", short: ["SER 4", "SER 6", "PAR 4", "SPLIT"] },
+            { id: "satcurve", k: "menu", label: "Saturation" }, { id: "fbal", label: "Balance" },
+            { stack: [{ id: "f1mode", k: "menu", label: "Mode 1" }, { id: "f2mode", k: "menu", label: "Mode 2" }] },
+            { stack: [{ id: "pol1", k: "switch", label: "Pol. 1", short: ["+", "−"] }, { id: "pol2", k: "switch", label: "Pol. 2", short: ["+", "−"] }] },
+          ] },
+        ],
+        [
+          { title: "Env. filtre", cols: 5, grow: 1.3, ctl: [{ id: "fa", k: "fader", label: "A" }, { id: "fd", k: "fader", label: "D" }, { id: "fs", k: "fader", label: "S" }, { id: "ft", k: "fader", label: "T" }, { id: "fr", k: "fader", label: "R" }] },
+          { title: "Env. ampli", cols: 5, grow: 1.3, ctl: [{ id: "aa", k: "fader", label: "A" }, { id: "ad", k: "fader", label: "D" }, { id: "as", k: "fader", label: "S" }, { id: "at", k: "fader", label: "T" }, { id: "ar", k: "fader", label: "R" }] },
+          { title: "Sortie", cols: 1, grow: 0.4, ctl: [{ id: "level", k: "big", label: "Volume" }] },
+        ],
+      ],
+    },
+    {
+      id: "mod", label: "Modulations et effets",
+      rows: [
+        [
+          { title: "LFO 1", cols: 4, grow: 1.4, ctl: [
+            { id: "l1rate", k: "big", label: "Vitesse" }, { id: "l1shape", k: "menu", label: "Forme" }, { id: "l1sync", k: "small", label: "Synchro" },
+            { stack: [{ id: "l1poly", k: "switch", label: "Voix", short: ["Poly", "Mono"] }, { id: "l1env", k: "toggle", label: "Un cycle" }] },
+            { id: "l1osc", label: "→ Hauteurs" }, { id: "l1pw", label: "→ Largeurs" }, { id: "l1reso", label: "→ Résonances" },
+          ] },
+          { title: "LFO 2", cols: 4, grow: 1.4, ctl: [
+            { id: "l2rate", k: "big", label: "Vitesse" }, { id: "l2shape", k: "menu", label: "Forme" }, { id: "l2sync", k: "small", label: "Synchro" },
+            { stack: [{ id: "l2poly", k: "switch", label: "Voix", short: ["Poly", "Mono"] }, { id: "l2env", k: "toggle", label: "Un cycle" }] },
+            { id: "l2shp", label: "→ Formes" }, { id: "l2cut", label: "→ Coupures" }, { id: "l2pan", label: "→ Panoramique" },
+          ] },
+          { title: "LFO 3", cols: 3, grow: 1, ctl: [
+            { id: "l3rate", k: "big", label: "Vitesse" }, { id: "l3shape", k: "menu", label: "Forme" }, { id: "l3sync", k: "small", label: "Synchro" },
+            { id: "l3dest", k: "menu", label: "Destination" }, { id: "l3amt", label: "Quantité" },
+          ] },
+        ],
+        [
+          { title: "Vélocité", cols: 4, grow: 1, ctl: [{ id: "velshape", label: "→ Formes" }, { id: "velfm", label: "→ FM" }, { id: "velenv", label: "→ Env. filtres" }, { id: "velamp", label: "→ Volume" }] },
+          { title: "Chorus / flanger", cols: 5, grow: 1.4, ctl: [{ id: "chmix", k: "big", label: "Quantité" }, { id: "chrate", label: "Vitesse" }, { id: "chdepth", label: "Profondeur" }, { id: "chdelay", label: "Retard" }, { id: "chfb", label: "Retour" }] },
+          { title: "Délai", cols: 4, grow: 1.2, ctl: [{ id: "dlsend", k: "big", label: "Envoi" }, { id: "dltime", k: "menu", label: "Temps" }, { id: "dlfb", label: "Retour" }, { id: "dltone", label: "Couleur" }] },
+        ],
+        [
+          { title: "Jeu", cols: 6, grow: 2, ctl: [
+            { id: "voices", k: "small", label: "Voix" }, { id: "unison", k: "switch", label: "Unisson", short: ["Non", "×2", "×4"] }, { id: "unidetune", label: "Désaccord" },
+            { id: "unipan", label: "Écart stéréo" }, { id: "glide", k: "small", label: "Portamento" }, { id: "tune", k: "small", label: "Accord" },
+          ] },
+          ARP_PANEL,
+        ],
+      ],
+    },
+  ],
+};
+
+// 1.7 : Titane Noir — anthracite, diodes rouges, écran blanc sur noir ; oscillateur 1 à quatre modes
+const titane: FaceLayout = {
+  theme: "titane",
+  wheels: true,
+  pages: [
+    {
+      id: "sound", label: "Son",
+      rows: [
+        [
+          { title: "Oscillateur 1", cols: 6, grow: 2, ctl: [
+            { id: "o1mode", k: "switch", label: "Mode", short: ["Classique", "Hyper", "Table", "Formants"] },
+            { id: "o1shape", k: "big", label: "Forme" }, { id: "o1wave", label: "Onde" }, { id: "o1pw", label: "Largeur" },
+            { stack: [{ id: "o1saws", k: "small", label: "Scies" }, { id: "o1spread", label: "Écart" }] }, { id: "o1sidemix", label: "Latérales" },
+            { id: "o1index", label: "Position" }, { id: "o1formant", label: "Formant" }, { id: "o1semi", k: "small", label: "Demi-tons" },
+          ] },
+          { title: "Oscillateurs 2 et 3", cols: 6, grow: 2, ctl: [
+            { id: "o2mode", k: "switch", label: "Mode 2", short: ["Classique", "Table"] },
+            { id: "o2shape", label: "Forme 2" }, { id: "o2wave", label: "Onde 2" }, { id: "o2index", label: "Position 2" },
+            { stack: [{ id: "o2semi", k: "small", label: "Demi-tons" }, { id: "o2detune", k: "small", label: "Désaccord" }] },
+            { stack: [{ id: "o2sync", k: "toggle", label: "Synchro" }, { id: "fmamt", label: "FM 1 → 2" }] },
+            { id: "o3shape", label: "Forme 3" }, { id: "o3wave", label: "Onde 3" },
+            { stack: [{ id: "o3semi", k: "small", label: "Demi-tons" }, { id: "o3detune", k: "small", label: "Désaccord" }] },
+          ] },
+        ],
+        [
+          { title: "Mélangeur", cols: 4, grow: 1.3, ctl: [
+            { id: "o1lvl", label: "Osc. 1" }, { id: "o2lvl", label: "Osc. 2" }, { id: "o3lvl", label: "Osc. 3" }, { id: "ring", label: "Anneau" },
+            { id: "sub", label: "Sous-osc." }, { stack: [{ id: "noise", label: "Bruit" }, { id: "noisecol", k: "small", label: "Couleur" }] }, { id: "vol", k: "big", label: "Vol. / satur." },
+          ] },
+          { title: "Filtres et saturation", cols: 7, grow: 2.7, tone: "oklch(0.92 0.02 25)", ctl: [
+            { id: "cutoff", k: "big", label: "Coupure" }, { id: "reso1", label: "Réso 1" }, { id: "env1", label: "Env. 1" },
+            { id: "cut2", label: "Coupure 2" }, { id: "reso2", label: "Réso 2" }, { id: "env2", label: "Env. 2" }, { id: "key1", k: "small", label: "Clavier" },
+            { id: "routing", k: "switch", label: "Montage", short: ["SER 4", "SER 6", "PAR 4", "SPLIT"] },
+            { id: "satcurve", k: "menu", label: "Saturation" }, { id: "fbal", label: "Balance" },
+            { stack: [{ id: "f1mode", k: "menu", label: "Mode 1" }, { id: "f2mode", k: "menu", label: "Mode 2" }] },
+          ] },
+        ],
+        [
+          { title: "Env. filtre", cols: 7, grow: 1.6, ctl: [{ id: "fa", k: "fader", label: "A" }, { id: "fd", k: "fader", label: "D" }, { id: "fs", k: "fader", label: "S" }, { id: "ft", k: "fader", label: "T" }, { id: "fr", k: "fader", label: "R" }, { id: "envidx", label: "→ Tables" }, { id: "velenv", k: "small", label: "Vélocité" }] },
+          { title: "Env. ampli", cols: 5, grow: 1.2, ctl: [{ id: "aa", k: "fader", label: "A" }, { id: "ad", k: "fader", label: "D" }, { id: "as", k: "fader", label: "S" }, { id: "at", k: "fader", label: "T" }, { id: "ar", k: "fader", label: "R" }] },
+          { title: "Sortie", cols: 1, grow: 0.4, ctl: [{ id: "level", k: "big", label: "Volume" }] },
+        ],
+      ],
+    },
+    {
+      id: "mod", label: "Modulations et effets",
+      rows: [
+        [
+          { title: "LFO 1 (par voix)", cols: 4, grow: 1.2, ctl: [
+            { id: "l1rate", k: "big", label: "Vitesse" }, { id: "l1shape", k: "menu", label: "Forme" }, { id: "l1sync", k: "small", label: "Synchro" },
+            { id: "l1osc", label: "→ Hauteurs" }, { id: "l1idx", label: "→ Tables" },
+          ] },
+          { title: "LFO 2", cols: 4, grow: 1.2, ctl: [
+            { id: "l2rate", k: "big", label: "Vitesse" }, { id: "l2shape", k: "menu", label: "Forme" }, { id: "l2sync", k: "small", label: "Synchro" },
+            { id: "l2cut", label: "→ Coupures" }, { id: "l2pan", label: "→ Panoramique" },
+          ] },
+          { title: "LFO 3", cols: 3, grow: 1, ctl: [
+            { id: "l3rate", k: "big", label: "Vitesse" }, { id: "l3shape", k: "menu", label: "Forme" }, { id: "l3sync", k: "small", label: "Synchro" },
+            { id: "l3dest", k: "menu", label: "Destination" }, { id: "l3amt", label: "Quantité" },
+          ] },
+        ],
+        [
+          { title: "Chorus", cols: 3, grow: 1, ctl: [{ id: "chmix", k: "big", label: "Quantité" }, { id: "chrate", label: "Vitesse" }, { id: "chdepth", label: "Profondeur" }] },
+          { title: "Délai", cols: 3, grow: 1, ctl: [{ id: "dlsend", k: "big", label: "Envoi" }, { id: "dltime", k: "menu", label: "Temps" }, { id: "dlfb", label: "Retour" }] },
+          { title: "Réverbération", cols: 3, grow: 1, ctl: [{ id: "rvmix", k: "big", label: "Quantité" }, { id: "rvsize", label: "Espace" }, { id: "rvdecay", label: "Durée" }] },
+        ],
+        [
+          { title: "Jeu", cols: 7, grow: 2, ctl: [
+            { id: "voices", k: "small", label: "Voix" }, { id: "unison", k: "switch", label: "Unisson", short: ["Non", "×2", "×4"] }, { id: "unidetune", label: "Désaccord" },
+            { id: "unipan", label: "Écart stéréo" }, { id: "glide", k: "small", label: "Portamento" }, { id: "tune", k: "small", label: "Accord" }, { id: "velamp", label: "Vél. → volume" },
+          ] },
+          ARP_PANEL,
+        ],
+      ],
+    },
+  ],
+};
+
+export const FACE_LAYOUTS: Record<string, FaceLayout> = { mono, acid, drumA, drum80, drum90, poly5, polyj, hybrid, morph, pads, octa, ms20, sh101, blo, ob6, orbit, fm6, fm4, fmx, muse, hots, lyra, bitm, drumImp, drumNrv, dfam, voc16, vocstr, vocspec, vocsyn, sampler, keys, sp, gluta, gooddoc, gooddoc2, fmplayer, microton, kickforge, gamer, croc, myc, epiano, piano, gtrny, gtrel, crunch, fievre, titane };

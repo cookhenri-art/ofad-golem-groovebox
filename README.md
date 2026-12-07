@@ -30,14 +30,24 @@
   <b><a href="../../releases/latest">Télécharger</a></b> ·
   <b><a href="docs/NOTICE.pdf">Notice de prise en main et raccourcis (PDF)</a></b> ·
   <b><a href="docs/NOTICE-EN.pdf">Manual in English (PDF)</a></b> ·
-  <b><a href="docs/CATALOGUE.pdf">Catalogue des 49 instruments et 54 effets (PDF)</a></b>
+  <b><a href="docs/CATALOGUE.pdf">Catalogue des 51 instruments et 54 effets (PDF)</a></b>
 </p>
 
 <p align="center"><b>🇬🇧 English speakers: <a href="#-english-summary">English summary below ↓</a></b></p>
 
 ---
 
-## 🆕 Nouveautés de la 1.6.0 — synchro par horloge MIDI
+## 🆕 Nouveautés de la 1.7.0 — Fièvre Rouge et Titane Noir
+
+<p align="center">
+  <img src="docs/img/v170/pc-fievre.jpg" width="49%" alt="Fièvre Rouge : façade rouge, deux oscillateurs, deux filtres et saturation entre les filtres">
+  <img src="docs/img/v170/pc-titane.jpg" width="49%" alt="Titane Noir : façade anthracite, oscillateur 1 en hyper-scie">
+</p>
+
+- **Fièvre Rouge** (Polys) : analogique virtuel à **deux filtres en quatre montages** (SER 4, SER 6, PAR 4, SPLIT) et **saturation entre les filtres** (7 courbes). Oscillateurs à forme continue, de **64 ondes spectrales** à la scie puis à l'impulsion, synchro, FM, unisson jusqu'à 4 voix par note, enveloppes ADSTR, 3 LFO, chorus et délai ; **93 sons d'usine**.
+- **Titane Noir** (Nappes) : oscillateur 1 en **hyper-scie** (jusqu'à 9 scies), **table** ou **formants**, 3 oscillateurs, anneau, filtre en **échelle** qui oscille seul, saturations en plus (redresseur, bits, échantillonnage), chorus, délai et réverbération ; 11 sons pour commencer.
+
+## Nouveautés de la 1.6.0 — synchro par horloge MIDI
 
 <p align="center"><b><a href="../../releases/tag/v1.6.0">Tout le détail et les téléchargements sur la page de la version 1.6.0</a></b></p>
 
@@ -157,7 +167,7 @@ vocodeurs, sampler de performance, échos à bande, réverbérations, compresseu
 
 - **Application Windows et Mac** (autonome), **plugins VST3 et AU** pour les logiciels de musique, **application Android** pour téléphone et tablette et version **iPhone / iPad** (essai), avec **contrôleur MIDI** USB ou Bluetooth prêt à jouer.
 - **Interface en français ou en anglais** (*English interface*) : la langue se choisit à l'installation sur Windows, au premier lancement sur Android, et se change dans Réglages.
-- **49 instruments**, **3006 sons d'usine**, **54 effets**, 16 pistes, 16 patterns par piste (A à P), 32 scènes.
+- **51 instruments**, **3108 sons d'usine**, **54 effets**, 16 pistes, 16 patterns par piste (A à P), 32 scènes.
 - **Vue live** pour le jeu en direct : crossfader ou **pavé vectoriel** à quatre scènes (formes en mouvement, taille, hauteur, rotation), console des 16 pistes avec faders, FX et M / S, et les **16 boutons assignables** avec leurs propres modulations.
 - Logiciel **libre** (AGPL-3.0) : les sources de chaque version sont fournies avec elle.
 
@@ -185,7 +195,7 @@ manque, un effet, une fonction de séquenceur, un geste de jeu ? Dites-le dans l
 
 <p align="center"><i>Les repères numérotés sont expliqués dans la <a href="docs/NOTICE.md">notice</a>.</i></p>
 
-### 🎹 Les 49 instruments
+### 🎹 Les 51 instruments
 
 <p align="center">
   <img src="docs/img/galerie/instruments-1.jpg" alt="Instruments : batteries et basses">
@@ -316,10 +326,10 @@ contrôleur.
 ## 🎹 Instruments
 
 <details>
-<summary><b>Les 49 instruments</b> (cliquer pour déplier)</summary>
+<summary><b>Les 51 instruments</b> (cliquer pour déplier)</summary>
 
 <!-- CATALOGUE:INSTRUMENTS -->
-49 instruments, 3006 sons d'usine rangés par catégories. Le détail (vignettes, principe, sons par catégorie) est dans [docs/CATALOGUE.md](docs/CATALOGUE.md).
+51 instruments, 3108 sons d'usine rangés par catégories. Le détail (vignettes, principe, sons par catégorie) est dans [docs/CATALOGUE.md](docs/CATALOGUE.md).
 
 ### Batteries
 
@@ -352,6 +362,7 @@ contrôleur.
 | **Chorus 80** | Polyphonique à oscillateur numériquement contrôlé, filtre 24 dB, arpège, chorus stéréo à lignes à retard | 89 (Basses 12, Leads 8, Nappes 15, Plucks 10, Claviers 13, Cordes 10, Cuivres 7, Arpèges 9, Effets 5) |
 | **Micropointe** | Polyphonique hybride : 3 oscillateurs numériques, filtre multimode, saturation avant et distorsion après filtre | 89 (Basses 15, Leads 13, Nappes 15, Plucks 11, Claviers 10, Cordes 5, Cuivres 5, Arpèges 7, Effets 8) |
 | **Synthonde** | Balayage de tables d'ondes à 2 oscillateurs mutants, 2 filtres en série ou parallèle | 89 (Basses 14, Leads 12, Nappes 17, Plucks 10, Claviers 10, Cordes 5, Cuivres 5, Arpèges 7, Effets 9) |
+| **Fièvre Rouge** | Analogique virtuel à 2 oscillateurs à 64 ondes, 2 filtres en 4 montages et saturation entre les filtres | 92 (Basses 18, Leads 17, Nappes 12, Plucks 9, Claviers 8, Cordes 4, Cuivres 4, Arpèges 4, Effets 7, Acide 6, Psytrance 2, Stabs 1) |
 | **World Tour** | Polyphonique analogique 8 voix : 2 oscillateurs à forme continue, oscillateur de modulation, 2 filtres en échelle (série, parallèle, stéréo), retard diffusant | 103 (Basses 12, Leads 12, Nappes 12, Plucks 11, Claviers 11, Cordes 11, Cuivres 11, Arpèges 11, Effets 12) |
 | **Glutamake** | Tables d'ondes à morphs, bille sur une surface (physique de mouvement) et séquence à couloirs | 89 (Basses 20, Leads 16, Nappes 17, Plucks 10, Claviers 6, Cordes 4, Cuivres 3, Arpèges 4, Effets 4, Synthés 4, Séquences 1) |
 | **Good Doctor** | Trois oscillateurs à tables d'ondes à double déformation, deux filtres en série ou parallèle, distorsion, matrice | 90 (Basses 26, Leads 12, Nappes 12, Plucks 8, Claviers 7, Cordes 5, Cuivres 5, Arpèges 6, Effets 5, Acide 4) |
@@ -366,6 +377,7 @@ contrôleur.
 | **Bignappe One** | Virtuel-analogique à deux parties, unisson épais jusqu'à 8 voix, filtres par partie, chorus intégré | 89 (Basses 11, Leads 12, Nappes 24, Plucks 12, Claviers 7, Cordes 6, Cuivres 4, Arpèges 8, Effets 5) |
 | **Ondes Bretzel** | Hybride numérique : 3 oscillateurs (formes analogiques ou tables), 2 filtres série / parallèle, 4 enveloppes, 3 LFO, matrice | 90 (Basses 18, Leads 14, Nappes 18, Plucks 12, Claviers 8, Cordes 3, Cuivres 3, Arpèges 6, Effets 8) |
 | **État de Grâce** | Polyphonique analogique à 2 oscillateurs à forme continue, filtre d'état 2 pôles passe-bas → réjection → passe-haut, X-Mod | 89 (Basses 20, Leads 16, Nappes 13, Plucks 11, Claviers 9, Cordes 5, Cuivres 5, Arpèges 4, Effets 6) |
+| **Titane Noir** | Analogique virtuel à hyper-scie, tables et formants, 2 filtres (dont une échelle) et saturation entre les filtres | 10 (Basses 2, Leads 1, Nappes 3, Plucks 1, Claviers 1, Cordes 1, Effets 1) |
 | **Orbiteur** | Synthèse vectorielle : 4 coins (générateurs d'harmoniques, mélange, filtre) mélangés par un orbe en orbite | 90 (Basses 18, Leads 14, Nappes 22, Plucks 9, Claviers 10, Cordes 3, Cuivres 3, Arpèges 5, Effets 6) |
 | **Croc Glacé** | Synthé psy : tables d'ondes porteuse et modulateur, FM et distorsion créative, 8 LFO joués en séquence par 4 couloirs, et l'ORB : quatre sons dans les coins, mélangés par un point en orbite | 44 (Basses 3, Nappes 5, Plucks 1, Arpèges 1, Effets 6, Drones 6, Textures 5, Glitch 7, Métal 6, Séquences 4) |
 | **Mycélium** | Instrument inventé : une étincelle traverse trois chambres imbriquées (des délais dans des délais), des gestes bougent plusieurs réglages à la fois, le son mute à chaque tour de la boucle | 87 (Basses 7, Leads 6, Nappes 6, Plucks 7, Claviers 1, Effets 11, Acide 4, Atmosphères 5, Glitch 7, Métal 3, Séquences 12, Percussions 6, Organiques 6, Gamelan 6) |
@@ -577,7 +589,7 @@ In English: **[Manual (PDF)](docs/NOTICE-EN.pdf)** · [text version](docs/NOTICE
 **OFAD GOLEM** is a complete groovebox for your computer, phone or tablet, made for all electronic music
 (techno, house, acid, hardtek, drum & bass, electro, ambient, beatmaking…). It follows the workflow of
 standalone pad-based production stations: 16 tracks, 16 pads, patterns launched like clips, scenes on a
-crossfader, song mode and audio editing. Its **49 instruments** and **54 effects** follow the architecture of
+crossfader, song mode and audio editing. Its **51 instruments** and **54 effects** follow the architecture of
 the machines that made this music, rebuilt from scratch with their own names, panels and sounds. The whole
 interface is available **in English** (choose it when installing on Windows, at first launch on Android, or in
 Settings). Free software (AGPL-3.0).
@@ -711,7 +723,7 @@ latence (AAudio) ; un appui long vaut un clic droit ; un contrôleur MIDI USB br
 GROOVEBOX/
 ├── src/
 │   ├── engine/        moteur : pistes, séquenceur, scènes, morceau, modulations
-│   ├── instruments/   les 49 instruments
+│   ├── instruments/   les 51 instruments
 │   ├── effects/       les 54 effets
 │   ├── dsp/, synth/   briques de traitement et de synthèse
 │   ├── Montage.*      montage audio

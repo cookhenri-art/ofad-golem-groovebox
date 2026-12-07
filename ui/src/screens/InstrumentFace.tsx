@@ -81,6 +81,8 @@ const FACES: Record<string, { accent: string; panel: string; cheeks?: boolean; t
   gtrny:   { accent: "oklch(0.82 0.11 70)",  panel: "oklch(0.2 0.03 60)",   tag: "Guitare acoustique, cordes nylon ou acier (modèle physique)" },
   gtrel:   { accent: "oklch(0.75 0.16 25)",  panel: "oklch(0.17 0.02 20)",  tag: "Guitare électrique, micros et ampli (modèle physique)" },
   crunch:  { accent: "oklch(0.97 0.01 240)", panel: "oklch(0.55 0.15 245)", tag: "Basse acide très réglable" },
+  fievre:  { accent: "oklch(0.97 0.02 25)", panel: "oklch(0.5 0.19 27)", tag: "VA à saturation entre filtres" },
+  titane:  { accent: "oklch(0.66 0.21 27)", panel: "oklch(0.25 0.006 260)", tag: "VA à hyper-scie et tables" },
 };
 
 /** Visuels utiles en façade (les autres sections n'ont que leurs boutons). */

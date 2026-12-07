@@ -1393,6 +1393,52 @@ machine. Existing projects open with their settings, but with this new sound.
 - **Acid Crunch**: same controls as before; the sound now goes through the new engine (calibration directly sets the
   input high-pass, accent gain and time, volts per octave and square width).
 
+### 25. Fièvre Rouge: the virtual poly with saturation between its filters (1.7)
+
+A polyphonic synth (**Polys** family) with a red panel, built on the principle of the big virtual-analog synths of
+the late 1990s: two very flexible oscillators, two filters that can be wired four ways, and saturation placed between
+the two filters. Everything is computed by GOLEM: the 64 spectral waves are recreated by additive synthesis, and no
+machine data is reused.
+
+- **Oscillators**: **Shape** sweeps seamlessly from the **spectral waves** (left, 64 waves to choose from) to the
+  **saw** (centre) and on to the **pulse** (right, with its **width**). Oscillator 2: detune, semitones,
+  **sync to oscillator 1**, **FM** (four sources: positive triangle, triangle, oscillator 1's wave, noise).
+  **Sub-oscillator** (square or triangle), **noise** with its colour.
+- **Unison**: off, twin or 4 voices per note, with detune and stereo spread; up to 24 voices in total.
+- **Filters**: two 2-pole filters (low-pass, high-pass, band-pass, notch). Four routings: **SER 4** (one after the
+  other), **SER 6** (filter 1 becomes a 4-pole), **PAR 4** (in parallel, with a balance) and **SPLIT** (oscillator 1
+  into filter 1, oscillator 2 into filter 2, left and right). Cutoff 2 as an offset, resonances, envelopes with
+  polarity, key tracking.
+- **Saturation** between filter 1 and filter 2: 7 curves (off, light, soft, medium, hard, digital, shaper). Above
+  50 %, **volume** drives the saturation.
+- **ADSTR envelopes**: a **Time** control makes the sustain slowly fall or rise while the note is held.
+- **Three LFOs** (per voice or shared), tempo-syncable: pitches, widths, resonances, shapes, cutoffs, pan; the third
+  to a destination of your choice. **Velocity** to shapes, FM and filter envelopes.
+- **Effects**: **chorus** (negative feedback: a softer flanger) and tempo-synced ping-pong **delay**.
+- **Arpeggiator** and melodic Orbitorium, like the other synths.
+- 93 presets: trance and psy leads, hoovers, basses, acid, pads, strings, brass, keys, plucks, arpeggios, effects.
+
+### 26. Titane Noir: hyper-saw, wavetables and formants (1.7)
+
+A pad synth (**Pads** family) with an anthracite panel, built on the principle of the next generation of these
+virtual synths: more sources, oscillators that change their nature, and a ladder filter. The tables are Fièvre
+Rouge's 64 waves, computed by GOLEM.
+
+- **Oscillator 1 with four modes**: **Classic** (Fièvre Rouge's continuous shape), **Hyper-saw** (up to 9 detuned
+  saws in one oscillator, with **spread** and **side saw** level), **Table** (a continuous sweep through the waves,
+  crossfading neighbours) and **Formants** (the wave replayed 1 to 8 times faster under a window: a timbre bump
+  that moves without changing the note).
+- **Oscillator 2** (classic or table) with sync and FM from oscillator 1, **oscillator 3**, **ring modulator**
+  (osc. 1 × osc. 2), sub-oscillator, noise.
+- **Filters**: Fièvre Rouge's four routings; filter 1 also has a 24 or 12 dB **ladder** mode that self-oscillates at
+  the top of the resonance.
+- **Saturation** between the filters: Fièvre Rouge's seven curves, plus **rectifier**, **bit reduction** and
+  **downsampling** (volume above 50 % sets the amount).
+- **Modulation**: the filter envelope and LFO 1 move the **table position** and the **formant**; LFO 3 to pitches,
+  tables, formant, saw spread, volume or cutoff 2.
+- **Effects**: chorus, tempo-synced ping-pong delay, **reverb**. Arpeggiator and melodic Orbitorium.
+- 11 presets to start with (pads, leads, basses, plucks, bells, strings, textures); the full bank will follow.
+
 ## MIDI controller
 
 ### Plugging in a controller: plug and play
