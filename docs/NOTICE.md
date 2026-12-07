@@ -1445,6 +1445,10 @@ synthèse additive, aucune donnée de machine n'est reprise.
 - 93 préréglages : leads trance et psy, hoovers, basses, acide, nappes, cordes, cuivres, claviers, plucks, arpèges,
   effets.
 
+<figure><img src="img/v170/pc-fievre.jpg" alt="Fièvre Rouge : façade rouge, deux oscillateurs à forme continue, mélangeur, deux filtres et saturation"><figcaption>Fièvre Rouge : oscillateurs, mélangeur, filtres et saturation (son « Lead fiévreux »)</figcaption></figure>
+
+<figure><img src="img/v170/pc-fievre-mod.jpg" alt="Fièvre Rouge, page Modulations et effets : trois LFO, vélocité, chorus, délai, jeu et arpège"><figcaption>Page « Modulations et effets » : LFO, chorus, délai, unisson et arpège</figcaption></figure>
+
 ### 26. Titane Noir : hyper-scie, tables et formants (1.7)
 
 Un synthé de nappes (famille **Nappes**) en façade anthracite, sur le principe de la génération suivante de ces
@@ -1466,6 +1470,10 @@ les 64 ondes de Fièvre Rouge, calculées par GOLEM.
 - **Effets** : chorus, délai ping-pong au tempo, **réverbération**. Arpégiateur et Orbitorium mélodique.
 - 11 préréglages pour commencer (nappes, leads, basses, plucks, cloches, cordes, textures) ; la banque complète
   suivra.
+
+<figure><img src="img/v170/pc-titane.jpg" alt="Titane Noir : façade anthracite, oscillateur 1 en hyper-scie, oscillateurs 2 et 3, mélangeur"><figcaption>Titane Noir : l'oscillateur 1 en hyper-scie (son « Hyper-nappe titane »)</figcaption></figure>
+
+<figure><img src="img/v170/pc-titane-mod.jpg" alt="Titane Noir, page Modulations et effets : trois LFO, chorus, délai, réverbération, jeu"><figcaption>Page « Modulations et effets » : LFO vers les tables et le formant, chorus, délai, réverbération</figcaption></figure>
 
 ## Contrôleur MIDI
 

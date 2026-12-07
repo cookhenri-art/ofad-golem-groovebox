@@ -1418,6 +1418,8 @@ machine data is reused.
 - **Arpeggiator** and melodic Orbitorium, like the other synths.
 - 93 presets: trance and psy leads, hoovers, basses, acid, pads, strings, brass, keys, plucks, arpeggios, effects.
 
+<figure><img src="img/v170/en/pc-fievre.jpg" alt="Fièvre Rouge: red panel, two continuous-shape oscillators, mixer, two filters and saturation"><figcaption>Fièvre Rouge: oscillators, mixer, filters and saturation ("Feverish lead" sound)</figcaption></figure>
+
 ### 26. Titane Noir: hyper-saw, wavetables and formants (1.7)
 
 A pad synth (**Pads** family) with an anthracite panel, built on the principle of the next generation of these
@@ -1438,6 +1440,8 @@ Rouge's 64 waves, computed by GOLEM.
   tables, formant, saw spread, volume or cutoff 2.
 - **Effects**: chorus, tempo-synced ping-pong delay, **reverb**. Arpeggiator and melodic Orbitorium.
 - 11 presets to start with (pads, leads, basses, plucks, bells, strings, textures); the full bank will follow.
+
+<figure><img src="img/v170/en/pc-titane.jpg" alt="Titane Noir: anthracite panel, oscillator 1 in hyper-saw mode, oscillators 2 and 3, mixer"><figcaption>Titane Noir: oscillator 1 in hyper-saw mode ("Titanium hyper-pad" sound)</figcaption></figure>
 
 ## MIDI controller
 
