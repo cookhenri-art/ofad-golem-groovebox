@@ -33,6 +33,12 @@ juce::File presetFile (const juce::String& moduleType, const juce::String& bank,
     if (b.isEmpty() || n.isEmpty()) return {};
     return UserPresets::folder (moduleType).getChildFile (b).getChildFile (n + extension);
 }
+
+/** 7 déc. 2026 : dossier des échantillons d'un préréglage (à côté du fichier). */
+juce::File sampleFolder (const juce::File& presetFile)
+{
+    return presetFile.getSiblingFile (presetFile.getFileNameWithoutExtension() + juce::String::fromUTF8 (" - \xC3\xA9" "chantillons"));
+}
 } // namespace
 
 juce::File UserPresets::root()
@@ -171,7 +177,8 @@ std::vector<UserPresets::Entry> UserPresets::list (const juce::String& moduleTyp
 }
 
 UserPresets::SaveResult UserPresets::save (const juce::String& moduleType, const juce::String& bank, const juce::String& name,
-                                           const juce::String& kind, const Values& values, bool overwrite)
+                                           const juce::String& kind, const Values& values, bool overwrite,
+                                           const std::vector<SampleOut>* samples)
 {
     const auto file = presetFile (moduleType, bank, name);
     if (file == juce::File()) return SaveResult::invalidName;
@@ -188,6 +195,30 @@ UserPresets::SaveResult UserPresets::save (const juce::String& moduleType, const
     for (const auto& [id, v] : values)
         if (std::isfinite (v)) vals->setProperty (juce::Identifier (juce::String (id)), std::round ((double) v * 10000.0) / 10000.0); // 4 décimales : lisible
     obj->setProperty ("values", juce::var (vals));
+
+    // 7 déc. 2026 : échantillons des pads (fichiers d'origine, un par pad) ; l'ancien dossier est remplacé
+    const auto sdir = sampleFolder (file);
+    if (sdir.isDirectory()) sdir.deleteRecursively();
+    if (samples != nullptr)
+    {
+        juce::Array<juce::var> list;
+        for (const auto& sm : *samples)
+        {
+            if (sm.bytes == nullptr || sm.bytes->empty() || (juce::int64) sm.bytes->size() > maxSampleBytes) continue;
+            auto base = cleanName (sm.name);
+            if (base.isEmpty()) base = "son.wav";
+            if (! base.containsChar ('.')) base << ".wav";
+            const auto fileName = cleanName (juce::String ("p") + juce::String (sm.index + 1).paddedLeft ('0', 2) + " " + base);
+            if (fileName.isEmpty() || ! sdir.createDirectory()) return SaveResult::writeError;
+            if (! sdir.getChildFile (fileName).replaceWithData (sm.bytes->data(), sm.bytes->size())) return SaveResult::writeError;
+            auto* e = new juce::DynamicObject();
+            e->setProperty ("pad", sm.index);
+            e->setProperty ("file", fileName);
+            e->setProperty ("name", sm.name.substring (0, 200));
+            list.add (juce::var (e));
+        }
+        obj->setProperty ("samples", list);
+    }
     const auto text = juce::JSON::toString (juce::var (obj));
 
     // fichier temporaire à côté, puis remplacement : jamais de préréglage à moitié écrit
@@ -197,9 +228,12 @@ UserPresets::SaveResult UserPresets::save (const juce::String& moduleType, const
     return SaveResult::ok;
 }
 
-bool UserPresets::load (const juce::String& moduleType, const juce::String& bank, const juce::String& name, Values& values, juce::String& kind, int* fileVersion)
+bool UserPresets::load (const juce::String& moduleType, const juce::String& bank, const juce::String& name, Values& values, juce::String& kind,
+                        int* fileVersion, std::vector<SampleIn>* samples, bool* hasSamples)
 {
     values.clear();
+    if (samples != nullptr) samples->clear();
+    if (hasSamples != nullptr) *hasSamples = false;
     const auto file = presetFile (moduleType, bank, name);
     if (! file.existsAsFile() || file.getSize() > maxFileBytes) return false;
     const auto v = parsePresetFile (file);
@@ -215,6 +249,22 @@ bool UserPresets::load (const juce::String& moduleType, const juce::String& bank
             const auto f = (float) (double) x;
             if (std::isfinite (f)) values.emplace_back (p.name.toString().substring (0, 64).toStdString(), f);
         }
+    // 7 déc. 2026 : échantillons rangés avec le préréglage (noms de fichiers sans chemin, dans son dossier seulement)
+    if (const auto* list = v.getProperty ("samples", {}).getArray())
+    {
+        if (hasSamples != nullptr) *hasSamples = true;
+        const auto sdir = sampleFolder (file);
+        for (const auto& e : *list)
+        {
+            if (samples == nullptr || samples->size() >= 128) break;
+            const int pad = (int) e.getProperty ("pad", -1);
+            const auto fileName = e.getProperty ("file", {}).toString();
+            if (pad < 0 || pad > 127 || fileName.isEmpty() || fileName != cleanName (fileName)) continue;
+            const auto f = sdir.getChildFile (fileName);
+            if (! f.existsAsFile() || f.getParentDirectory() != sdir || f.getSize() > maxSampleBytes) continue;
+            samples->push_back ({ pad, e.getProperty ("name", fileName).toString().substring (0, 200), f });
+        }
+    }
     // version 1 : le poly à chorus et le wave morph n'avaient pas leur réserve de 6 dB (même son qu'avant)
     if ((int) v.getProperty ("version", 1) < 2 && (moduleType == "polyj" || moduleType == "morph"))
         for (auto& [id, val] : values)
@@ -232,6 +282,7 @@ bool UserPresets::remove (const juce::String& moduleType, const juce::String& ba
     const auto file = presetFile (moduleType, bank, name);
     if (! file.existsAsFile()) return false;
     const bool ok = file.moveToTrash() || file.deleteFile();
+    if (const auto sdir = sampleFolder (file); ok && sdir.isDirectory()) { if (! sdir.moveToTrash()) sdir.deleteRecursively(); } // 7 déc. 2026
     // banque vide : on retire aussi son dossier (s'il est vide)
     const auto dir = file.getParentDirectory();
     if (ok && dir.findChildFiles (juce::File::findFilesAndDirectories, false).isEmpty()) dir.deleteFile();

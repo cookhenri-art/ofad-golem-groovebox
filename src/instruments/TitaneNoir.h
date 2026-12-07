@@ -197,6 +197,7 @@ namespace titane
             HubSpec hub;
             hub.envs = 0; hub.lfos = 0; hub.slots = 0; hub.arp = true;
             addModHub (m, hub);
+            addFactoryBank (m);
             orbi::addMelodicAll (m);
             return m;
         }();

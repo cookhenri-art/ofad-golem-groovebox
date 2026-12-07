@@ -810,6 +810,9 @@ samples folder; set it right and you land straight on your sounds.
 - **Settings › Personal folder…**: copies every sound of a folder of the phone or computer (subfolders
   included) into **Library › Custom**; doing it again only adds the new ones.
 - **Library › My recordings**: your audio takes ("● Audio" button).
+- **Drum presets with their samples (1.7)**: saving a kit preset (or a pad preset) also stores the samples of its
+  pads, in a "<name> - échantillons" folder next to the preset. Loading it puts each sample back on its pad (a pad
+  that had none is cleared). Older presets leave the pads' samples untouched.
 - **Sample on a drum machine pad** (pad's **Sample** tab): **Retrigger** — "Cuts the previous one" (default) or
   "Overlap" (earlier hits ring on, 4 at most); **Playback** — "To the end" (default) or "While the note lasts" (the
   end of the pattern note stops the sound, 15 ms fade; Orbitorium hits play to the end). **Kit** tab: **Preset
@@ -1439,7 +1442,8 @@ Rouge's 64 waves, computed by GOLEM.
 - **Modulation**: the filter envelope and LFO 1 move the **table position** and the **formant**; LFO 3 to pitches,
   tables, formant, saw spread, volume or cutoff 2.
 - **Effects**: chorus, tempo-synced ping-pong delay, **reverb**. Arpeggiator and melodic Orbitorium.
-- 11 presets to start with (pads, leads, basses, plucks, bells, strings, textures); the full bank will follow.
+- 99 presets: pads (hyper-saw, moving tables, talking formants), basses (ladder, reese, sub), acid, leads, plucks,
+  keys and bells, strings, brass, arpeggios, effects (sweeps, bits, ring).
 
 <figure><img src="img/v170/en/pc-titane.jpg" alt="Titane Noir: anthracite panel, oscillator 1 in hyper-saw mode, oscillators 2 and 3, mixer"><figcaption>Titane Noir: oscillator 1 in hyper-saw mode ("Titanium hyper-pad" sound)</figcaption></figure>
 

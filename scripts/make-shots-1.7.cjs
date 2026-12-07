@@ -51,6 +51,11 @@ async function nextPreset(p, n, name, type) {
   if (VALUES[name]) await p.evaluate((sh) => { window.__shot = sh; }, { type, values: VALUES[name], name });
   for (let i = 0; i < n; ++i) { await p.locator(".face-preset button").last().click(); await wait(p, 500); }
 }
+/** Comme scripts/make-thumbs.cjs : première page, taille ajustée, rangée de pas masquée. */
+async function thumbPrep(p) {
+  const big = p.getByRole("button", { name: /^Taille : grande$/ }).first(); if (await big.count()) { await big.click(); await wait(p, 600); }
+  const hide = p.getByRole("button", { name: /^Masquer ▾$/ }).first(); if (await hide.count()) { await hide.click(); await wait(p, 600); }
+}
 async function page(p, label) { await p.locator(".face [role=tab], .face button").filter({ hasText: new RegExp(`^${rx(T(label))}$`) }).first().click(); await wait(p, 900); }
 /** Préréglage par style de l'Orbitorium (le menu « Préréglage » de la page). */
 async function orbiPreset(p, name) { await p.locator(".orbi-presets select").first().selectOption(name); await wait(p, 800); }
@@ -64,6 +69,9 @@ const SHOTS = {
   "pc-titane-mod": { run: async (p) => { await open(p, "Nappes", "Titane Noir"); await nextPreset(p, 4, "Chœur de formants", "titane"); await page(p, "Modulations et effets"); } },
   "tel-fievre": { vp: { width: 915, height: 412 }, scale: 2.5, run: async (p) => { await open(p, "Polys", "Fièvre Rouge"); } },
   "tel-titane": { vp: { width: 915, height: 412 }, scale: 2.5, run: async (p) => { await open(p, "Nappes", "Titane Noir"); } },
+  // miniatures du choix des instruments (1920 × 1080, recadrées par scripts/make-thumbs.py)
+  "thumb-fievre": { vp: { width: 1920, height: 1080 }, scale: 1, run: async (p) => { await open(p, "Polys", "Fièvre Rouge"); await thumbPrep(p); } },
+  "thumb-titane": { vp: { width: 1920, height: 1080 }, scale: 1, run: async (p) => { await open(p, "Nappes", "Titane Noir"); await thumbPrep(p); } },
 };
 
 (async () => {

@@ -809,6 +809,10 @@ s'ouvre dans le dossier des échantillons ; s'il est bien réglé, vous tombez d
 - **Réglages › Dossier perso…** : copie tous les sons d'un dossier du téléphone ou de l'ordinateur
   (sous-dossiers compris) dans **Bibliothèque › Perso** ; le refaire ajoute seulement les nouveaux.
 - **Bibliothèque › Mes enregistrements** : vos prises audio (bouton « ● Audio »).
+- **Préréglages de batterie avec leurs échantillons (1.7)** : enregistrer un préréglage de kit (ou d'un pad) range aussi
+  les échantillons de ses pads, dans un dossier « <nom> - échantillons » à côté du préréglage. En le rechargeant, chaque
+  pad retrouve son échantillon (un pad qui n'en avait pas est vidé). Les préréglages d'avant ne touchent pas aux
+  échantillons des pads.
 - **Échantillon sur un pad de boîte à rythmes** (onglet **Échantillon** du pad) : **Redéclenchement** — « Coupe le
   précédent » (réglage d'origine) ou « Superpose » (les coups précédents finissent, 4 à la fois au plus) ;
   **Lecture** — « Jusqu'au bout » (réglage d'origine) ou « Tant que la note dure » (la fin de la note du pattern
@@ -1468,8 +1472,8 @@ les 64 ondes de Fièvre Rouge, calculées par GOLEM.
 - **Modulations** : l'enveloppe du filtre et le LFO 1 déplacent la **position dans la table** et le **formant** ;
   LFO 3 vers les hauteurs, les tables, le formant, l'écart des scies, le volume ou la coupure 2.
 - **Effets** : chorus, délai ping-pong au tempo, **réverbération**. Arpégiateur et Orbitorium mélodique.
-- 11 préréglages pour commencer (nappes, leads, basses, plucks, cloches, cordes, textures) ; la banque complète
-  suivra.
+- 99 préréglages : nappes (hyper-scie, tables qui bougent, formants qui parlent), basses (échelle, reese,
+  sous-basse), acide, leads, plucks, claviers et cloches, cordes, cuivres, arpèges, effets (balayages, bits, anneau).
 
 <figure><img src="img/v170/pc-titane.jpg" alt="Titane Noir : façade anthracite, oscillateur 1 en hyper-scie, oscillateurs 2 et 3, mélangeur"><figcaption>Titane Noir : l'oscillateur 1 en hyper-scie (son « Hyper-nappe titane »)</figcaption></figure>
 

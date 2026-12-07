@@ -21,6 +21,9 @@
 
 #include <juce_core/juce_core.h>
 
+#include <cstdint>
+#include <memory>
+
 #include <string>
 #include <utility>
 #include <vector>
@@ -52,12 +55,22 @@ public:
     /** Banques existantes d'un dossier. */
     static juce::StringArray banks (const juce::String& moduleType);
 
-    enum class SaveResult { ok, exists, invalidName, writeError };
-    static SaveResult save (const juce::String& moduleType, const juce::String& bank, const juce::String& name,
-                            const juce::String& kind, const Values& values, bool overwrite);
+    /** 7 déc. 2026 (Henrico) : échantillons des pads d'une batterie, rangés avec le préréglage du kit ou du pad
+        (dossier « <nom> - échantillons » à côté du fichier, un fichier par pad, octets d'origine). */
+    struct SampleOut { int index = 0; juce::String name; std::shared_ptr<const std::vector<std::uint8_t>> bytes; };
+    struct SampleIn { int index = 0; juce::String name; juce::File file; };
+    static constexpr juce::int64 maxSampleBytes = 64 * 1024 * 1024;
 
-    /** Lit un préréglage. kind : famille du pad (vide pour un module). */
-    static bool load (const juce::String& moduleType, const juce::String& bank, const juce::String& name, Values& values, juce::String& kind, int* fileVersion = nullptr);
+    enum class SaveResult { ok, exists, invalidName, writeError };
+    /** samples : non nul = le préréglage emporte les échantillons (liste vide : aucun pad n'en avait). */
+    static SaveResult save (const juce::String& moduleType, const juce::String& bank, const juce::String& name,
+                            const juce::String& kind, const Values& values, bool overwrite,
+                            const std::vector<SampleOut>* samples = nullptr);
+
+    /** Lit un préréglage. kind : famille du pad (vide pour un module). samples : échantillons rangés avec lui ;
+        hasSamples : vrai si le préréglage a été enregistré avec ses échantillons (même aucun). */
+    static bool load (const juce::String& moduleType, const juce::String& bank, const juce::String& name, Values& values, juce::String& kind,
+                      int* fileVersion = nullptr, std::vector<SampleIn>* samples = nullptr, bool* hasSamples = nullptr);
 
     /** Met le fichier à la corbeille du système (ou le supprime si la corbeille n'existe pas). */
     static bool remove (const juce::String& moduleType, const juce::String& bank, const juce::String& name);

@@ -517,7 +517,8 @@ juce::WebBrowserComponent::Options GrooveboxEditor::createOptions()
     // --- Préréglages de l'utilisateur ------------------------------------------------------
     // Portée : "inst" (instrument de la piste), "fx" (insert), "pad" (un pad d'une batterie).
     // Le type de module est toujours celui du moteur (jamais celui qu'envoie l'interface).
-    struct PresetTarget { bool ok = false; int channel = 0, slot = -1; juce::String folder, kind; std::string prefix; };
+    // samples (7 déc. 2026) : -1 aucun, -2 tous les pads de la batterie (préréglage du kit), sinon le pad du préréglage de pad
+    struct PresetTarget { bool ok = false; int channel = 0, slot = -1, samples = -1; juce::String folder, kind; std::string prefix; };
     auto presetTarget = [&eng, C] (const Args& a) -> PresetTarget
     {
         PresetTarget t;
@@ -531,7 +532,9 @@ juce::WebBrowserComponent::Options GrooveboxEditor::createOptions()
         }
         else if (const auto* d = eng.instrumentDesc (t.channel))
         {
-            if (scope == "inst") { t.folder = d->type; t.ok = true; }
+            // 7 déc. 2026 (Henrico) : le préréglage d'un kit de batterie emporte les échantillons de ses pads
+            const bool kitSamples = d->drumKit && d->type != "octa" && d->type != "microton";
+            if (scope == "inst") { t.folder = d->type; t.ok = true; if (kitSamples) t.samples = -2; }
             else if (scope == "pad" && d->drumKit && d->type == "octa")
             {
                 // v0.42 : réglages d'une piste interne de Pieuvre 8 (son bloc « t3_… »)
@@ -549,6 +552,7 @@ juce::WebBrowserComponent::Options GrooveboxEditor::createOptions()
                 t.folder = d->type == "microton" ? juce::String::fromUTF8 ("Canaux Micro Tonnerre") : juce::String ("Pads");
                 t.kind = juce::String (pad < (int) d->padKinds.size() ? d->padKinds[(size_t) pad] : std::string());
                 t.prefix = std::string ("p") + (pad < 9 ? "0" : "") + std::to_string (pad + 1) + "_";
+                if (kitSamples) t.samples = pad;
                 t.ok = true;
             }
         }
@@ -608,13 +612,19 @@ juce::WebBrowserComponent::Options GrooveboxEditor::createOptions()
             if (on) kind = "orbites";
             else values.erase (std::remove_if (values.begin(), values.end(), [] (const auto& v) { return engine::isOrbiParamId (v.first); }), values.end());
         }
-        const auto r = UserPresets::save (t.folder, bank, name, kind, values, boolArg (a, 6));
+        // 7 déc. 2026 : échantillons des pads (octets d'origine) rangés avec le préréglage du kit ou du pad
+        std::vector<UserPresets::SampleOut> samples;
+        if (t.samples != -1)
+            for (int p = t.samples == -2 ? 0 : t.samples; p < (t.samples == -2 ? numPads : t.samples + 1); ++p)
+                if (const auto* sb = eng.getSample (t.channel, p); sb != nullptr && sb->original != nullptr && ! sb->firmware)
+                    samples.push_back ({ t.samples == -2 ? p : 0, juce::String::fromUTF8 (sb->name.c_str()), sb->original });
+        const auto r = UserPresets::save (t.folder, bank, name, kind, values, boolArg (a, 6), t.samples != -1 ? &samples : nullptr);
         proc.userPresetGen.fetch_add (1); // après la 1.1 : sons du pas relus
         if (r == UserPresets::SaveResult::ok && t.prefix.empty()) eng.applyValues (t.channel, t.slot, eng.moduleValues (t.channel, t.slot), {}, name.toStdString());
         if (r == UserPresets::SaveResult::ok && kind == "orbites") { done (json ("\"ok-orbits\"")); return; }
         done (json (r == UserPresets::SaveResult::ok ? "\"ok\"" : r == UserPresets::SaveResult::exists ? "\"exists\"" : r == UserPresets::SaveResult::invalidName ? "\"invalid\"" : "\"error\""));
     });
-    fn ("loadPreset", [&eng, presetTarget] (const Args& a, Completion done)
+    fn ("loadPreset", [&eng, &proc, presetTarget] (const Args& a, Completion done)
     {
         const auto t = presetTarget (a);
         bool ok = false;
@@ -624,7 +634,9 @@ juce::WebBrowserComponent::Options GrooveboxEditor::createOptions()
             juce::String kind;
             const auto name = UserPresets::cleanName (strArg (a, 5, 120));
             int fileVersion = 1;
-            if (UserPresets::load (t.folder, strArg (a, 4, 120), name, values, kind, &fileVersion))
+            std::vector<UserPresets::SampleIn> samples;
+            bool hasSamples = false;
+            if (UserPresets::load (t.folder, strArg (a, 4, 120), name, values, kind, &fileVersion, &samples, &hasSamples))
             {
                 // préréglages d'avant la version 3 : divisions au tempo décalées de deux choix (16 et 8 mesures ajoutées)
                 const auto* md = t.slot >= 0 ? eng.effectDesc (t.channel, t.slot) : eng.instrumentDesc (t.channel);
@@ -633,6 +645,17 @@ juce::WebBrowserComponent::Options GrooveboxEditor::createOptions()
                         for (const auto& pd : md->params)
                             if (pd.id == t.prefix + id && hasLongDivisions (pd)) { val = (float) widenDivisionIndex (pd, (int) std::lround (val)); break; }
                 ok = eng.applyValues (t.channel, t.slot, values, t.prefix, t.prefix.empty() ? name.toStdString() : std::string());
+                // 7 déc. 2026 : un préréglage enregistré avec ses échantillons les remet sur les pads (un pad sans
+                // échantillon dans le préréglage est vidé) ; un préréglage d'avant ne touche pas aux échantillons
+                if (ok && hasSamples && t.samples != -1)
+                    for (int p = t.samples == -2 ? 0 : t.samples; p < (t.samples == -2 ? numPads : t.samples + 1); ++p)
+                    {
+                        const int stored = t.samples == -2 ? p : 0;
+                        const auto it = std::find_if (samples.begin(), samples.end(), [stored] (const auto& sm) { return sm.index == stored; });
+                        juce::MemoryBlock bytes;
+                        if (it != samples.end() && it->file.loadFileAsData (bytes) && bytes.getSize() > 0) proc.loadSample (t.channel, p, it->name, std::move (bytes));
+                        else eng.setSample (t.channel, p, nullptr, nowMs());
+                    }
             }
         }
         done (json (ok ? bridge::channelJson (eng, t.channel) : "null"));

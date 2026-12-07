@@ -45,7 +45,7 @@
 </p>
 
 - **Fièvre Rouge** (Polys) : analogique virtuel à **deux filtres en quatre montages** (SER 4, SER 6, PAR 4, SPLIT) et **saturation entre les filtres** (7 courbes). Oscillateurs à forme continue, de **64 ondes spectrales** à la scie puis à l'impulsion, synchro, FM, unisson jusqu'à 4 voix par note, enveloppes ADSTR, 3 LFO, chorus et délai ; **93 sons d'usine**.
-- **Titane Noir** (Nappes) : oscillateur 1 en **hyper-scie** (jusqu'à 9 scies), **table** ou **formants**, 3 oscillateurs, anneau, filtre en **échelle** qui oscille seul, saturations en plus (redresseur, bits, échantillonnage), chorus, délai et réverbération ; 11 sons pour commencer.
+- **Titane Noir** (Nappes) : oscillateur 1 en **hyper-scie** (jusqu'à 9 scies), **table** ou **formants**, 3 oscillateurs, anneau, filtre en **échelle** qui oscille seul, saturations en plus (redresseur, bits, échantillonnage), chorus, délai et réverbération ; **99 sons d'usine**.
 
 ## Nouveautés de la 1.6.0 — synchro par horloge MIDI
 
@@ -167,7 +167,7 @@ vocodeurs, sampler de performance, échos à bande, réverbérations, compresseu
 
 - **Application Windows et Mac** (autonome), **plugins VST3 et AU** pour les logiciels de musique, **application Android** pour téléphone et tablette et version **iPhone / iPad** (essai), avec **contrôleur MIDI** USB ou Bluetooth prêt à jouer.
 - **Interface en français ou en anglais** (*English interface*) : la langue se choisit à l'installation sur Windows, au premier lancement sur Android, et se change dans Réglages.
-- **51 instruments**, **3108 sons d'usine**, **54 effets**, 16 pistes, 16 patterns par piste (A à P), 32 scènes.
+- **51 instruments**, **3196 sons d'usine**, **54 effets**, 16 pistes, 16 patterns par piste (A à P), 32 scènes.
 - **Vue live** pour le jeu en direct : crossfader ou **pavé vectoriel** à quatre scènes (formes en mouvement, taille, hauteur, rotation), console des 16 pistes avec faders, FX et M / S, et les **16 boutons assignables** avec leurs propres modulations.
 - Logiciel **libre** (AGPL-3.0) : les sources de chaque version sont fournies avec elle.
 
@@ -329,7 +329,7 @@ contrôleur.
 <summary><b>Les 51 instruments</b> (cliquer pour déplier)</summary>
 
 <!-- CATALOGUE:INSTRUMENTS -->
-51 instruments, 3108 sons d'usine rangés par catégories. Le détail (vignettes, principe, sons par catégorie) est dans [docs/CATALOGUE.md](docs/CATALOGUE.md).
+51 instruments, 3196 sons d'usine rangés par catégories. Le détail (vignettes, principe, sons par catégorie) est dans [docs/CATALOGUE.md](docs/CATALOGUE.md).
 
 ### Batteries
 
@@ -377,7 +377,7 @@ contrôleur.
 | **Bignappe One** | Virtuel-analogique à deux parties, unisson épais jusqu'à 8 voix, filtres par partie, chorus intégré | 89 (Basses 11, Leads 12, Nappes 24, Plucks 12, Claviers 7, Cordes 6, Cuivres 4, Arpèges 8, Effets 5) |
 | **Ondes Bretzel** | Hybride numérique : 3 oscillateurs (formes analogiques ou tables), 2 filtres série / parallèle, 4 enveloppes, 3 LFO, matrice | 90 (Basses 18, Leads 14, Nappes 18, Plucks 12, Claviers 8, Cordes 3, Cuivres 3, Arpèges 6, Effets 8) |
 | **État de Grâce** | Polyphonique analogique à 2 oscillateurs à forme continue, filtre d'état 2 pôles passe-bas → réjection → passe-haut, X-Mod | 89 (Basses 20, Leads 16, Nappes 13, Plucks 11, Claviers 9, Cordes 5, Cuivres 5, Arpèges 4, Effets 6) |
-| **Titane Noir** | Analogique virtuel à hyper-scie, tables et formants, 2 filtres (dont une échelle) et saturation entre les filtres | 10 (Basses 2, Leads 1, Nappes 3, Plucks 1, Claviers 1, Cordes 1, Effets 1) |
+| **Titane Noir** | Analogique virtuel à hyper-scie, tables et formants, 2 filtres (dont une échelle) et saturation entre les filtres | 98 (Basses 14, Leads 12, Nappes 31, Plucks 8, Claviers 7, Cordes 5, Cuivres 3, Arpèges 4, Effets 9, Acide 5) |
 | **Orbiteur** | Synthèse vectorielle : 4 coins (générateurs d'harmoniques, mélange, filtre) mélangés par un orbe en orbite | 90 (Basses 18, Leads 14, Nappes 22, Plucks 9, Claviers 10, Cordes 3, Cuivres 3, Arpèges 5, Effets 6) |
 | **Croc Glacé** | Synthé psy : tables d'ondes porteuse et modulateur, FM et distorsion créative, 8 LFO joués en séquence par 4 couloirs, et l'ORB : quatre sons dans les coins, mélangés par un point en orbite | 44 (Basses 3, Nappes 5, Plucks 1, Arpèges 1, Effets 6, Drones 6, Textures 5, Glitch 7, Métal 6, Séquences 4) |
 | **Mycélium** | Instrument inventé : une étincelle traverse trois chambres imbriquées (des délais dans des délais), des gestes bougent plusieurs réglages à la fois, le son mute à chaque tour de la boucle | 87 (Basses 7, Leads 6, Nappes 6, Plucks 7, Claviers 1, Effets 11, Acide 4, Atmosphères 5, Glitch 7, Métal 3, Séquences 12, Percussions 6, Organiques 6, Gamelan 6) |
