@@ -290,7 +290,7 @@ export function installMockBackend() {
     tracks: trackSeq.map((ts, t) => ({ playing: ts.playing, queued: ts.queued, editing: ts.editing,
       filled: pats[t].map((pt) => (pt.lanes.some((l) => l.vel.some((v) => v > 0)) ? 1 : 0)), length: pats[t].map((pt) => pt.length), division: divs[t] })),
   });
-  const midiSyncSim = { ext: false, send: false };
+  const midiSyncSim = { ext: false, send: false, smooth: 1, offset: 0 };
   const midiRoute = { note: 0, ctrl: 0, ctrlOn: true, tracks: new Array(16).fill(0) as number[], lanes: Array.from({ length: 16 }, () => new Array(8).fill(0) as number[]) };
   // v0.46 fix24 : boutons assignables (maquette : la cible n'est pas pilotée, sauf les valeurs d'écran)
   let midiDirty = false; // un appel direct (tests) fait relire les affectations par l'interface
@@ -581,7 +581,8 @@ export function installMockBackend() {
     setKnobTarget: (k: number, t: number, v?: number) => { midiDirty = true; if (knobs[k]) { knobs[k][0] = t; if (typeof v === "number") knobs[k][1] = v; } return midiJson(); },
     setCtlTable: (text: string) => { ctlTable = String(text); return midiJson(); },
     // 1.6 : synchro MIDI (simulée : horloge reçue à 128 BPM quand « externe » est choisi)
-    midiSync: (e: number, sn: number) => { if (e >= 0) midiSyncSim.ext = e === 1; if (sn >= 0) midiSyncSim.send = sn === 1;
+    midiSync: (e: number, sn: number, sm = -1, off = -999) => { if (e >= 0) midiSyncSim.ext = e === 1; if (sn >= 0) midiSyncSim.send = sn === 1;
+      if (sm >= 0) midiSyncSim.smooth = sm; if (off > -999) midiSyncSim.offset = off;
       return JSON.stringify({ ...midiSyncSim, bpm: midiSyncSim.ext ? 128 : 0, run: midiSyncSim.ext }); },
     setMidiRoute: (n: number, c: number, on: boolean) => { midiRoute.note = n; midiRoute.ctrl = c; midiRoute.ctrlOn = !!on; return midiJson(); },
     setTrackMidiChannel: (t: number, c: number) => { midiRoute.tracks[t] = c; return midiJson(); },

@@ -2775,6 +2775,105 @@ static void testMidiClock16()
     CHECK (stops == 1);
 }
 
+// 1.7 (retour de gabosogal) : horloge qui tremble (±2 ms, comme un microcontrôleur en USB) → tempo stable ;
+// départ exactement sur l'impulsion du Start (le pas 1 n'est plus sauté) ; décalage ; changement de tempo suivi
+struct ClockRun { double minB = 1.0e9, maxB = 0.0, firstPpq = -1.0, lastPpq = 0.0, lastBpm = 0.0; long long firstPlayT = -1; };
+static ClockRun runClock (grv::engine::MidiClockIn& in, double bpmA, double bpmB, double switchAt, double seconds, int jitterSamples,
+                          long long startAt = 4800, int blk = 256, double measureFrom = 3.0)
+{
+    const double sr = 48000.0;
+    ClockRun r;
+    double nextTick = 100.0, nextTrue = 100.0; long long t = 0;
+    unsigned rng = 777;
+    bool started = false;
+    for (long long b = 0; b < (long long) (sr * seconds) / blk; ++b)
+    {
+        in.beginBlock (blk);
+        if (in.playing())
+        {
+            if (r.firstPpq < 0.0) { r.firstPpq = in.ppq(); r.firstPlayT = t; }
+            const double sec = (double) t / sr;
+            if (sec > measureFrom && (sec < switchAt - 0.2 || sec > switchAt + 4.0)) { r.minB = std::min (r.minB, in.bpm()); r.maxB = std::max (r.maxB, in.bpm()); }
+            r.lastPpq = in.ppq(); r.lastBpm = in.bpm();
+        }
+        if (! started && t >= startAt) { const std::uint8_t fa[1] { 0xFA }; in.message (fa, 1, 0); started = true; }
+        while (nextTick < (double) (t + blk))
+        {
+            const std::uint8_t f8[1] { 0xF8 };
+            in.message (f8, 1, std::clamp ((int) (nextTick - (double) t), 0, blk - 1));
+            const double bpm = (double) t / sr < switchAt ? bpmA : bpmB;
+            nextTrue += sr * 60.0 / (bpm * 24.0);
+            rng = rng * 1103515245u + 12345u;
+            const int j = jitterSamples > 0 ? (int) ((rng >> 16) % (unsigned) (2 * jitterSamples + 1)) - jitterSamples : 0;
+            nextTick = std::max (nextTick + 1.0, nextTrue + j);
+        }
+        in.endBlock (blk);
+        t += blk;
+    }
+    return r;
+}
+
+static void testMidiClock17()
+{
+    using namespace grv::engine;
+    // 124 BPM, gigue ±2 ms (96 échantillons) : la 1.6 oscillait entre 122,4 et 125,6 BPM
+    {
+        MidiClockIn in; in.prepare (48000.0);
+        const auto r = runClock (in, 124.0, 124.0, 1.0e9, 20.0, 96);
+        CHECK (r.maxB - r.minB < 0.6);                               // Normal
+        CHECK (std::abs (in.receivedBpm() - 124.0) < 0.2);
+    }
+    {
+        MidiClockIn in; in.prepare (48000.0); in.setSmoothing (MidiClockIn::stable);
+        const auto r = runClock (in, 124.0, 124.0, 1.0e9, 20.0, 96);
+        CHECK (r.maxB - r.minB < 0.3);                               // Stable
+    }
+    {
+        MidiClockIn in; in.prepare (48000.0); in.setSmoothing (MidiClockIn::fast);
+        const auto r = runClock (in, 124.0, 124.0, 1.0e9, 20.0, 96);
+        CHECK (r.maxB - r.minB < 1.6);                               // Rapide : déjà mieux que la 1.6
+    }
+    // le premier bloc joué commence EXACTEMENT au pas 1 (position 0), sans gigue ni avec ; blocs de 64 à 1024
+    for (int blk : { 64, 256, 512, 1024 })
+        for (int jit : { 0, 96 })
+        {
+            MidiClockIn in; in.prepare (48000.0);
+            const auto r = runClock (in, 124.0, 124.0, 1.0e9, 3.0, jit, 4800, blk);
+            CHECK (r.firstPpq == 0.0);
+        }
+    // la position rejoint l'horloge : après 10 s à 120 BPM, 20 noires depuis la première impulsion après Start
+    {
+        MidiClockIn in; in.prepare (48000.0);
+        const auto r = runClock (in, 120.0, 120.0, 1.0e9, 10.0, 48, 4800, 256, 1.0e9);
+        const double expected = (10.0 * 48000.0 - 256.0 - 4900.0) / 48000.0 * 2.0;
+        CHECK (std::abs (r.lastPpq - expected) < 0.03);
+    }
+    // décalage +40 ms : le départ attend (40 ms plus tard qu'à 0 ms), toujours sur le pas 1 ; -40 ms : départ sur
+    // l'impulsion, puis la position passe en avance de 40 ms
+    {
+        MidiClockIn a; a.prepare (48000.0);
+        const auto r0 = runClock (a, 120.0, 120.0, 1.0e9, 3.0, 0);
+        MidiClockIn b; b.prepare (48000.0); b.setOffsetMs (40.0);
+        const auto r1 = runClock (b, 120.0, 120.0, 1.0e9, 3.0, 0);
+        CHECK (r1.firstPpq == 0.0);
+        const double late = (double) (r1.firstPlayT - r0.firstPlayT) / 48.0;   // en ms
+        CHECK (late > 30.0 && late < 50.0);
+        MidiClockIn c; c.prepare (48000.0); c.setOffsetMs (-40.0);
+        const auto r2 = runClock (c, 120.0, 120.0, 1.0e9, 12.0, 0, 4800, 256, 1.0e9);
+        MidiClockIn d; d.prepare (48000.0);
+        const auto r3 = runClock (d, 120.0, 120.0, 1.0e9, 12.0, 0, 4800, 256, 1.0e9);
+        CHECK (r2.firstPpq == 0.0);
+        CHECK (std::abs ((r2.lastPpq - r3.lastPpq) - 0.08) < 0.01);   // 40 ms à 120 BPM = 0,08 noire
+    }
+    // changement de tempo 124 → 140 à 8 s : suivi (Normal : en quelques secondes), stable ensuite
+    {
+        MidiClockIn in; in.prepare (48000.0);
+        const auto r = runClock (in, 124.0, 140.0, 8.0, 20.0, 48);
+        CHECK (std::abs (in.receivedBpm() - 140.0) < 0.3);
+        CHECK (std::abs (r.lastBpm - 140.0) < 1.0);
+    }
+}
+
 int main()
 {
     std::printf ("Tests du moteur\n");
@@ -2836,6 +2935,7 @@ int main()
     testMidiTrackSequencer();
     testTitan11();
     testMidiClock16();
+    testMidiClock17();
     testCpu();
     if (failures == 0) std::printf ("OK\n");
     return failures == 0 ? 0 : 1;

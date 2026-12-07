@@ -424,11 +424,16 @@ public:
         actives ou non ; canal propre à une piste (0 = elle joue quand elle est choisie). */
     /** 1.6 : synchro MIDI — suivre une horloge MIDI externe, envoyer l'horloge de GOLEM (-1 : inchangé). Coupées
         par défaut : coupées, rien ne s'ajoute au traitement du son. */
-    void setMidiSync (int external, int send) noexcept
+    void setMidiSync (int external, int send, int smooth = -1, int offsetMs = -999) noexcept
     {
         if (external >= 0) syncExternal.store (external != 0, std::memory_order_relaxed);
         if (send >= 0) clockSend.store (send != 0, std::memory_order_relaxed);
+        // 1.7 : lissage de l'horloge reçue (0 Rapide, 1 Normal, 2 Stable) et décalage (-50 à +50 ms)
+        if (smooth >= 0) clockSmooth.store (juce::jlimit (0, 2, smooth), std::memory_order_relaxed);
+        if (offsetMs > -999) clockOffsetMs.store (juce::jlimit (-50, 50, offsetMs), std::memory_order_relaxed);
     }
+    int getClockSmooth() const noexcept { return clockSmooth.load (std::memory_order_relaxed); }
+    int getClockOffsetMs() const noexcept { return clockOffsetMs.load (std::memory_order_relaxed); }
     bool getSyncExternal() const noexcept { return syncExternal.load (std::memory_order_relaxed); }
     bool getClockSend() const noexcept { return clockSend.load (std::memory_order_relaxed); }
     double getClockRxBpm() const noexcept { return clockRxBpm.load (std::memory_order_relaxed); }
@@ -642,6 +647,7 @@ private:
     // 1.6 : synchro par horloge MIDI (fil audio pour les deux horloges ; réglages et témoins en atomiques)
     std::atomic<bool> syncExternal { false }, clockSend { false }, clockRxRun { false };
     std::atomic<double> clockRxBpm { 0.0 };
+    std::atomic<int> clockSmooth { 1 }, clockOffsetMs { 0 };   // 1.7 : lissage Normal, sans décalage
     engine::MidiClockIn clockIn;
     engine::MidiClockOut clockOut;
     bool clockWasExternal = false, clockWasSending = false, blockSeqRunning = false;

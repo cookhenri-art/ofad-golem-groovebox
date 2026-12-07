@@ -1851,6 +1851,8 @@ void GrooveboxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     if (external != clockWasExternal) { clockIn.reset(); clockWasExternal = external; if (! external) { clockRxBpm.store (0.0); clockRxRun.store (false); } }
     if (external)
     {
+        clockIn.setSmoothing (clockSmooth.load (std::memory_order_relaxed));
+        clockIn.setOffsetMs ((double) clockOffsetMs.load (std::memory_order_relaxed));
         clockIn.beginBlock (n);
         for (const auto meta : midi)
             clockIn.message (meta.data, meta.numBytes, meta.samplePosition);

@@ -1509,6 +1509,11 @@ du son ni dans la latence.
 - **Horloge MIDI externe** : GOLEM suit un séquenceur, une boîte à rythmes ou un logiciel qui envoie son
   horloge MIDI : le **tempo**, **Start**, **Stop**, **Continue** et la **position dans le morceau**. Le témoin
   affiche le tempo reçu. Le tempo est corrigé en douceur pour rester calé, sans à-coups.
+- **Lissage** (1.7) : **Rapide**, **Normal** (par défaut) ou **Stable**. Plus c'est lisse, plus le tempo est
+  stable face à une horloge qui tremble (USB d'un microcontrôleur), et plus un changement de tempo du séquenceur
+  met de temps à être suivi (une demi-seconde, 1 à 2 s, 3 à 4 s).
+- **Décalage** (1.7) : de -50 à +50 ms, pour caler le son de GOLEM sur celui de l'autre machine.
+- La note du **pas 1** joue dès le Start (1.7).
 - **Envoyer l'horloge** : GOLEM devient le maître : il envoie son horloge, Start, Stop et la position à
   l'appareil choisi pour les pistes MIDI (ou à la sortie MIDI du greffon), pour caler un séquenceur, une
   boîte à rythmes ou un FM-1 sur son tempo.

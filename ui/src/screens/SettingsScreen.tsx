@@ -6,7 +6,7 @@
 
 import { switchLang } from "../lang";
 import { useEffect, useRef, useState } from "react";
-import { actions, CURVE_CPU_LIMIT, getState, hasNative, readPref, setUi, showMessage, useStore, writePref, type FolderKind, type MidiSyncState } from "../engine/store";
+import { actions, CURVE_CPU_LIMIT, getState, hasNative, readPref, setUi, showMessage, useStore, writeNumPref, writePref, type FolderKind, type MidiSyncState } from "../engine/store";
 import { busName } from "../engine/params";
 import { FolderBrowser } from "../controls/FolderBrowser";
 import { cleanName } from "../controls/PresetPanel";
@@ -90,10 +90,12 @@ export function SettingsScreen() {
     const id = window.setInterval(read, 500);
     return () => { alive = false; window.clearInterval(id); };
   }, []);
-  const chooseSync = async (external?: boolean, send?: boolean) => {
-    const r = await actions.midiSync(external, send);
+  const chooseSync = async (external?: boolean, send?: boolean, smooth?: number, offset?: number) => {
+    const r = await actions.midiSync(external, send, smooth, offset);
     if (!r) return;
     setSync(r); writePref("midiSyncExt", r.ext); writePref("midiClockSend", r.send);
+    if (r.smooth !== undefined) writeNumPref("midiClockSmooth", r.smooth);
+    if (r.offset !== undefined) writeNumPref("midiClockOffset", r.offset);
   };
   // v0.46 fix27 : retour visuel des boutons du projet
   const [lit, setLit] = useState<string | null>(null);
@@ -375,6 +377,25 @@ export function SettingsScreen() {
               {sync.ext && (
                 <small className="tabular">{sync.bpm > 0 ? `Reçue : ${sync.bpm.toFixed(1)} BPM${sync.run ? " · lecture" : " · arrêt"}` : "En attente d'une horloge MIDI…"}</small>
               )}
+            </div>
+          )}
+          {/* 1.7 (retour d'un utilisateur, horloge USB d'un microcontrôleur) : lissage de l'horloge reçue et décalage */}
+          {sync && sync.ext && sync.smooth !== undefined && (
+            <div className="settings-row midi-sync">
+              <span className="midi-name">Lissage</span>
+              {(["Rapide", "Normal", "Stable"] as const).map((nm, i) => (
+                <button key={nm} type="button" className={`touch touch--small${sync.smooth === i ? " touch--on" : ""}`} aria-pressed={sync.smooth === i}
+                  title={["Suit un changement de tempo en une demi-seconde ; pour une horloge très régulière (logiciel, boîte à rythmes)",
+                    "Tempo stable, suit un changement de tempo en 1 à 2 secondes (conseillé)",
+                    "Le plus stable, pour une horloge qui tremble (USB d'un microcontrôleur) ; suit un changement de tempo en 3 à 4 secondes"][i]}
+                  onClick={() => void chooseSync(undefined, undefined, i)}>{nm}</button>
+              ))}
+              <span className="midi-name">Décalage</span>
+              <input type="range" min={-50} max={50} step={1} value={sync.offset ?? 0} aria-label="Décalage du son de GOLEM en millisecondes"
+                title="Décale le son de GOLEM par rapport à l'horloge reçue : positif = plus tard, négatif = plus tôt (compense la latence de sortie). Double-clic : 0"
+                onChange={(e) => void chooseSync(undefined, undefined, undefined, Number(e.target.value))}
+                onDoubleClick={() => void chooseSync(undefined, undefined, undefined, 0)} />
+              <small className="tabular">{(sync.offset ?? 0) > 0 ? "+" : ""}{sync.offset ?? 0} ms</small>
             </div>
           )}
           <p className="settings-note">Une piste peut aussi avoir son propre canal (écran PISTES, « Canal MIDI ») : elle joue alors ce canal même quand elle n'est pas choisie, et la piste choisie ne reçoit plus les notes de ce canal.</p>

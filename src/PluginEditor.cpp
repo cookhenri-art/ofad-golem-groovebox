@@ -1742,12 +1742,15 @@ juce::WebBrowserComponent::Options GrooveboxEditor::createOptions()
     fn ("midiSync", [&proc] (const Args& a, Completion done)
     {
         // 1.6 : synchro MIDI (externe 0/1, envoyer 0/1 ; -1 = inchangé) ; renvoie l'état et le tempo reçu
-        proc.setMidiSync (intArg (a, 0, -1, 1, -1), intArg (a, 1, -1, 1, -1));
+        // 1.7 : lissage 0 à 2 (-1 = inchangé), décalage -50 à +50 ms (-999 = inchangé)
+        proc.setMidiSync (intArg (a, 0, -1, 1, -1), intArg (a, 1, -1, 1, -1), intArg (a, 2, -1, 2, -1), intArg (a, 3, -999, 50, -999));
         auto* o = new juce::DynamicObject();
         o->setProperty ("ext", proc.getSyncExternal());
         o->setProperty ("send", proc.getClockSend());
         o->setProperty ("bpm", proc.getClockRxBpm());
         o->setProperty ("run", proc.getClockRxRunning());
+        o->setProperty ("smooth", proc.getClockSmooth());
+        o->setProperty ("offset", proc.getClockOffsetMs());
         done (juce::var (o));
     });
     fn ("setMidiRoute", [this, &proc] (const Args& a, Completion done)

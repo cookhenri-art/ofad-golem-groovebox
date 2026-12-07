@@ -95,7 +95,7 @@ export function setPadOctave(octave: number) {
 export type FolderKind = "samples" | "projects" | "presets";
 export interface FolderInfo { path: string; custom: boolean }
 /** 1.6 : synchro MIDI */
-export interface MidiSyncState { ext: boolean; send: boolean; bpm: number; run: boolean }
+export interface MidiSyncState { ext: boolean; send: boolean; bpm: number; run: boolean; smooth?: number; offset?: number }   // 1.7 : lissage 0-2, décalage en ms
 export interface Fm1Screen { lcd: string; leds: number[]; booted: boolean; halted: boolean }
 export interface FoldersData { canChoose: boolean; samples: FolderInfo; projects: FolderInfo; presets: FolderInfo }
 /** Contenu d'un sous-dossier : [nom, dossier (1) ou fichier (0), octets]. */
@@ -187,6 +187,13 @@ export function readPref(key: string, def: boolean): boolean {
 }
 export function writePref(key: string, v: boolean) {
   try { window.localStorage.setItem(`groovebox.${key}`, v ? "1" : "0"); } catch { /* stockage indisponible : réglage gardé pour la séance */ }
+}
+/** 1.7 : réglage numérique gardé sur l'appareil (lissage et décalage de l'horloge MIDI). */
+export function readNumPref(key: string, def: number): number {
+  try { const v = window.localStorage.getItem(`groovebox.${key}`); const n = v === null ? NaN : Number(v); return Number.isFinite(n) ? n : def; } catch { return def; }
+}
+export function writeNumPref(key: string, v: number) {
+  try { window.localStorage.setItem(`groovebox.${key}`, String(v)); } catch { /* stockage indisponible : réglage gardé pour la séance */ }
 }
 export function setUi(patch: Partial<UiState>) {
   const before = state.ui;
@@ -557,7 +564,7 @@ export async function connect() {
   if (readPref("audioStable", false)) void actions.audioMode(true);
   // 1.6 : synchro MIDI remise comme elle était choisie (Réglages › Contrôleur MIDI)
   if (readPref("midiSyncExt", false) || readPref("midiClockSend", false))
-    void actions.midiSync(readPref("midiSyncExt", false), readPref("midiClockSend", false));
+    void actions.midiSync(readPref("midiSyncExt", false), readPref("midiClockSend", false), readNumPref("midiClockSmooth", 1), readNumPref("midiClockOffset", 0));
   // 1.1 : retour du PC vers la télécommande (liste de messages, octets sans F0 ni F7)
   window.__JUCE__.backend.addEventListener("remoteIn", (list: unknown) => {
     if (Array.isArray(list)) for (const m of list) if (Array.isArray(m)) remoteInListeners.forEach((f) => f(m as number[]));
@@ -818,9 +825,11 @@ export const actions = {
   },
   /** 1.6 : synchro MIDI — suivre une horloge externe, envoyer l'horloge de GOLEM (undefined : inchangé).
       Renvoie l'état et le tempo reçu (0 : aucune horloge), null hors application. */
-  async midiSync(external?: boolean, send?: boolean): Promise<MidiSyncState | null> {
+  async midiSync(external?: boolean, send?: boolean, smooth?: number, offset?: number): Promise<MidiSyncState | null> {
     if (!hasNative("midiSync")) return null;
-    return callJson<MidiSyncState>("midiSync", external === undefined ? -1 : external ? 1 : 0, send === undefined ? -1 : send ? 1 : 0);
+    // 1.7 : lissage de l'horloge reçue (0 Rapide, 1 Normal, 2 Stable) et décalage en ms (-50 à +50) ; undefined : inchangé
+    return callJson<MidiSyncState>("midiSync", external === undefined ? -1 : external ? 1 : 0, send === undefined ? -1 : send ? 1 : 0,
+      smooth === undefined ? -1 : smooth, offset === undefined ? -999 : Math.round(offset));
   },
   /** Un message (liste d'octets) ou plusieurs (liste de listes). */
   /** Après la 1.1 : pistes MIDI — sortie MIDI (application autonome) ; id : la choisir ("" : aucune). host : dans un logiciel hôte. */

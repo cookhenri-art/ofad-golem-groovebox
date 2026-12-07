@@ -177,13 +177,20 @@ work and its latency doesn't change. They are kept on the device (not in the pro
 | Setting | Effect |
 |---|---|
 | **Internal tempo** | GOLEM plays at its own tempo (default) |
-| **External MIDI clock** | GOLEM follows the clock received on **all active MIDI inputs**: tempo (24 pulses per quarter note, averaged over one beat), **Start** (play from the beginning), **Stop**, **Continue** (resume from the last position, or the one given by the **song position pointer**). The indicator shows the received tempo and transport state |
+| **External MIDI clock** | GOLEM follows the clock received on **all active MIDI inputs**: tempo (24 pulses per quarter note, smoothed by the **Smoothing** setting), **Start** (play from the beginning), **Stop**, **Continue** (resume from the last position, or the one given by the **song position pointer**). The indicator shows the received tempo and transport state |
 | **Send clock** | GOLEM sends its clock (24 pulses per quarter note, also while stopped so devices show the tempo), **Start** when playback starts from the beginning, **song position + Continue** when it starts elsewhere, **Stop** when it stops. Output: the device chosen for MIDI tracks (application) or the plugin's MIDI output (host software). Unavailable while following an external clock (no loop) |
 
-- Playback starts on the first pulse after Start or Continue, as on hardware.
-- Pulses rarely arrive sample-accurate (cables, drivers, Bluetooth): GOLEM smoothly corrects its tempo to stay
-  locked to the clock, without jumps or retriggered notes. It only jumps on Start, Continue, song position, or a
-  drift of more than a quarter beat.
+| **Smoothing** (1.7) | With the external clock: **Fast** (24 pulses, follows a tempo change in half a second), **Normal** (48 pulses, 1 to 2 s, default), **Stable** (96 pulses, 3 to 4 s: for a jittery clock, such as USB from a microcontroller) |
+| **Offset** (1.7) | From -50 to +50 ms: positive = GOLEM's sound later, negative = earlier (compensates output latency when two machines play together). Double-click: 0 |
+
+- Playback starts **on** the first pulse after Start or Continue, as on hardware: a note on step 1 is played
+  (1.7: it used to be skipped, playback starting just after it).
+- Pulses rarely arrive sample-accurate (cables, drivers, Bluetooth, USB): GOLEM computes the tempo from a line
+  fitted to every pulse in the **Smoothing** window (1.7), then smoothly corrects its position to stay locked to
+  the clock, without jumps or retriggered notes. It only jumps on Start, Continue, song position, or a drift of
+  more than a quarter beat.
+- With a **negative offset**, GOLEM cannot play before the received Start: it starts on the pulse and the lead
+  builds up smoothly over the next seconds. A positive offset delays the start too.
 - Delay behind the received clock: one audio block at most (1 to 10 ms depending on the device).
 - With no pulse for 0.6 s, GOLEM stops (cable unplugged, sequencer off).
 - The **FM Player** already follows GOLEM's tempo (the FM Player's "MIDI clock" setting): with external sync, its

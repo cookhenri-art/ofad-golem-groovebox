@@ -179,13 +179,20 @@ ne fait aucun calcul de plus et sa latence ne change pas. Ils sont gardés sur l
 | Réglage | Effet |
 |---|---|
 | **Tempo interne** | GOLEM joue à son propre tempo (par défaut) |
-| **Horloge MIDI externe** | GOLEM suit l'horloge reçue sur **toutes les entrées MIDI actives** : tempo (24 impulsions par noire, moyenné sur une noire), **Start** (lecture depuis le début), **Stop**, **Continue** (reprise à la dernière position, ou à celle donnée par la **position de morceau**). Le témoin affiche le tempo reçu et l'état de la lecture |
+| **Horloge MIDI externe** | GOLEM suit l'horloge reçue sur **toutes les entrées MIDI actives** : tempo (24 impulsions par noire, lissé selon le réglage **Lissage**), **Start** (lecture depuis le début), **Stop**, **Continue** (reprise à la dernière position, ou à celle donnée par la **position de morceau**). Le témoin affiche le tempo reçu et l'état de la lecture |
 | **Envoyer l'horloge** | GOLEM envoie son horloge (24 impulsions par noire, aussi à l'arrêt pour que les appareils affichent le tempo), **Start** quand la lecture part du début, **position de morceau + Continue** quand elle part d'ailleurs, **Stop** à l'arrêt. Sortie : l'appareil choisi pour les pistes MIDI (application) ou la sortie MIDI du greffon (logiciel hôte). Indisponible en suivant une horloge externe (pas de boucle) |
 
-- La lecture démarre à la première impulsion qui suit Start ou Continue, comme sur les machines.
-- Les impulsions arrivent rarement à l'échantillon près (câbles, pilotes, Bluetooth) : GOLEM corrige son tempo
-  en douceur pour rester calé sur l'horloge, sans à-coups ni notes rejouées. Il ne saute de position que sur
-  Start, Continue, la position de morceau, ou un écart de plus d'un quart de temps.
+| **Lissage** (1.7) | Avec l'horloge externe : **Rapide** (24 impulsions, suit un changement de tempo en une demi-seconde), **Normal** (48 impulsions, 1 à 2 s, par défaut), **Stable** (96 impulsions, 3 à 4 s : pour une horloge qui tremble, comme l'USB d'un microcontrôleur) |
+| **Décalage** (1.7) | De -50 à +50 ms : positif = le son de GOLEM plus tard, négatif = plus tôt (compense la latence de sortie quand deux machines jouent ensemble). Double-clic : 0 |
+
+- La lecture démarre **sur** la première impulsion qui suit Start ou Continue, comme sur les machines : la note
+  posée sur le pas 1 est jouée (1.7 : elle était sautée avant, la lecture partant juste après).
+- Les impulsions arrivent rarement à l'échantillon près (câbles, pilotes, Bluetooth, USB) : GOLEM calcule le tempo
+  sur une droite ajustée à toutes les impulsions de la fenêtre du **Lissage** (1.7), puis corrige sa position en
+  douceur pour rester calé sur l'horloge, sans à-coups ni notes rejouées. Il ne saute de position que sur Start,
+  Continue, la position de morceau, ou un écart de plus d'un quart de temps.
+- Avec un **décalage négatif**, GOLEM ne peut pas jouer avant le Start reçu : le départ se fait sur l'impulsion et
+  l'avance se met en place en douceur dans les secondes qui suivent. Un décalage positif retarde aussi le départ.
 - Retard sur l'horloge reçue : au plus un bloc audio (1 à 10 ms selon l'appareil).
 - Sans impulsion pendant 0,6 s, GOLEM s'arrête (câble débranché, séquenceur éteint).
 - Le **FM Player** suit déjà le tempo de GOLEM (réglage « Horloge MIDI » du FM Player) : avec la synchro

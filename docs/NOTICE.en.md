@@ -1476,6 +1476,11 @@ or the latency.
 - **External MIDI clock**: GOLEM follows a sequencer, drum machine or software sending MIDI clock: **tempo**,
   **Start**, **Stop**, **Continue** and **song position**. The indicator shows the received tempo. The tempo is
   smoothly corrected to stay locked, without jumps.
+- **Smoothing** (1.7): **Fast**, **Normal** (default) or **Stable**. The smoother, the steadier the tempo with a
+  jittery clock (USB from a microcontroller), and the longer a tempo change from the sequencer takes to follow
+  (half a second, 1 to 2 s, 3 to 4 s).
+- **Offset** (1.7): from -50 to +50 ms, to line GOLEM's sound up with the other machine's.
+- The note on **step 1** plays right from Start (1.7).
 - **Send clock**: GOLEM becomes the master: it sends its clock, Start, Stop and song position to the device chosen
   for MIDI tracks (or the plugin's MIDI output), so a sequencer, drum machine or FM-1 follows its tempo.
 - Details (messages, delay, stopping without clock) are in § 9 of the **MIDI implementation**.
