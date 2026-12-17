@@ -136,6 +136,11 @@ export function SequenceScreen() {
   const octa = track?.instrument === "octa";
   // v0.49 : instruments à pistes internes (Pieuvre 8, FM Player T1 à T4) : chaque ligne T joue sa note
   const laneInst = !!module?.laneNotes;
+  // 17 déc. 2026 (Henrico : « les pas ne prennent pas une vraie longueur… on ne peut pas les agrandir ») : les
+  // samplers à découpes (Cutsample, Poussière de Vinyle) montrent et tirent la durée des pas, comme la Pieuvre
+  const padModeId = (r: number) => module?.params.find((p) => p.id === `z${String(r + 1).padStart(2, "0")}_mode` || p.id === `p${String(r + 1).padStart(2, "0")}_mode`)?.id;
+  const sliceLen = !laneInst && !!module?.params.some((p) => p.id === "z01_mode" || p.id === "p01_mode");
+  const laneLen = laneInst || sliceLen;
   const showLaneRoll = laneInst && laneRoll;
   const patRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -366,6 +371,7 @@ export function SequenceScreen() {
       const len8 = Math.min(MAX_LEN8, Math.max(1, c.step - s0 + 1) * 8);
       if (len8 === last) return;
       if (!moved && octa && octaParam(`t${l + 1}_holdmode`) !== 1) showMessage(`Durée du pas : elle s'entend quand le Déclenchement de T${l + 1} est sur « Tant qu'appuyé » (page Ampli)`);
+      if (!moved && sliceLen) { const mid = padModeId(l); if (mid && octaParam(mid) === 0) showMessage(`Durée du pas : elle s'entend quand le Mode du pad ${l + 1} est sur « Porte » ou « Boucle » (en « Coup unique », la découpe joue jusqu'au bout)`); }
       moved = true; last = len8;
       void actions.seq("seqSetLength8", l, s0, len8);
     };
@@ -471,7 +477,7 @@ export function SequenceScreen() {
     if (getState().ui.paint && !(e.ctrlKey || e.metaKey)) { e.preventDefault(); startPaint(e, row, st); return; }
     // v0.47 (maj. 5 nov.) : Pieuvre 8 — les pas d'une ligne T s'allongent comme des notes : tirer le bord droit
     // d'un pas (ou la queue d'un pas long) vers la droite ou la gauche
-    if (laneInst && drum && !(e.ctrlKey || e.metaKey || e.shiftKey) && !getState().ui.selectMode) {
+    if (laneLen && drum && !(e.ctrlKey || e.metaKey || e.shiftKey) && !getState().ui.selectMode) {
       const p = getState().pattern;
       const ln = p?.lanes[row];
       if (p && ln) {
@@ -674,8 +680,8 @@ export function SequenceScreen() {
                     const ex = extras.find((e) => e.lane === r && e.step === s);
                     const classes = ["cell"];
                     if (ln.length > 0 && s >= ln.length) classes.push("cell--lane-out");
-                    if (laneInst && vel === 0 && laneHeldOrigin(ln, s) >= 0) classes.push("cell--held");
-                    if (laneInst && vel > 0) classes.push("cell--grip");
+                    if (laneLen && vel === 0 && laneHeldOrigin(ln, s) >= 0) classes.push("cell--held");
+                    if (laneLen && vel > 0) classes.push("cell--grip");
                     if (vel > 0 && (ex?.flam ?? 0) > 0) classes.push("cell--flam");
                     if (vel > 0 && ((pattern.flags[s] ?? 0) & STEP_ACCENT)) classes.push("cell--acc");
                     if (vel > 0) classes.push("cell--on");
