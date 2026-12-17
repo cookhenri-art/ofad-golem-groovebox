@@ -2897,16 +2897,18 @@ const soleil: FaceLayout = {
       id: "sound", label: "Son",
       rows: [
         [
-          { title: "Harmoniques en orbite", cols: 5, grow: 1.6, ctl: [
+          { title: "Harmoniques en orbite", cols: 8, grow: 1.6, ctl: [
             { id: "orbrate", k: "big", label: "Vitesse" }, { id: "hn", k: "small", label: "Harmoniques" }, { id: "orbspread", label: "Écart" }, { id: "orbdepth", label: "Profondeur" }, { id: "slope", label: "Pente" },
+            { id: "orbaccel", label: "Accélération" }, { id: "orbshape", k: "menu", label: "Forme" }, { id: "orbmode", k: "menu", label: "Écarts" },
           ] },
-          { title: "Essaim", cols: 5, grow: 1.6, ctl: [
-            { id: "couple", k: "big", label: "Couplage" }, { id: "swarm", k: "small", label: "Voix" }, { id: "radius", label: "Rayon" }, { id: "recov", label: "Retour" }, { id: "spread", label: "Stéréo" },
+          { title: "Essaim", cols: 6, grow: 1.6, ctl: [
+            { id: "couple", k: "big", label: "Couplage" }, { id: "swarm", k: "small", label: "Voix" }, { id: "radius", label: "Rayon" }, { id: "recov", label: "Retour" }, { id: "spread", label: "Stéréo" }, { id: "rise", label: "Montée" },
           ] },
         ],
         [
-          { title: "Courbe tournante", cols: 5, grow: 1.6, tone: "oklch(0.95 0.05 80)", ctl: [
+          { title: "Courbe tournante", cols: 8, grow: 1.6, tone: "oklch(0.95 0.05 80)", ctl: [
             { id: "drive", k: "big", label: "Distorsion" }, { id: "rot", label: "Rotation" }, { id: "bias", label: "Biais" }, { id: "scream", label: "Cri" }, { id: "phrase", k: "small", label: "Phrase" },
+            { id: "curve", k: "menu", label: "Courbe" }, { id: "driverise", label: "Montée dist." }, { id: "screamdiv", k: "small", label: "Cri ÷" },
           ] },
           { title: "Soleil (kick)", cols: 6, grow: 2, ctl: [
             { id: "pump", k: "big", label: "Pompage" }, { id: "disp", label: "Dispersion" }, { id: "dive", label: "Plongée" }, { id: "clap", label: "Claque" },
