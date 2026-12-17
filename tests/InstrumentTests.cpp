@@ -1962,6 +1962,36 @@ static void testCarteDecoupe()
     CHECK (std::abs (swapped - base) < base * 0.02, "d\xC3\xA9" "but apr\xC3\xA8s la fin : remis dans l'ordre");
     CHECK (std::abs (loop2 - base) < base * 0.02, "boucle au tempo sur sa longueur : inchang\xC3\xA9" "e");
     CHECK (std::abs (loop1 - base) > base * 0.05, "boucle au tempo sur 1 mesure : plus rapide");
+    // 17 déc. 2026 : durée de la note aux coups d'orbite (zone en boucle : Auto = jusqu'au coup suivant ; 1/32 = court)
+    {
+        CHECK (grv::instruments::card::noteLength (0, 0, 1000.0, 4000.0) < 0.0 && grv::instruments::card::noteLength (0, 2, 1000.0, 4000.0) == 1000.0 && grv::instruments::card::noteLength (4, 0, 1000.0, 4000.0) == 1000.0
+               && grv::instruments::card::noteLength (9, 1, 1000.0, 4000.0) == 16000.0, "dur\xC3\xA9" "e de la note : valeurs");
+        auto play = [&] (float dur) {
+            auto inst = createInstrument ("sampler");
+            inst->prepare (48000.0, 32);
+            inst->setSample (0, &sliceTestSample());
+            inst->setTempo (120.0);
+            auto p = defaults (d);
+            p[(size_t) d.indexOf ("orbion")] = 1.0f;
+            p[(size_t) d.indexOf ("z01_mode")] = 2.0f;
+            p[(size_t) d.indexOf ("z01_dur")] = dur;
+            std::vector<float> L (32), R (32);
+            double e = 0.0, ppq = 0.0;
+            for (int k = 0; k < 6000; ++k)
+            {
+                inst->setPosition (ppq, true);
+                ppq += 32.0 / 48000.0 * 2.0;
+                std::fill (L.begin(), L.end(), 0.0f); std::fill (R.begin(), R.end(), 0.0f);
+                inst->render (L.data(), R.data(), 32, p.data());
+                for (float x : L) e += x * x;
+            }
+            return e;
+        };
+        const auto autoE = play (0.0f), shortE = play (3.0f), quarter = play (7.0f);
+        std::printf ("  carte : dur\xC3\xA9" "e de la note en boucle : auto %.3g, 1/32 %.3g, 1/4 %.3g\n", autoE, shortE, quarter);
+        CHECK (autoE > 0.0 && shortE < autoE * 0.3, "dur\xC3\xA9" "e de la note : 1/32 plus court");
+        CHECK (std::abs (quarter - autoE) < autoE * 0.2, "dur\xC3\xA9" "e de la note : 1/4 = coup suivant (un coup par temps)");
+    }
     // l'écran sait quelle découpe joue (case 33 de l'état)
     {
         auto inst = createInstrument ("sampler");

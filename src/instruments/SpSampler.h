@@ -391,7 +391,7 @@ public:
         const auto cnt = cardCnt[(size_t) pad]++;
         const auto seed = (std::uint64_t) (slSeed >= 0 ? (int) params[slSeed] : 0);
         const auto rnd = [&] (int salt) { return orbi::hash01 ((seed * 1000003ULL + (std::uint64_t) pad * 104729ULL + (std::uint64_t) salt) * 2654435761ULL + cnt * 977ULL); };
-        if (! card::apply (cardOf (pad, params), ov, sixteenth, cnt, rnd, rat, fxo)) return;
+        if (! card::apply (cardOf (pad, params), ov, sixteenth, sixteenth * 4.0, (int) zoneP[(size_t) pad][slicer::zMode], false, cnt, rnd, rat, fxo)) return;
         if (fxo >= 0.0f) fxGate = fxo;
         { lastSlice.store ((int) pad, std::memory_order_relaxed); sliceStarts.fetch_add (1, std::memory_order_relaxed); zones[(size_t) pad].trigger (velocity, zoneP[(size_t) pad].data(), params[sp::gVelAmp] / 100.0, ov); }
         stLeft[(size_t) pad] = rat; stVel[(size_t) pad] = velocity; stOv[(size_t) pad] = ov;
@@ -606,11 +606,11 @@ private:
         {
             const auto cc = cardCnt[(size_t) s]++;
             const auto rc = [&] (int salt) { return orbi::hash01 ((seed * 1000003ULL + (std::uint64_t) s * 104729ULL + (std::uint64_t) salt) * 2654435761ULL + cc * 977ULL); };
-            if (! card::apply (cardOf (s, p), ov, gapS, cc, rc, rat, fxo)) return;
+            if (! card::apply (cardOf (s, p), ov, gapS, sr * 60.0 / std::max (40.0, bpm), (int) zoneP[(size_t) s][slicer::zMode], true, cc, rc, rat, fxo)) return;
             if (fxo >= 0.0f) fxGate = fxo;
         }
         { lastSlice.store ((int) s, std::memory_order_relaxed); sliceStarts.fetch_add (1, std::memory_order_relaxed); zones[(size_t) s].trigger (vel, zoneP[(size_t) s].data(), p[sp::gVelAmp] / 100.0, ov); }
-        orbiOff[(size_t) s] = std::max (1, (int) (sr * 15.0 / std::max (40.0, bpm)));   // pads en « Porte » ou « Boucle »
+        // 17 déc. 2026 : la durée de la note (carte) arrête la découpe ; plus de double croche fixe
         const auto st = std::max (std::clamp ((int) o[S::stutter], 0, 3), rat);
         stLeft[(size_t) s] = st; stVel[(size_t) s] = vel; stOv[(size_t) s] = ov;
         stGap[(size_t) s] = st > 0 ? std::max (16.0, gapS / (st + 1)) : 0.0;

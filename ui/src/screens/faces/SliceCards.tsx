@@ -17,7 +17,7 @@ const tr = (t: string) => (document.documentElement.lang === "en" ? translate(t)
 const zid = (z: number, name: string) => `z${z < 9 ? "0" : ""}${z + 1}_${name}`;
 const N = 16;
 /** Réglages de jeu de la carte (en plus des réglages de la zone) : actifs seulement l'Orbitorium allumé. */
-const PLAY = new Set(["speed", "dir", "ratchet", "chance", "tuneRnd", "startRnd", "gate", "trackFx", "group"]);
+const PLAY = new Set(["speed", "dir", "ratchet", "chance", "tuneRnd", "startRnd", "dur", "trackFx", "group"]);
 
 /** Tirage pondéré : [valeur, poids][] */
 function pick<T>(r: () => number, list: [T, number][]): T {
@@ -54,7 +54,7 @@ export function SliceCards({ channel, module: m }: { channel: number; module: Mo
       set(zid(z, "tune"), pick(r, [[0, 50], [-12, 8], [12, 6], [7, 8], [-5, 8], [3, 6], [5, 6], [10, 4], [-2, 4]]));
       set(zid(z, "tuneRnd"), pick(r, [[0, 85], [5, 10], [12, 5]]));
       set(zid(z, "startRnd"), pick(r, [[0, 70], [10, 15], [25, 15]]));
-      set(zid(z, "gate"), pick(r, [[100, 70], [60, 15], [30, 15]]));
+      set(zid(z, "dur"), pick(r, [[0, 70], [2, 15], [4, 15]]));   // durée : surtout Auto
     }
     if (has("orbislseed")) set("orbislseed", Math.floor(r() * 99) + 1);   // nouvel ordre pour « Hasard figé » et « Ordre mélangé »
   };
@@ -93,13 +93,14 @@ export function SliceCards({ channel, module: m }: { channel: number; module: Mo
       anchor: (Math.abs(ca) < 0.3 ? "middle" : ca > 0 ? "start" : "end") as "middle" | "start" | "end", signs, rat, ch, hue };
   });
   const c = (name: string, label: string, k?: Ctl["k"], tip?: string): Ctl => ({ id: zid(sel, name), label, k, tip });
-  // 13 déc. 2026 : rangées fixes de cinq colonnes (une liste = deux colonnes), dans l'ordre du jeu
+  // 17 déc. 2026 : rangées de cinq colonnes (une liste = deux) ; le mode de la zone à côté de la durée de la note
   const card: Ctl[] = [
     c("tune", "Hauteur"), c("start", "Début"), c("end", "Fin"), c("level", "Niveau"), c("pan", "Pan"),
-    c("dir", "Sens à chaque coup", "menu", "Comme la zone, un coup sur deux à l'envers (alterné), ou au hasard figé"), c("speed", "Vitesse", "menu", "×0,5 et ×0,75 : plus lent et plus grave ; ×2 : plus rapide et plus aigu ; Freinage : la découpe ralentit jusqu'au coup suivant"), c("chance", "Chance", undefined, "Chance que la découpe joue quand elle est appelée"),
-    c("ratchet", "Répétitions", "menu", "La découpe est rejouée 2, 3 ou 4 fois dans le temps du coup"), c("reverse", "Inversé", "menu"), c("gate", "Porte", undefined, "Part du temps du coup pendant laquelle la découpe joue : petit = haché"),
-    c("tuneRnd", "Hauteur hasard", undefined, "Plage de demi-tons tirée au sort à chaque coup (figée par la graine)"), c("startRnd", "Début hasard", undefined, "Le début est déplacé au hasard à chaque coup (figé par la graine)"), c("attack", "Fondu entrée"), c("release", "Fondu sortie"), c("sendA", "Envoi A"),
-    c("fx", "Effet", "menu"), c("sendB", "Envoi B"), c("trackFx", "Effets de piste", "menu", "Oui : passe dans les effets de la piste ; Non : passe à côté ; Hasard figé : un coup sur deux environ"),
+    c("mode", "Mode de la zone", "menu", "Coup unique : la découpe joue jusqu'au bout. Porte : elle sonne tant que le pad est tenu (à l'orbite : la durée de la note). Boucle : elle tourne en boucle pendant ce temps"), c("dur", "Durée de la note", "menu", "Combien de temps la découpe sonne à chaque coup d'orbite. Auto : en coup unique, jusqu'au bout de la découpe ; en porte ou en boucle, jusqu'au coup suivant. Ou une valeur de note : 1/16, 1/8, 1/4… La fin suit le fondu de sortie de la zone"), c("chance", "Chance", undefined, "Chance que la découpe joue quand elle est appelée"),
+    c("dir", "Sens à chaque coup", "menu", "Comme la zone, un coup sur deux à l'envers (alterné), ou au hasard figé"), c("speed", "Vitesse", "menu", "×0,5 et ×0,75 : plus lent et plus grave ; ×2 : plus rapide et plus aigu ; Freinage : la découpe ralentit jusqu'au coup suivant"), c("sendA", "Envoi A"),
+    c("ratchet", "Répétitions", "menu", "La découpe est rejouée 2, 3 ou 4 fois dans le temps du coup"), c("reverse", "Inversé", "menu"), c("sendB", "Envoi B"),
+    c("tuneRnd", "Hauteur hasard", undefined, "Plage de demi-tons tirée au sort à chaque coup (figée par la graine)"), c("startRnd", "Début hasard", undefined, "Le début est déplacé au hasard à chaque coup (figé par la graine)"), c("attack", "Fondu entrée"), c("release", "Fondu sortie"),
+    c("fx", "Effet", "menu"), c("trackFx", "Effets de piste", "menu", "Oui : passe dans les effets de la piste ; Non : passe à côté ; Hasard figé : un coup sur deux environ"),
     c("group", "Groupe", "menu", "Les découpes d'un même groupe se coupent (comme charleys ouvert et fermé), en jeu indépendant"), c("lock", "Cadenas", "menu", "Verrouillée : « Nouveau tirage » ne la change pas"),
   ].filter((x) => has(x.id))
     // 13 déc. 2026 (Henrico) : le jeu de la carte n'agit que l'Orbitorium allumé ; éteint, la zone joue ses réglages d'échantillon
@@ -117,8 +118,9 @@ export function SliceCards({ channel, module: m }: { channel: number; module: Mo
             <li>{tr("Les orbites (le dessin à gauche) donnent le rythme. Sans orbite, rien ne joue : choisissez un préréglage plus bas, ou réglez des coups sur une orbite.")}</li>
             <li>{tr("À chaque coup, l'orbite appelle une découpe : toujours la même (Fixe), la suivante (Suite), ou au hasard figé (même tirage à chaque tour).")}</li>
             <li>{tr("La découpe joue alors avec SA carte : hauteur, début et fin, sens, vitesse, répétitions, chance, porte, effet, envois A et B.")}</li>
-            <li>{tr("Un seul endroit par réglage : Hauteur, Début, Fin, Niveau, Pan, Inversé, Fondus, Effet et Envois sont ceux de la zone (onglet Échantillon). Vitesse, Répétitions, Chance, Hasard, Porte et Groupe s'ajoutent pour le jeu. L'orbite ne choisit que l'ordre.")}</li>
+            <li>{tr("Un seul endroit par réglage : Hauteur, Début, Fin, Niveau, Pan, Inversé, Fondus, Effet et Envois sont ceux de la zone (onglet Échantillon). Durée de la note, Vitesse, Répétitions, Chance, Hasard et Groupe s'ajoutent pour le jeu. L'orbite ne choisit que l'ordre.")}</li>
             <li>{tr("Jeu : « Indépendants » laisse sonner plusieurs découpes ensemble (échantillon musical). « Un à la fois » n'en laisse qu'une (échantillon rythmique) ; la Priorité dit laquelle garde la main.")}</li>
+            <li>{tr("Durée de la note : combien de temps la découpe sonne à chaque coup. Auto : en coup unique jusqu'au bout, en porte ou en boucle jusqu'au coup suivant. Ou une valeur de note (1/16, 1/8, 1/4…).")}</li>
             <li>{tr("Groupe : les découpes d'un même groupe se coupent entre elles, comme un charley ouvert et un fermé.")}</li>
             <li>{tr("Nouveau tirage : redistribue au hasard les cartes sans cadenas et l'ordre des découpes. La Graine retrouve un ordre. « Réinitialiser la découpe » remet une seule carte d'origine.")}</li>
             <li>{tr("Une découpe n'est jamais vide : si son début passe après sa fin, ils sont remis dans l'ordre, et elle garde au moins 30 ms d'échantillon.")}</li>
@@ -155,7 +157,7 @@ export function SliceCards({ channel, module: m }: { channel: number; module: Mo
           <span>{tr("Carte de la découpe")} {sel + 1}</span>
           <button type="button" className="slice-reset" onClick={() => resetSlice(sel)} title={tr("Remet cette découpe comme à l'origine : sa place dans l'échantillon, sa hauteur, son niveau, sans effet ni hasard")}>{tr("Réinitialiser la découpe")} {sel + 1}</button>
         </div>
-        {has("orbion") && get("orbion") < 0.5 && <p className="slice-off">{tr("Orbitorium éteint : les zones jouent leurs réglages d'échantillon. Vitesse, Répétitions, Chance, Hasard, Porte et Groupe agissent quand il est allumé.")}</p>}
+        {has("orbion") && get("orbion") < 0.5 && <p className="slice-off">{tr("Orbitorium éteint : les zones jouent leurs réglages d'échantillon. Durée, Vitesse, Répétitions, Chance, Hasard et Groupe agissent quand il est allumé.")}</p>}
         <div className="slice-card">
           {/* chaque réglage dans sa case : les listes prennent deux colonnes (la case enveloppe la zone du menu, qui
               n'était pas l'enfant direct de la grille : les listes débordaient sur les boutons voisins) */}

@@ -9222,5 +9222,16 @@
 "Fixe : toujours la même découpe. Suite : 1, 2, 3… 16 dans l'ordre. Hasard figé : au hasard, le même à chaque tour. Ordre mélangé : les 16 une fois chacune, dans un ordre tiré au sort. Le son de chaque découpe se règle sur sa carte (ses réglages de zone)": "Fixed: always the same slice. Sequence: 1, 2, 3… 16 in order. Frozen random: random, the same every loop. Shuffled order: all 16 once each, in a random order. Each slice's sound is set on its card (its zone settings)",
 "Change le hasard figé et l'ordre mélangé": "Changes the frozen random and shuffled order",
 "Orbitorium éteint": "Orbitorium off",
-"Orbitorium éteint : les zones jouent leurs réglages d'échantillon. Vitesse, Répétitions, Chance, Hasard, Porte et Groupe agissent quand il est allumé.": "Orbitorium off: zones play their sample settings. Speed, Repeats, Chance, Random, Gate and Group work when it is on."
+"Orbitorium éteint : les zones jouent leurs réglages d'échantillon. Vitesse, Répétitions, Chance, Hasard, Porte et Groupe agissent quand il est allumé.": "Orbitorium off: zones play their sample settings. Speed, Repeats, Chance, Random, Gate and Group work when it is on.",
+"Durée de la note": "Note length",
+"Mode de la zone": "Zone mode",
+"Combien de temps la découpe sonne à chaque coup d'orbite. Auto : en coup unique, jusqu'au bout de la découpe ; en porte ou en boucle, jusqu'au coup suivant. Ou une valeur de note : 1/16, 1/8, 1/4… La fin suit le fondu de sortie de la zone": "How long the slice sounds on each orbit hit. Auto: in one-shot, to the end of the slice; in gate or loop, until the next hit. Or a note value: 1/16, 1/8, 1/4… The end follows the zone's fade-out",
+"Coup unique : la découpe joue jusqu'au bout. Porte : elle sonne tant que le pad est tenu (à l'orbite : la durée de la note). Boucle : elle tourne en boucle pendant ce temps": "One-shot: the slice plays to the end. Gate: it sounds while the pad is held (with orbits: the note length). Loop: it loops during that time",
+"Durée de la note : combien de temps la découpe sonne à chaque coup. Auto : en coup unique jusqu'au bout, en porte ou en boucle jusqu'au coup suivant. Ou une valeur de note (1/16, 1/8, 1/4…).": "Note length: how long the slice sounds on each hit. Auto: one-shot to the end, gate or loop until the next hit. Or a note value (1/16, 1/8, 1/4…).",
+"Orbitorium éteint : les zones jouent leurs réglages d'échantillon. Durée, Vitesse, Répétitions, Chance, Hasard et Groupe agissent quand il est allumé.": "Orbitorium off: zones play their sample settings. Length, Speed, Repeats, Chance, Random and Group work when it is on.",
+"Un seul endroit par réglage : Hauteur, Début, Fin, Niveau, Pan, Inversé, Fondus, Effet et Envois sont ceux de la zone (onglet Échantillon). Durée de la note, Vitesse, Répétitions, Chance, Hasard et Groupe s'ajoutent pour le jeu. L'orbite ne choisit que l'ordre.": "One place per setting: Pitch, Start, End, Level, Pan, Reversed, Fades, Effect and Sends are the zone's own (Sample tab). Note length, Speed, Repeats, Chance, Random and Group are added for playing. The orbit only picks the order.",
+"Auto": "Auto",
+"Jusqu'au coup suivant": "Until the next hit",
+"Moitié de l'écart": "Half the gap",
+"1/8 pointée": "Dotted 1/8"
 }

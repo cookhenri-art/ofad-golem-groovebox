@@ -40,7 +40,7 @@ struct SliceOv
     Partagée par Cutsample et Poussière de Vinyle (même lecteur). */
 namespace card
 {
-    enum Field { speed, dir, ratchet, chance, tuneRnd, startRnd, gate, trackFx, group, lock, numFields };
+    enum Field { speed, dir, ratchet, chance, tuneRnd, startRnd, dur, trackFx, group, lock, numFields };
     inline std::string zid (int z, const char* name) { return "z" + std::string (z < 9 ? "0" : "") + std::to_string (z + 1) + "_" + name; }
     inline void addParams (ModuleDesc& m, int numZones)
     {
@@ -54,7 +54,10 @@ namespace card
             m.params.push_back (P (zid (z, "chance"), "Chance", "%", 0, 100, 100));
             m.params.push_back (P (zid (z, "tuneRnd"), "Hauteur au hasard", "dt", 0, 12, 0));
             m.params.push_back (P (zid (z, "startRnd"), "D\xC3\xA9" "but au hasard", "%", 0, 50, 0));
-            m.params.push_back (P (zid (z, "gate"), "Porte", "%", 5, 100, 100));
+            // 17 déc. 2026 (Henrico : « la durée de la note… en porte ou en boucle on ne décide pas quand ça s'arrête ») :
+            // durée de chaque coup d'orbite, en valeurs de notes (remplace la porte en %)
+            m.params.push_back (C (zid (z, "dur"), "Dur\xC3\xA9" "e de la note", { "Auto", "Jusqu'au coup suivant", "Moiti\xC3\xA9 de l'\xC3\xA9" "cart",
+                "1/32", "1/16", "1/8", "1/8 point\xC3\xA9" "e", "1/4", "1/2", "1 mesure" }));
             m.params.push_back (C (zid (z, "trackFx"), "Effets de piste", { "Oui", "Non", "Hasard fig\xC3\xA9" }));
             m.params.push_back (C (zid (z, "group"), "Groupe de coupure", { "Aucun", "1", "2", "3", "4", "5", "6", "7", "8" }));
             m.params.push_back (C (zid (z, "lock"), "Cadenas", { "Non", "Oui" }));
@@ -62,7 +65,7 @@ namespace card
             sd.id = "card" + std::to_string (z + 1);
             sd.name = "Carte " + std::to_string (z + 1);
             sd.visual = "slicecard"; sd.tab = "slicecard";
-            for (auto* id : { "speed", "dir", "ratchet", "chance", "tuneRnd", "startRnd", "gate", "trackFx", "group", "lock" }) sd.params.push_back (zid (z, id));
+            for (auto* id : { "speed", "dir", "ratchet", "chance", "tuneRnd", "startRnd", "dur", "trackFx", "group", "lock" }) sd.params.push_back (zid (z, id));
             m.sections.push_back (sd);
         }
     }
@@ -86,11 +89,37 @@ namespace card
         return true;
     }
     inline double speedMul (int v) noexcept { static constexpr double m[5] { 1.0, 0.5, 0.75, 2.0, 1.0 }; return m[std::clamp (v, 0, 4)]; }
-    /** Applique la carte c (9 valeurs) au coup : renvoie false si la chance dit « ne joue pas ».
-        gapS : écart jusqu'au coup suivant (échantillons) ; r(salt) : hasard figé de ce coup ; alt : n° du coup. */
-    template <typename R>
-    inline bool apply (const float* c, SliceOv& ov, double gapS, std::uint64_t alt, R&& r, int& ratchetOut, float& fxOut) noexcept
+    /** Durée d'un coup d'orbite (échantillons ; < 0 : la découpe joue jusqu'au bout). mode : 0 coup unique, 1 porte,
+        2 boucle. Auto : coup unique jusqu'au bout, porte et boucle jusqu'au coup suivant (jamais de boucle sans fin). */
+    inline double noteLength (int v, int mode, double gapS, double beatS) noexcept
     {
+        switch (v)
+        {
+            case 0: return mode != 0 ? gapS : -1.0;
+            case 1: return gapS;
+            case 2: return gapS * 0.5;
+            case 3: return beatS / 8.0;
+            case 4: return beatS / 4.0;
+            case 5: return beatS / 2.0;
+            case 6: return beatS * 0.75;
+            case 7: return beatS;
+            case 8: return beatS * 2.0;
+            case 9: return beatS * 4.0;
+            default: return -1.0;
+        }
+    }
+    /** Applique la carte c au coup : renvoie false si la chance dit « ne joue pas ».
+        gapS : écart jusqu'au coup suivant (échantillons) ; beatS : un temps ; mode : mode de la zone ;
+        hit : coup d'orbite (la durée ne s'applique qu'à eux : au pad, c'est le doigt ou le pas qui décide) ;
+        r(salt) : hasard figé de ce coup ; alt : n° du coup. */
+    template <typename R>
+    inline bool apply (const float* c, SliceOv& ov, double gapS, double beatS, int mode, bool hit, std::uint64_t alt, R&& r, int& ratchetOut, float& fxOut) noexcept
+    {
+        if (hit)
+        {
+            const auto len = noteLength (c != nullptr ? (int) c[dur] : 0, mode, gapS, beatS);
+            if (len > 0.0) ov.gateSamples = ov.gateSamples > 0.0 ? std::min (ov.gateSamples, std::max (16.0, len)) : std::max (16.0, len);
+        }
         if (c == nullptr) { ratchetOut = 0; fxOut = -1.0f; return true; }
         if (c[chance] < 99.5f && r (3) * 100.0 >= c[chance]) return false;
         const int sp = std::clamp ((int) c[speed], 0, 4);
@@ -100,11 +129,6 @@ namespace card
         if (sp == 4) ov.brake = std::min (ov.brake, std::exp (std::log (0.05) / std::max (64.0, gapS)));
         switch ((int) c[dir]) { case 1: if (alt & 1) ov.flip = ! ov.flip; break; case 2: if (r (7) < 0.5) ov.flip = ! ov.flip; break; default: break; }
         if (c[startRnd] > 0.5f) ov.startShift = std::min (0.9, ov.startShift + c[startRnd] / 100.0 * r (9));
-        if (c[gate] < 99.5f)
-        {
-            const double g = std::max (16.0, gapS * c[gate] / 100.0);
-            ov.gateSamples = ov.gateSamples > 0.0 ? std::min (ov.gateSamples, g) : g;
-        }
         ratchetOut = std::clamp ((int) c[ratchet], 0, 3);
         const int tf = (int) c[trackFx];
         fxOut = tf == 0 ? -1.0f : tf == 1 ? 0.0f : (r (13) < 0.5 ? 1.0f : 0.0f);
@@ -295,7 +319,7 @@ public:
                 double l, r;
                 h.player.next (rate * h.rateMul, l, r);
                 if (h.brake < 1.0) h.rateMul = std::max (0.03, h.rateMul * h.brake);   // freinage (platine qu'on arrête)
-                if (h.gateLeft >= 0.0 && ! h.releasing && (h.gateLeft -= 1.0) < 0.0) { h.releasing = true; h.fast = true; } // porte
+                if (h.gateLeft >= 0.0 && ! h.releasing && (h.gateLeft -= 1.0) < 0.0) h.releasing = true; // durée de la note : fin par le fondu de sortie de la zone
                 if (h.releasing) h.env *= h.fast ? fastRel : rel;
                 else h.env += (1.0 - h.env) * atk;
                 sl += l * h.env * h.gain;
@@ -392,7 +416,7 @@ public:
         const auto cnt = cardCnt[(size_t) pad]++;
         const auto seed = (std::uint64_t) (slSeed >= 0 ? (int) params[slSeed] : 0);
         const auto rnd = [&] (int salt) { return orbi::hash01 ((seed * 1000003ULL + (std::uint64_t) pad * 104729ULL + (std::uint64_t) salt) * 2654435761ULL + cnt * 977ULL); };
-        if (! card::apply (cardOf (pad, params), ov, sixteenth, cnt, rnd, rat, fxo)) return;
+        if (! card::apply (cardOf (pad, params), ov, sixteenth, sixteenth * 4.0, (int) zoneP[(size_t) pad][slicer::zMode], false, cnt, rnd, rat, fxo)) return;
         if (fxo >= 0.0f) fxGate = fxo;
         { lastSlice.store ((int) pad, std::memory_order_relaxed); sliceStarts.fetch_add (1, std::memory_order_relaxed); zones[(size_t) pad].trigger (velocity, zoneP[(size_t) pad].data(), params[slicer::gVelAmp] / 100.0, ov); }
         // redéclenchement : la même part rejouée N fois, à l'écart choisi (calé sur le tempo)
@@ -577,7 +601,7 @@ private:
         {
             const auto cc = cardCnt[(size_t) s]++;
             const auto rc = [&] (int salt) { return orbi::hash01 ((seed * 1000003ULL + (std::uint64_t) s * 104729ULL + (std::uint64_t) salt) * 2654435761ULL + cc * 977ULL); };
-            if (! card::apply (cardOf (s, p), ov, gapS, cc, rc, rat, fxo)) return;
+            if (! card::apply (cardOf (s, p), ov, gapS, sr * 60.0 / std::max (40.0, bpm), (int) zoneP[(size_t) s][slicer::zMode], true, cc, rc, rat, fxo)) return;
             if (fxo >= 0.0f) fxGate = fxo;
         }
         { lastSlice.store ((int) s, std::memory_order_relaxed); sliceStarts.fetch_add (1, std::memory_order_relaxed); zones[(size_t) s].trigger (vel, zoneP[(size_t) s].data(), p[slicer::gVelAmp] / 100.0, ov); }
