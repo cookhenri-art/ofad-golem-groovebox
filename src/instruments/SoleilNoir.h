@@ -36,9 +36,9 @@ namespace soleil
     enum Slot
     {
         level = 0, glide, tune, velamp,
-        hn, orbRate, orbSpread, orbDepth, slope,
-        swarm, radius, couple, recov, spread,
-        drive, rot, bias, scream, phrase,
+        hn, orbRate, orbSpread, orbDepth, slope, orbShape, orbMode, orbAccel,
+        swarm, radius, couple, rise, recov, spread,
+        drive, curve, driveRise, rot, bias, scream, screamDiv, phrase,
         kickOn, kickPat, kickFreq, kickDecay, kickDrive, kickLvl, pump, pumpMs, dive, disp, clap,
         traj, trajAmt, trajMs,
         cutoff, reso, fenv, fa, fd, fs, fr, aa, ad, as, ar,
@@ -47,6 +47,9 @@ namespace soleil
     };
 
     inline const std::vector<std::string>& trajNames() { static const std::vector<std::string> v { "Aucune", "Glissé", "Escalier", "Dépassement", "Saccade", "Chute" }; return v; }
+    inline const std::vector<std::string>& orbShapes() { static const std::vector<std::string> v { "Cosinus", "Coup qui s'éteint" }; return v; }
+    inline const std::vector<std::string>& orbModes() { static const std::vector<std::string> v { "Écart régulier", "Rapports 1·2·1,5·4·3·0,5" }; return v; }
+    inline const std::vector<std::string>& curves() { static const std::vector<std::string> v { "Mélange tournant", "Onde tournante", "Douce" }; return v; }
     inline const std::vector<std::string>& kickPats() { static const std::vector<std::string> v { "Arrêt", "Chaque temps", "Un temps sur deux" }; return v; }
 
     inline const ModuleDesc& desc()
@@ -65,22 +68,29 @@ namespace soleil
                 P ("tune", "Accord", "dt", -24, 24, 0),
                 P ("velamp", "Vél. ampli", "%", 0, 100, 30),
 
-                I ("hn", "Harmoniques", "", 4, 24, 12),
+                I ("hn", "Harmoniques", "", 1, 24, 12),
                 P ("orbrate", "Vitesse des orbites", "cyc/tps", 0.25f, 512, 2, 0.35f),
                 P ("orbspread", "Écart entre orbites", "%", 0, 100, 25),
                 P ("orbdepth", "Profondeur des orbites", "%", 0, 100, 40),
                 P ("slope", "Pente du spectre", "", 0.3f, 2.0f, 1.0f),
+                C ("orbshape", "Forme de l'orbite", orbShapes()),
+                C ("orbmode", "Rapports des orbites", orbModes()),
+                P ("orbaccel", "Accélération (octaves)", "oct", 0, 9, 0),
 
                 I ("swarm", "Voix de l'essaim", "", 1, 9, 5),
                 P ("radius", "Rayon (désaccord)", "ct", 0, 80, 18),
                 P ("couple", "Couplage", "%", 0, 100, 60),
+                P ("rise", "Montée du couplage sur la phrase", "%", 0, 100, 0),
                 P ("recov", "Retour de la cohésion", "ms", 20, 1000, 120, 0.4f),
                 P ("spread", "Écart stéréo", "%", 0, 100, 60),
 
                 P ("drive", "Distorsion", "%", 0, 100, 40),
+                C ("curve", "Courbe", curves()),
+                P ("driverise", "Montée de la distorsion sur la phrase", "%", 0, 100, 0),
                 P ("rot", "Rotation de la courbe", "tr/tps", 0, 4, 0.5f),
                 P ("bias", "Biais", "%", 0, 100, 30),
                 P ("scream", "Boucle de cri", "%", 0, 100, 0),
+                I ("screamdiv", "Cri : périodes de retard", "", 1, 6, 1),
                 I ("phrase", "Phrase", "mes.", 1, 32, 4),
 
                 C ("kickon", "Kick audible", onOff, 1),
@@ -115,9 +125,9 @@ namespace soleil
             };
             m.sections = {
                 { "global", "Global", "global", { "level", "glide", "tune", "velamp", "energy" }, "global" },
-                { "orbits", "Harmoniques en orbite", "osc", { "hn", "orbrate", "orbspread", "orbdepth", "slope" }, "osc" },
-                { "swarm", "Essaim", "osc", { "swarm", "radius", "couple", "recov", "spread" }, "osc" },
-                { "curve", "Courbe tournante", "dist", { "drive", "rot", "bias", "scream", "phrase" }, "dist" },
+                { "orbits", "Harmoniques en orbite", "osc", { "hn", "orbrate", "orbspread", "orbdepth", "slope", "orbshape", "orbmode", "orbaccel" }, "osc" },
+                { "swarm", "Essaim", "osc", { "swarm", "radius", "couple", "rise", "recov", "spread" }, "osc" },
+                { "curve", "Courbe tournante", "dist", { "drive", "curve", "driverise", "rot", "bias", "scream", "screamdiv", "phrase" }, "dist" },
                 { "sun", "Soleil (kick)", "mix", { "kickon", "kickpat", "kickfreq", "kickdecay", "kickdrive", "kicklvl", "pump", "pumpms", "dive", "disp", "clap" }, "osc" },
                 { "traj", "Trajectoires", "osc", { "traj", "trajamt", "trajms" }, "osc" },
                 { "filter", "Filtre", "filter", { "cutoff", "reso", "fenv" }, "filter" },
@@ -132,6 +142,14 @@ namespace soleil
                 m.presets.push_back ({ name, std::move (v), cat });
             };
             pr ("Init", "Init", { { "hn", 8 }, { "swarm", 1 }, { "orbdepth", 0 }, { "drive", 0 }, { "kickon", 0 }, { "pump", 0 }, { "traj", 0 }, { "cutoff", 18000 }, { "fenv", 0 } });
+            // les trois principes de départ (essais A, B, C du 12/12), retrouvables par les réglages
+            pr ("Principe A — essaim couplé", "Principes", { { "level", -8 }, { "hn", 24 }, { "slope", 1 }, { "orbdepth", 0 }, { "swarm", 7 }, { "radius", 51 }, { "couple", 46 }, { "rise", 100 }, { "recov", 120 }, { "phrase", 4 }, { "drive", 20 }, { "curve", 2 }, { "rot", 0 }, { "bias", 0 }, { "cutoff", 9000 }, { "reso", 0 }, { "fenv", 0 }, { "glide", 150 }, { "as", 100 }, { "kickfreq", 45 }, { "kickdecay", 160 }, { "kickdrive", 25 }, { "kicklvl", -1 }, { "pump", 85 }, { "pumpms", 90 }, { "dive", 0 }, { "disp", 70 }, { "clap", 0 }, { "energy", 50 } });
+            pr ("Principe B — harmoniques en orbite", "Principes", { { "level", -8 }, { "hn", 24 }, { "slope", 1 }, { "orbrate", 1 }, { "orbdepth", 100 }, { "orbshape", 1 }, { "orbmode", 1 }, { "orbaccel", 9 }, { "phrase", 10 }, { "swarm", 1 }, { "drive", 50 }, { "curve", 2 }, { "rot", 0 }, { "cutoff", 18000 }, { "reso", 0 }, { "fenv", 0 }, { "as", 100 }, { "kickfreq", 45 }, { "kickdecay", 160 }, { "kickdrive", 25 }, { "kicklvl", -1 }, { "pump", 80 }, { "pumpms", 90 }, { "dive", 0 }, { "disp", 0 }, { "clap", 0 }, { "energy", 50 } });
+            pr ("Principe C — courbe tournante et cri", "Principes", { { "level", -8 }, { "hn", 1 }, { "swarm", 1 }, { "orbdepth", 0 }, { "drive", 100 }, { "curve", 1 }, { "driverise", 100 }, { "rot", 0.5f }, { "scream", 100 }, { "screamdiv", 3 }, { "phrase", 2 }, { "cutoff", 18000 }, { "reso", 0 }, { "fenv", 0 }, { "glide", 10 }, { "as", 100 }, { "kickfreq", 45 }, { "kickdecay", 160 }, { "kickdrive", 25 }, { "kicklvl", -1 }, { "pump", 85 }, { "pumpms", 80 }, { "dive", 10.4f }, { "disp", 0 }, { "clap", 0 }, { "energy", 50 } });
+            // les trois mélanges de départ (essais G, H, I) : pour l'exploration et les sons atypiques
+            pr ("Mélange G — essaim d'harmoniques", "Principes", { { "level", -8 }, { "hn", 12 }, { "slope", 1 }, { "orbrate", 1 }, { "orbdepth", 100 }, { "orbshape", 1 }, { "orbmode", 1 }, { "orbaccel", 8 }, { "phrase", 10 }, { "swarm", 5 }, { "radius", 51 }, { "couple", 46 }, { "rise", 100 }, { "recov", 120 }, { "drive", 32 }, { "curve", 2 }, { "cutoff", 9000 }, { "reso", 0 }, { "fenv", 0 }, { "as", 100 }, { "kickfreq", 45 }, { "kickdecay", 160 }, { "kickdrive", 25 }, { "kicklvl", -1 }, { "pump", 85 }, { "pumpms", 90 }, { "dive", 0 }, { "disp", 70 }, { "clap", 0 }, { "energy", 50 } });
+            pr ("Mélange H — essaim dans la courbe", "Principes", { { "level", -8 }, { "hn", 1 }, { "orbdepth", 0 }, { "swarm", 7 }, { "radius", 51 }, { "couple", 46 }, { "rise", 100 }, { "recov", 120 }, { "drive", 100 }, { "curve", 1 }, { "driverise", 100 }, { "rot", 0.5f }, { "phrase", 2 }, { "cutoff", 18000 }, { "reso", 0 }, { "fenv", 0 }, { "as", 100 }, { "kickfreq", 45 }, { "kickdecay", 160 }, { "kickdrive", 25 }, { "kicklvl", -1 }, { "pump", 85 }, { "pumpms", 90 }, { "dive", 8 }, { "disp", 70 }, { "clap", 0 }, { "energy", 50 } });
+            pr ("Mélange I — orbites dans la courbe", "Principes", { { "level", -8 }, { "hn", 24 }, { "slope", 1 }, { "orbrate", 1 }, { "orbdepth", 100 }, { "orbshape", 1 }, { "orbmode", 1 }, { "orbaccel", 9 }, { "phrase", 10 }, { "swarm", 1 }, { "drive", 50 }, { "curve", 1 }, { "driverise", 100 }, { "rot", 0.5f }, { "cutoff", 18000 }, { "reso", 0 }, { "fenv", 0 }, { "as", 100 }, { "kickfreq", 45 }, { "kickdecay", 160 }, { "kickdrive", 25 }, { "kicklvl", -1 }, { "pump", 80 }, { "pumpms", 90 }, { "dive", 6 }, { "disp", 0 }, { "clap", 0 }, { "energy", 50 } });
             // psytrance
             pr ("Full-on roulante", "Psytrance", { { "level", -10 }, { "hn", 14 }, { "orbrate", 4 }, { "orbdepth", 35 }, { "swarm", 3 }, { "radius", 9 }, { "couple", 80 }, { "drive", 45 }, { "rot", 0.5f }, { "bias", 25 }, { "kickfreq", 52 }, { "pump", 75 }, { "pumpms", 150 }, { "dive", 2 }, { "disp", 45 }, { "clap", 30 }, { "cutoff", 900 }, { "reso", 35 }, { "fenv", 55 }, { "fd", 150 }, { "fs", 0 }, { "ad", 180 }, { "as", 0 }, { "energy", 55 } });
             pr ("Psy sombre", "Psytrance", { { "level", -10 }, { "hn", 18 }, { "slope", 1.3f }, { "orbrate", 1 }, { "orbspread", 40 }, { "orbdepth", 60 }, { "swarm", 5 }, { "radius", 14 }, { "couple", 45 }, { "drive", 55 }, { "rot", 0.25f }, { "bias", 45 }, { "scream", 30 }, { "kickfreq", 50 }, { "pump", 55 }, { "dive", 3 }, { "disp", 60 }, { "cutoff", 1400 }, { "reso", 40 }, { "fenv", 45 }, { "energy", 50 } });
@@ -237,7 +255,7 @@ public:
         cri.fill (0.0f); criW = 0; dcL = dcR = dcLx = dcRx = 0.0;
         kickAge = 1.0e9; kickPh = 0.0; lastBeatInt = -1; updCount = 0; sinceStart = 1.0e9;
         pitch = 60.0; pitchSet = false; tail = 0; bend = bendT = 0.0;
-        pumpEnv = 0.0; scatter = 0.0;
+        pumpEnv = 0.0; scatter = 0.0; orbPh.fill (0.0); lastSweep = 0.0; updN = 64;
     }
 
     void noteOn (int note, float velocity) noexcept override
@@ -287,7 +305,7 @@ public:
     }
 
 private:
-    static constexpr int criSize = 2048;
+    static constexpr int criSize = 8192;
 
     void removeHeld (int note) noexcept
     {
@@ -296,26 +314,41 @@ private:
         heldN = w;
     }
 
-    /** Reconstruit la forme d'onde (512 points) : harmoniques dont l'amplitude suit son orbite. */
-    void buildTable (std::array<float, soleil::tabN>& out, const float* p, double f0, double e) const noexcept
+    /** Reconstruit la forme d'onde (512 points) : harmoniques dont l'amplitude suit son orbite.
+        step = nombre d'échantillons depuis la dernière reconstruction ; sweep = place dans la phrase (0..1). */
+    void buildTable (std::array<float, soleil::tabN>& out, const float* p, double f0, double e, int step, double sweep) noexcept
     {
         using namespace soleil;
         const auto& st = sinTab();
-        const int H = std::clamp ((int) p[hn], 4, maxHarm);
+        const int H = std::clamp ((int) p[hn], 1, maxHarm);
         const auto maxK = std::max (1, (int) (0.42 * sr / std::max (20.0, f0 * (1.0 + p[radius] / 600.0))));
         const int K = std::min (H, maxK);
         const double depth = std::clamp (p[orbDepth] / 100.0 * (0.5 + 0.5 * e), 0.0, 1.0);
-        const double rate = p[orbRate] * e, spreadR = p[orbSpread] / 100.0;
+        const double sw = std::sin (kPi * sweep);
+        const double accel = std::pow (2.0, p[orbAccel] * sw * sw);   // vitesse des orbites : ×1 → ×2^accélération → ×1
+        const double rate = p[orbRate] * e * accel, spreadR = p[orbSpread] / 100.0;
+        const bool ratios = (int) p[orbMode] == 1, pluck = (int) p[orbShape] == 1;
+        const bool accum = p[orbAccel] > 0.01f;
         const double sl = p[slope];
+        static constexpr double r6[6] { 1.0, 2.0, 1.5, 4.0, 3.0, 0.5 };
         double refSq = 0.0;
         for (int k = 1; k <= H; ++k) refSq += std::pow ((double) k, -2.0 * sl);
         const double norm = 0.55 / std::sqrt (std::max (1.0e-9, 0.5 * refSq));
+        const double dBeatStep = std::max (40.0, bpm) / 60.0 / sr * step;
+        if (sweep < lastSweep) std::fill (orbPh.begin(), orbPh.end(), 0.0);   // nouvelle phrase : les orbites repartent
+        lastSweep = sweep;
         float amp[maxHarm + 1];
         for (int k = 1; k <= K; ++k)
         {
-            const double rk = rate * (1.0 + (k - 1) * spreadR);
-            const double phase = kTwoPi * (rk * beat + 0.37 * k);
-            const double g = (1.0 - depth) + depth * (0.5 + 0.5 * std::cos (phase));
+            const double ratio = ratios ? r6[(k - 1) % 6] / (1.0 + (k - 1) / 6) : 1.0 + (k - 1) * spreadR;
+            const double rk = rate * ratio;
+            double cyc;
+            if (accum) { orbPh[(size_t) k] += rk * dBeatStep; cyc = orbPh[(size_t) k] + 0.37 * k; }
+            else cyc = rk * beat + 0.37 * k;
+            double g;
+            if (pluck) g = std::exp (-5.0 * (cyc - std::floor (cyc)));
+            else g = 0.5 + 0.5 * std::cos (kTwoPi * cyc);
+            g = (1.0 - depth) + depth * g;
             amp[k] = (float) (std::pow ((double) k, -sl) * g * norm);
         }
         for (int j = 0; j < tabN; ++j)
@@ -364,6 +397,10 @@ private:
         const double trajT = std::max (10.0, (double) p[trajMs]) * 0.001 * sr;
         const int phraseBars = std::clamp ((int) p[phrase], 1, 32);
         const double scr = std::clamp (p[scream] / 100.0, 0.0, 1.0);
+        const double phraseBeats = 4.0 * phraseBars;
+        const double riseK = p[rise] / 100.0, riseD = p[driveRise] / 100.0;
+        const int curveT = std::clamp ((int) p[curve], 0, 2);
+        const int cDiv = std::clamp ((int) p[screamDiv], 1, 6);
 
         bool any = aenvE.isActive();
         for (int i = 0; i < n; ++i)
@@ -394,13 +431,17 @@ private:
             const double f0 = noteHz (sem);
 
             // --- forme d'onde : reconstruite toutes les 64 échantillons, fondue de l'ancienne à la nouvelle
+            const double sweepNow = std::fmod (beat, phraseBeats) / phraseBeats;
             if (updCount == 0)
             {
                 tabA = tabB;
-                buildTable (tabB, p, f0, e);
+                // plus les orbites sont rapides, plus la forme d'onde est reconstruite souvent (16 échantillons au plus serré)
+                const double orbHz = p[orbRate] * e * std::pow (2.0, (double) p[orbAccel]) * 4.0 * std::max (40.0, bpm) / 60.0 * (p[orbMode] > 0.5f ? 1.0 : 1.0 + 0.0);
+                updN = std::clamp ((int) (sr / (8.0 * std::max (1.0, orbHz))) / 8 * 8, 16, updEvery);
+                buildTable (tabB, p, f0, e, updN, sweepNow);
             }
-            const float xf = (float) updCount / (float) updEvery;
-            if (++updCount >= updEvery) updCount = 0;
+            const float xf = (float) updCount / (float) updN;
+            if (++updCount >= updN) updCount = 0;
 
             // --- essaim couplé (champ moyen)
             double C = 0.0, S = 0.0;
@@ -411,7 +452,8 @@ private:
                 sn[k] = (float) fastSin2Pi (a); cs[k] = (float) fastSin2Pi (a + 0.25);
                 C += cs[k]; S += sn[k];
             }
-            const double Keff = coupleK * (1.0 - scatter * (p[disp] / 100.0));
+            const double kSweep = (1.0 - riseK) + riseK * (0.0125 + 0.9875 * sweepNow * sweepNow);
+            const double Keff = coupleK * kSweep * (1.0 - scatter * (p[disp] / 100.0));
             const double invM = 1.0 / M;
             double sumL = 0.0, sumR = 0.0;
             const double wide = p[spread] / 100.0 * 0.7;
@@ -439,47 +481,55 @@ private:
             xl = fL.process (xl, fc, rs, sr).low;
             xr = fR.process (xr, fc, rs, sr).low;
 
-            // --- courbe tournante
+            // --- courbe tournante (trois courbes : mélange doux / replié, onde tournante, douce)
             const double th = kTwoPi * (p[rot] * e) * beat;
-            const double mixC = 0.5 + 0.5 * std::sin (th);
-            const double bs = p[bias] / 100.0 * 0.6 * std::cos (th);
-            const double dEff = std::clamp (p[drive] / 100.0 * e + p[clap] / 100.0 * clapEnv * 0.7, 0.0, 1.5);
-            const double g = 1.0 + 18.0 * dEff * dEff + 2.0 * dEff;
-            if (dEff > 1.0e-4)
+            const double riseDv = (1.0 - riseD) + riseD * sweepNow;
+            const double dd = std::clamp (p[drive] / 100.0 * e * riseDv + p[clap] / 100.0 * clapEnv * 0.7, 0.0, 1.5);
+            if (curveT == 1)
             {
-                const double b0 = fastTanh (bs);
-                const auto ws = [&] (double x)
+                // la courbe de distorsion est une onde qui tourne : 0,7 sin(d·π·x + θ) + 0,3 sin(2·d·π·x − 2θ)
+                const double depthC = 0.6 + 2.4 * dd;
+                const auto wave = [&] (double x) { const double a = x * 1.28; return (0.7 * std::sin (depthC * kPi * a + th) + 0.3 * std::sin (2.0 * depthC * kPi * a - 2.0 * th)) * 0.9; };
+                xl = wave (xl); xr = wave (xr);
+            }
+            else if (dd > 1.0e-4)
+            {
+                const double g = 1.0 + 18.0 * dd * dd + 2.0 * dd;
+                if (curveT == 2) { xl = fastTanh (g * xl) * 0.8; xr = fastTanh (g * xr) * 0.8; }
+                else
                 {
-                    const double soft = fastTanh (g * x + bs) - b0;
-                    const double fold = std::sin (0.8 * g * x + bs) - std::sin (bs);
-                    return (1.0 - mixC) * soft + mixC * fold * 0.8;
-                };
-                xl = ws (xl) * 0.8; xr = ws (xr) * 0.8;
+                    const double mixC = 0.5 + 0.5 * std::sin (th);
+                    const double bs = p[bias] / 100.0 * 0.6 * std::cos (th);
+                    const double b0 = fastTanh (bs);
+                    const auto ws = [&] (double x)
+                    {
+                        const double soft = fastTanh (g * x + bs) - b0;
+                        const double fold = std::sin (0.8 * g * x + bs) - std::sin (bs);
+                        return (1.0 - mixC) * soft + mixC * fold * 0.8;
+                    };
+                    xl = ws (xl) * 0.8; xr = ws (xr) * 0.8;
+                }
             }
 
-            // --- boucle de cri : peigne accordé sur la note, qui monte en fin de phrase
-            double criAmt = 0.0;
+            // --- boucle de cri : peigne accordé sur la note (1 à 6 périodes de retard) ; 0,45 du retour au repos,
+            //     0,93 pendant les deux derniers temps de la phrase
             if (scr > 0.0)
             {
-                const double barPos = std::fmod (beat / 4.0, (double) phraseBars);
-                const double into = (barPos - (phraseBars - 0.5)) / 0.5;
-                criAmt = scr * std::clamp (into, 0.0, 1.0);
-            }
-            if (criAmt > 0.0 || criTail > 0)
-            {
-                const double d = std::clamp (sr / std::max (30.0, f0), 8.0, (double) criSize - 4.0);
+                const double into = std::clamp ((sweepNow * phraseBeats - (phraseBeats - 2.0)) / 2.0, 0.0, 1.0);
+                const double d = std::clamp ((double) cDiv * sr / std::max (30.0, f0), 8.0, (double) criSize - 4.0);
                 double pos = (double) criW - d; if (pos < 0.0) pos += criSize;
                 const int i0 = (int) pos; const double fr0 = pos - i0;
                 const auto at = [this] (int ix, int c) { return (double) cri[(size_t) (((ix) & (criSize - 1)) * 2 + c)]; };
                 const double yl = at (i0, 0) * (1.0 - fr0) + at (i0 + 1, 0) * fr0;
                 const double yr = at (i0, 1) * (1.0 - fr0) + at (i0 + 1, 1) * fr0;
-                const double fb = 0.93 * criAmt;
-                const double ol = fastTanh (xl + fb * yl), orr = fastTanh (xr + fb * yr);
+                const double fb = scr * (0.45 + 0.48 * into);
+                const double ol = fastTanh (1.6 * (xl + fb * yl)), orr = fastTanh (1.6 * (xr + fb * yr));
                 cri[(size_t) (criW * 2)] = (float) ol; cri[(size_t) (criW * 2 + 1)] = (float) orr;
                 criW = (criW + 1) & (criSize - 1);
-                xl = xl + (ol - xl) * std::min (1.0, criAmt * 2.0); xr = xr + (orr - xr) * std::min (1.0, criAmt * 2.0);
-                criTail = criAmt > 0.0 ? (int) (sr * 0.5) : criTail - 1;
+                xl = ol; xr = orr;
+                criTail = (int) (sr * 0.5);
             }
+            else if (criTail > 0) --criTail;
 
             // --- volume : enveloppe, vélocité, pompage
             const double ae = aenvE.next();
@@ -521,6 +571,9 @@ private:
     bool glideOn = false, pitchSet = false, isPlaying = false, fenvStart = false;
     std::array<int, 16> held {};
     std::array<double, soleil::maxSwarm> ph {};
+    std::array<double, soleil::maxHarm + 1> orbPh {};
+    double lastSweep = 0.0;
+    int updN = 64;
     std::array<float, soleil::tabN> tabA {}, tabB {};
     std::array<float, criSize * 2> cri {};
     StateFilter fL, fR;
