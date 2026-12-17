@@ -22,6 +22,7 @@ import { AccentKnob, ElektronPages, KitColumns, PadSoundKnobs, StepKeys } from "
 import { MatrixPanel, StepsEditor } from "./MatrixPanel";
 import { OctaPanel } from "./OctaPanel";
 import { WaveScanPanel } from "./WaveScanPanel";
+import { SoleilScreen } from "./SoleilPanel";
 import { OrbiterPanel, OrbWavesPanel } from "./OrbiterPanel";
 import { GlutaLane, GlutaOsc, GlutaPad } from "./GlutaPanel";
 import { GoodDocMix, GoodDocOsc, GoodDocRoute } from "./GoodDocPanel";
@@ -62,6 +63,8 @@ const CUSTOM: Record<string, (p: { channel: number; module: ModuleDesc; args: st
   vu: ({ channel }) => <FaceVu channel={channel} />,
   wavescan: ({ channel, module }) => <WaveScanPanel channel={channel} module={module} />,
   orbiter: ({ channel, module }) => <OrbiterPanel channel={channel} module={module} />,
+  // 1.8 : Soleil Noir — l'écran « éclipse » (orbites, essaim, courbe tournante)
+  soleilscreen: ({ channel, module }) => <SoleilScreen channel={channel} module={module} />,
   // v0.47 : Glutamake — pavé de la physique, écran d'un oscillateur (« glutaosc:1 »), couloir (« glutalane:a »)
   // 1.3 : Gamer Lover — téléviseur à tube qui suit la puce, cartouches de choix de la puce
   gamertv: ({ channel, module }) => <GamerTv channel={channel} module={module} />,

@@ -2896,6 +2896,7 @@ const soleil: FaceLayout = {
     {
       id: "sound", label: "Son",
       rows: [
+        [{ title: "Éclipse · les orbites des harmoniques, l'essaim et la courbe tournante, d'après les réglages", ctl: [], custom: "soleilscreen", grow: 1.6 }],
         [
           { title: "Harmoniques en orbite", cols: 8, grow: 1.6, ctl: [
             { id: "orbrate", k: "big", label: "Vitesse" }, { id: "hn", k: "small", label: "Harmoniques" }, { id: "orbspread", label: "Écart" }, { id: "orbdepth", label: "Profondeur" }, { id: "slope", label: "Pente" },
