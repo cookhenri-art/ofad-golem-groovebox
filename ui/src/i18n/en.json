@@ -9193,5 +9193,13 @@
 "Première jouée": "First played",
 "Découpe la plus basse": "Lowest slice",
 "Découpe la plus haute": "Highest slice",
-"Groupe de coupure": "Choke group"
+"Groupe de coupure": "Choke group",
+"Les orbites (le dessin à gauche) donnent le rythme. Sans orbite, rien ne joue : choisissez un préréglage plus bas, ou réglez des coups sur une orbite.": "The orbits (the drawing on the left) set the rhythm. Without an orbit nothing plays: pick a preset below, or set hits on an orbit.",
+"À chaque coup, l'orbite appelle une découpe : toujours la même (Fixe), la suivante (Suite), ou au hasard figé (même tirage à chaque tour).": "On each hit the orbit calls a slice: always the same one (Fixed), the next one (Sequence), or frozen random (same draw every loop).",
+"La découpe joue alors avec SA carte : hauteur, début et fin, sens, vitesse, répétitions, chance, porte, effet, envois A et B.": "The slice then plays with ITS card: pitch, start and end, direction, speed, repeats, chance, gate, effect, sends A and B.",
+"Les réglages de l'orbite s'ajoutent à la carte : une orbite transposée de +12 joue toutes ses découpes une octave plus haut.": "The orbit settings add to the card: an orbit transposed by +12 plays all its slices one octave higher.",
+"Jeu : « Indépendants » laisse sonner plusieurs découpes ensemble (échantillon musical). « Un à la fois » n'en laisse qu'une (échantillon rythmique) ; la Priorité dit laquelle garde la main.": "Play: “Independent” lets several slices ring together (musical sample). “One at a time” keeps only one (rhythmic sample); Priority decides which one wins.",
+"Groupe : les découpes d'un même groupe se coupent entre elles, comme un charley ouvert et un fermé.": "Group: slices in the same group cut each other, like open and closed hi-hats.",
+"Nouveau tirage : redistribue au hasard les cartes sans cadenas et l'ordre des découpes. La Graine retrouve un ordre.": "New draw: randomly redeals the unlocked cards and the slice order. The Seed recalls an order.",
+"Sur l'anneau : couleur chaude = plus aigu, froide = plus grave ; cercles autour = répétitions ; étoile pâle = peu de chance de jouer ; ↺ = à l'envers ; G = groupe ; 🔒 = cadenas.": "On the ring: warm colour = higher, cool = lower; rings around = repeats; faint star = low chance to play; ↺ = reversed; G = group; 🔒 = locked."
 }

@@ -5559,7 +5559,7 @@ html, body, #root { overflow: clip; }
 .slice-reroll { padding: 8px 14px; border-radius: 999px; border: 0; font-weight: 700; color: #1a0f05; background: linear-gradient(180deg, #ffd27a, #ff9a3a); cursor: pointer; box-shadow: 0 0 12px rgba(255, 160, 60, 0.45); }
 .slice-reroll:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .slice-cards-body { display: flex; flex-direction: column; gap: 10px; align-items: stretch; margin-top: 8px; }
-.slice-constellation { width: 420px; max-width: 100%; height: auto; align-self: center; }
+.slice-constellation { width: 460px; max-width: 100%; height: auto; align-self: center; }
 .slice-ring { fill: none; stroke: rgba(255, 210, 140, 0.25); stroke-dasharray: 3 5; }
 .slice-star { cursor: pointer; }
 .slice-star circle:first-child { stroke: rgba(255, 255, 255, 0.35); stroke-width: 1; }
@@ -5570,6 +5570,14 @@ html, body, #root { overflow: clip; }
 .slice-sign { fill: #ffcf7a; font-size: 10px; pointer-events: none; }
 .slice-center { fill: #ffcf7a; font-size: 13px; font-weight: 700; }
 .slice-center-sub { fill: rgba(255, 255, 255, 0.6); font-size: 10px; }
-.slice-card { display: grid; grid-template-columns: repeat(auto-fill, 92px); justify-content: start; gap: 8px 10px; align-items: end; grid-auto-flow: row dense; }
-.slice-card > .fc-menu { grid-column: span 2; min-width: 0; overflow: hidden; }
+.slice-card { display: grid; grid-template-columns: repeat(5, minmax(92px, 1fr)); gap: 10px 10px; align-items: end; }
+.slice-cell { min-width: 0; display: flex; justify-content: center; }
+.slice-cell--menu { grid-column: span 2; }
+.slice-cell--menu .pm-zone, .slice-cell--menu .fc-menu { width: 100%; min-width: 0; }
+.slice-cell--menu .fc-menu-box { width: 100% !important; min-width: 0; box-sizing: border-box; }
+.slice-cell--menu .fc-menu-value { font-size: 13px; }
+.slice-help { margin: 0 0 8px; font-size: 11.5px; line-height: 1.45; }
+.slice-help summary { cursor: pointer; color: #ffcf7a; font-weight: 700; }
+.slice-help ol { margin: 6px 0 4px; padding-left: 18px; max-width: 64ch; }
+.slice-help p { margin: 0; opacity: 0.85; max-width: 64ch; }
 .slice-cards-global > .fc-menu { min-width: 170px; }
