@@ -596,6 +596,7 @@ private:
         float groupScale = 1.0f;               // v0.24 (bus de groupe) : volume du groupe appliqué aux envois de ses pistes
         float muteGain = 1.0f;                 // coupure / solo de la piste, en rampe de 6 ms (le son s'arrête, traînes comprises)
         std::array<float, numInserts> fxOn { 1.0f, 1.0f, 1.0f, 1.0f }; // v0.46 : insert actif (1) / contourné (0), en fondu de 6 ms
+        float fxGateTarget = -1.0f, fxGateCur = 1.0f; // 12 déc. 2026 : porte d'effet voulue par l'instrument (-1 : aucune), en fondu de 4 ms
         grv::dsp::SvfEqStereo eqLow, eqMid, eqHigh; // égaliseur de la tranche (rien n'est calculé à plat)
         bool eqOn = false;
         std::array<float, numReturns> sendGain {};

@@ -86,11 +86,24 @@ namespace slicer
             m.params.push_back (C ("rtim", "\xC3\x89" "cart red\xC3\xA9" "cl.", { "1/64", "1/32", "1/16T", "1/16", "1/8", "1/4" }, 1));
             m.sections.insert (m.sections.begin(), SectionDesc { "slices", "D\xC3\xA9" "coupes et red\xC3\xA9" "clenchement", "global", { "slicecnt", "slicepage", "retrig", "rtim" }, "global" });
             m.sections.insert (m.sections.begin(), SectionDesc { "global", "Global", "global", { "level", "velamp", "ftype", "choke" }, "global" });
+            // 12 déc. 2026 (Henrico) : Orbitorium des découpes — l'Orbitorium rythmique, chaque orbite jouant une
+            // découpe, et ses jeux de découpe (réglages à la fin : projets plus anciens à l'arrêt, inchangés)
+            orbi::addDrumAll (m);
+            orbi::addSliceParams (m);
             return m;
         }();
         return d;
     }
 }
+
+/** 12 déc. 2026 : façon de jouer un coup (Orbitorium des découpes) ; par défaut, la zone telle qu'elle est réglée. */
+struct SliceOv
+{
+    bool flip = false;          // sens inversé par rapport à la zone
+    double rateMul = 1.0;       // vitesse (et hauteur) : ×0,5, ×2… et demi-tons
+    double brake = 1.0;         // freinage : vitesse multipliée à chaque échantillon (< 1 : la lecture ralentit)
+    double gateSamples = -1.0;  // porte : la découpe s'éteint après ce nombre d'échantillons (< 0 : entière)
+};
 
 class SlicerZone
 {
@@ -101,7 +114,7 @@ public:
     bool hasSample() const noexcept { return heads[0].player.hasSample(); }
     bool isActive() const noexcept { return heads[0].player.isActive() || heads[1].player.isActive(); }
 
-    void trigger (float velocity, const float* z, double velSens) noexcept
+    void trigger (float velocity, const float* z, double velSens, const SliceOv& ov = {}) noexcept
     {
         if (! hasSample()) return;
         // la tête en cours s'efface en 3 ms : pas de clic au redéclenchement
@@ -114,11 +127,12 @@ public:
         r.end = z[slicer::zEnd] / 100.0;
         r.loopStart = r.start; r.loopEnd = r.end;
         r.loop = (int) z[slicer::zMode] == 2 ? SamplePlayer::loopForward : SamplePlayer::noLoop;
-        r.reverse = z[slicer::zReverse] > 0.5f;
+        r.reverse = (z[slicer::zReverse] > 0.5f) != ov.flip;
         h.player.start (r);
         h.env = 0.0;
         h.releasing = false;
         h.fast = false;
+        h.rateMul = ov.rateMul; h.brake = ov.brake; h.gateLeft = ov.gateSamples;
         h.gain = velocityGain (velocity, velSens);
     }
 
@@ -160,7 +174,9 @@ public:
             {
                 if (! h.player.isActive()) continue;
                 double l, r;
-                h.player.next (rate, l, r);
+                h.player.next (rate * h.rateMul, l, r);
+                if (h.brake < 1.0) h.rateMul = std::max (0.03, h.rateMul * h.brake);   // freinage (platine qu'on arrête)
+                if (h.gateLeft >= 0.0 && ! h.releasing && (h.gateLeft -= 1.0) < 0.0) { h.releasing = true; h.fast = true; } // porte
                 if (h.releasing) h.env *= h.fast ? fastRel : rel;
                 else h.env += (1.0 - h.env) * atk;
                 sl += l * h.env * h.gain;
@@ -179,7 +195,7 @@ public:
     }
 
 private:
-    struct Head { SamplePlayer player; double env = 0.0, gain = 1.0; bool releasing = false, fast = false; };
+    struct Head { SamplePlayer player; double env = 0.0, gain = 1.0, rateMul = 1.0, brake = 1.0, gateLeft = -1.0; bool releasing = false, fast = false; };
     std::array<Head, 2> heads;
     StateFilter fl, fr;
     double sr = 48000.0;
@@ -189,8 +205,23 @@ class SlicerSampler final : public Instrument
 {
 public:
     const ModuleDesc& desc() const noexcept override { return slicer::desc(); }
-    void prepare (double s, int) override { sr = s; for (auto& z : zones) z.prepare (s); }
-    void reset() noexcept override { for (auto& z : zones) z.reset(); retrigLeft.fill (0); sliced.fill (false); }
+    void prepare (double s, int) override
+    {
+        sr = s; for (auto& z : zones) z.prepare (s);
+        orbiHost.bind (slicer::desc());
+        slBase = slicer::desc().indexOf ("ob1slmode");
+        slSeed = slicer::desc().indexOf ("orbislseed");
+        hitsBase = slicer::desc().indexOf ("ob1hits");
+        orbiOn = slicer::desc().indexOf ("orbion");
+    }
+    void reset() noexcept override { for (auto& z : zones) z.reset(); retrigLeft.fill (0); sliced.fill (false); hitCount.fill (0); fxGate = 1.0f; }
+    void setPosition (double ppq, bool playing) noexcept override
+    {
+        if (playing && ! wasPlaying) hitCount.fill (0);   // le hasard figé et la « Suite » repartent du début
+        wasPlaying = playing;
+        orbiHost.setPosition (ppq, playing);
+    }
+    int status (float* out, int max) const noexcept override { return orbiHost.status (out, max); }
 
     void setSample (int index, const SampleBuffer* s) noexcept override
     {
@@ -214,6 +245,7 @@ public:
         retrigLeft[(size_t) pad] = count - 1;
         retrigVel[(size_t) pad] = velocity;
         retrigWait[(size_t) pad] = retrigInterval (params);
+        retrigOv[(size_t) pad] = {}; retrigGap[(size_t) pad] = 0.0;
     }
     void noteOff (int pad) noexcept override
     {
@@ -226,6 +258,14 @@ public:
     void render (float* L, float* R, int n, const float* p) noexcept override
     {
         params = p;
+        // 12 déc. 2026 : les orbites déclenchent les découpes au début du bloc (avant le rendu), avec leurs jeux
+        orbiHost.runK (p, n, sr, bpm, [this, p] (int k, int pad, float v, double gap) { orbiHit (p, k, pad, v, gap); });
+        // porte d'effet : seulement si une orbite qui joue a « Effets de piste » sur Non ou Hasard
+        bool gating = false;
+        if (orbiOn >= 0 && p[orbiOn] > 0.5f && slBase >= 0 && hitsBase >= 0)
+            for (int k = 0; k < orbi::numOrbits && ! gating; ++k)
+                gating = p[hitsBase + k * orbiStride()] > 0.5f && p[slBase + k * orbi::slice::numFields + orbi::slice::fx] > 0.5f;
+        internalFxGate = gating ? fxGate : -1.0f;
         const auto gain = dbToGain (p[slicer::gLevel]);
         const auto ft = std::clamp ((int) p[slicer::gFilterType], 0, 2);
         // réglages des zones (la part choisie au déclenchement remplace Début / Fin en mode découpes)
@@ -251,8 +291,8 @@ public:
                 retrigWait[(size_t) z] -= len;
                 if (retrigWait[(size_t) z] > 0.5) continue;
                 --retrigLeft[(size_t) z];
-                retrigWait[(size_t) z] += retrigInterval (p);
-                zones[(size_t) z].trigger (retrigVel[(size_t) z], zoneP[(size_t) z].data(), p[slicer::gVelAmp] / 100.0);
+                retrigWait[(size_t) z] += retrigGap[(size_t) z] > 0.0 ? retrigGap[(size_t) z] : retrigInterval (p);
+                zones[(size_t) z].trigger (retrigVel[(size_t) z], zoneP[(size_t) z].data(), p[slicer::gVelAmp] / 100.0, retrigOv[(size_t) z]);
             }
         }
     }
@@ -265,6 +305,78 @@ public:
     }
 
 private:
+    /** Écart entre les réglages de deux orbites dans la description (« ob1… » puis « ob2… » : même pas). */
+    int orbiStride() const noexcept
+    {
+        static const int st = [] { const auto& d = slicer::desc(); return d.indexOf ("ob2hits") - d.indexOf ("ob1hits"); }();
+        return st;
+    }
+
+    /** Un coup de l'Orbitorium : choisit la découpe et sa façon d'être jouée (jeux de l'orbite k), puis la lance. */
+    void orbiHit (const float* p, int k, int pad, float vel, double gapSec) noexcept
+    {
+        if (k < 0 || k >= orbi::numOrbits || slBase < 0) { noteOn (pad, vel); return; } // variation d'ensemble : telle quelle
+        namespace S = orbi::slice;
+        const float* o = p + slBase + k * S::numFields;
+        const auto cnt = hitCount[(size_t) k]++;
+        const auto seed = (std::uint64_t) (slSeed >= 0 ? (int) p[slSeed] : 0);
+        const auto rnd = [&] (int salt) { return orbi::hash01 ((seed * 1000003ULL + (std::uint64_t) k * 7919ULL + (std::uint64_t) salt) * 2654435761ULL + (std::uint64_t) cnt); };
+        // découpes jouables : les 16 zones, ou les parts de la page en mode découpes
+        const auto count = slicer::sliceCountOf (p[slicer::gSliceCount]);
+        const int N = count == 0 ? slicer::numZones : std::clamp (count - std::clamp ((int) p[slicer::gSlicePage], 0, 7) * 16, 1, 16);
+        int s = pad;
+        switch ((int) o[S::mode])
+        {
+            case 1: s = (pad + (int) (cnt % (std::uint64_t) N)) % N; break;                             // suite
+            case 2: s = std::min (N - 1, (int) (rnd (11) * N)); break;                                    // hasard figé
+            case 3:                                                                                        // mélangeur
+            {
+                std::array<int, 16> perm {};
+                for (int i = 0; i < N; ++i) perm[(size_t) i] = i;
+                for (int i = N - 1; i > 0; --i)
+                {
+                    const auto j = std::min (i, (int) (orbi::hash01 (seed * 977ULL + (std::uint64_t) k * 131ULL + (std::uint64_t) i) * (i + 1)));
+                    std::swap (perm[(size_t) i], perm[(size_t) j]);
+                }
+                s = perm[(size_t) ((pad + (int) (cnt % (std::uint64_t) N)) % N)];
+                break;
+            }
+            default: break;
+        }
+        SliceOv ov;
+        switch ((int) o[S::rev]) { case 1: ov.flip = true; break; case 2: ov.flip = (cnt % 2) == 1; break; case 3: ov.flip = rnd (23) < 0.5; break; default: break; }
+        const auto spd = (int) o[S::speed];
+        auto semis = (double) std::lround (o[S::tune]);
+        if (o[S::tuneRnd] > 0.5f) semis += (double) std::lround ((rnd (37) * 2.0 - 1.0) * o[S::tuneRnd]);
+        ov.rateMul = S::speedMul (spd) * std::exp2 (semis / 12.0);
+        const auto gapS = std::max (0.01, gapSec) * sr;
+        if (spd == 4) ov.brake = std::exp (std::log (0.05) / gapS);                // freinage : presque arrêtée au coup suivant
+        if (o[S::gate] < 99.5f) ov.gateSamples = gapS * o[S::gate] / 100.0;
+        // effets de piste : ce coup ouvre (Oui) ou ferme (Non) l'entrée des inserts
+        const auto fxm = (int) o[S::fx];
+        fxGate = fxm == 0 ? 1.0f : fxm == 1 ? 0.0f : (rnd (51) < 0.5 ? 1.0f : 0.0f);
+        // lance la découpe (comme noteOn, avec ses jeux)
+        if (s < 0 || s >= slicer::numZones) return;
+        if (p[slicer::gChoke] > 0.5f) for (int z = 0; z < slicer::numZones; ++z) if (z != s) { zones[(size_t) z].choke(); retrigLeft[(size_t) z] = 0; }
+        if (! regionFor (s, p)) return;
+        zones[(size_t) s].trigger (vel, zoneP[(size_t) s].data(), p[slicer::gVelAmp] / 100.0, ov);
+        const auto st = std::clamp ((int) o[S::stutter], 0, 3);
+        retrigVel[(size_t) s] = vel;
+        retrigOv[(size_t) s] = ov;
+        if (st > 0)
+        {
+            const auto times = st + 1;                     // ×2, ×3, ×4 : coups répétés dans l'écart
+            retrigLeft[(size_t) s] = times - 1;
+            retrigGap[(size_t) s] = std::max (16.0, gapS / times);
+        }
+        else
+        {
+            retrigLeft[(size_t) s] = slicer::retrigCountOf (p[slicer::gRetrig]) - 1;
+            retrigGap[(size_t) s] = 0.0;
+        }
+        retrigWait[(size_t) s] = retrigGap[(size_t) s] > 0.0 ? retrigGap[(size_t) s] : retrigInterval (p);
+    }
+
     /** Part jouée par un pad. Zones libres : Début / Fin de la zone ; découpes : part (page × 16 + pad) sur N. */
     bool regionFor (int pad, const float* p) noexcept
     {
@@ -294,6 +406,14 @@ private:
     std::array<double, slicer::numZones> retrigWait {};
     const float* params = nullptr; // réglages du dernier bloc (le moteur appelle render avant les notes suivantes)
     double sr = 48000.0, bpm = 120.0;
+    // 12 déc. 2026 : Orbitorium des découpes
+    orbi::DrumHost orbiHost;
+    std::array<SliceOv, slicer::numZones> retrigOv {};
+    std::array<double, slicer::numZones> retrigGap {};       // écart du bégaiement (échantillons ; 0 : celui du réglage)
+    std::array<std::uint64_t, orbi::numOrbits> hitCount {};  // coups de chaque orbite depuis le départ de la lecture
+    int slBase = -1, slSeed = -1, hitsBase = -1, orbiOn = -1;
+    float fxGate = 1.0f;
+    bool wasPlaying = false;
 };
 
 //==============================================================================

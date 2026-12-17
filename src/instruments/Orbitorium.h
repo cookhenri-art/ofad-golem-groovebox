@@ -2999,8 +2999,15 @@ namespace grv::instruments::orbi
         template <typename Hit>
         void run (const float* p, int n, double sr, double bpm, Hit&& hit) noexcept
         {
+            runK (p, n, sr, bpm, [&] (int, int pad, float v, double) { hit (pad, v); });
+        }
+        /** 12 déc. 2026 : comme run(), avec l'orbite (0 à 15 ; 200 et plus : variation d'ensemble) et l'écart jusqu'au
+            coup suivant (s) : l'Orbitorium des découpes en a besoin pour ses jeux par orbite. */
+        template <typename Hit>
+        void runK (const float* p, int n, double sr, double bpm, Hit&& hit) noexcept
+        {
             if (! present()) return;
-            r.run (p, ppq, playing, bpm, n, sr, [&] (int, int pad, float v, double) { hit (std::clamp (pad, 0, 15), v); });
+            r.run (p, ppq, playing, bpm, n, sr, [&] (int k, int pad, float v, double gap) { hit (k, std::clamp (pad, 0, 15), v, gap); });
             ppq += n / sr * std::clamp (bpm, 20.0, 400.0) / 60.0;
             if (r.centreHit) grav = 1.0;
             grav *= std::exp (-(double) n / (sr * 0.15));
@@ -3008,6 +3015,39 @@ namespace grv::instruments::orbi
         /** Gain d'un son (gravité : les autres sons baissent un instant après un coup du centre). */
         float gain (const float* p, int pad) const noexcept { return present() && pad != r.centrePad ? 1.0f - (float) (r.gravity (p) * grav) : 1.0f; }
     };
+
+    //==========================================================================================================
+    // 12 déc. 2026 (idée d'Henrico) : Orbitorium des DÉCOUPES (Cutsample, puis la Pieuvre). Chaque orbite joue une
+    // découpe ; ses « jeux » changent la façon dont elle est jouée. Réglages à la FIN (après addDrumAll), par orbite
+    // dans cet ordre (positions figées) ; valeurs par défaut : la découpe de l'orbite jouée normalement.
+    namespace slice
+    {
+        enum Field { mode = 0, rev, speed, tune, tuneRnd, gate, stutter, fx, numFields };
+        inline const std::vector<std::string>& modeNames() { static const std::vector<std::string> n { "Fixe", "Suite", "Hasard fig\xC3\xA9", "Ordre m\xC3\xA9lang\xC3\xA9" }; return n; }
+        inline const std::vector<std::string>& revNames() { static const std::vector<std::string> n { "Normal", "\xC3\x80 l'envers", "Altern\xC3\xA9", "Hasard fig\xC3\xA9" }; return n; }
+        inline const std::vector<std::string>& speedNames() { static const std::vector<std::string> n { "\xC3\x97" "1", "\xC3\x97" "0,5", "\xC3\x97" "0,75", "\xC3\x97" "2", "Freinage" }; return n; }
+        inline double speedMul (int v) noexcept { static constexpr double m[5] { 1.0, 0.5, 0.75, 2.0, 1.0 }; return m[std::clamp (v, 0, 4)]; }
+        inline const std::vector<std::string>& stutterNames() { static const std::vector<std::string> n { "Aucun", "\xC3\x97" "2", "\xC3\x97" "3", "\xC3\x97" "4" }; return n; }
+        inline const std::vector<std::string>& fxNames() { static const std::vector<std::string> n { "Oui", "Non", "Hasard fig\xC3\xA9" }; return n; }
+    }
+    inline void addSliceParams (grv::engine::ModuleDesc& m)
+    {
+        using grv::engine::P; using grv::engine::C; using grv::engine::I;
+        m.params.push_back (I ("orbislseed", "Orbitorium graine des d\xC3\xA9" "coupes", "", 0, 999, 0));
+        for (int k = 0; k < numOrbits; ++k)
+        {
+            const auto id = "ob" + std::to_string (k + 1);
+            const auto nm = k == 0 ? std::string ("Centre ") : "Orbite " + std::to_string (k) + " ";
+            m.params.push_back (C (id + "slmode", nm + "d\xC3\xA9" "coupe jou\xC3\xA9" "e", slice::modeNames(), 0));
+            m.params.push_back (C (id + "slrev", nm + "sens de lecture", slice::revNames(), 0));
+            m.params.push_back (C (id + "slspd", nm + "vitesse", slice::speedNames(), 0));
+            m.params.push_back (I (id + "sltune", nm + "transposition", "dt", -12, 12, 0));
+            m.params.push_back (I (id + "slrnd", nm + "transposition au hasard", "dt", 0, 12, 0));
+            m.params.push_back (P (id + "slgate", nm + "porte", "%", 5, 100, 100));
+            m.params.push_back (C (id + "slstut", nm + "b\xC3\xA9gaiement", slice::stutterNames(), 0));
+            m.params.push_back (C (id + "slfx", nm + "effets de piste", slice::fxNames(), 0));
+        }
+    }
 
     /** Réglages de l'Orbitorium mélodique, toutes versions, à la FIN d'une description (synthés). */
     inline void addMelodicAll (grv::engine::ModuleDesc& m) { addMelodicParams (m); addMelodicParamsV2 (m); addMelodicParamsV3 (m); addMelodicParamsV4 (m); addMelodicParamsV5 (m); addMelodicParamsV6 (m); addMelodicParamsV7 (m); addMelodicParamsV8 (m); }

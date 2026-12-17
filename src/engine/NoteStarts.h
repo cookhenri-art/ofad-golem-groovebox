@@ -7,4 +7,7 @@ namespace grv::engine
 {
     inline thread_local int internalNoteStarts = 0;
     inline thread_local float internalNoteVel = 0.0f;
+    // 12 déc. 2026 (Orbitorium des découpes) : porte d'effet. L'instrument y écrit pendant son rendu l'ouverture
+    // voulue de l'entrée des inserts de sa piste (0 fermée, 1 ouverte) ; -1 : pas de porte (inserts normaux).
+    inline thread_local float internalFxGate = -1.0f;
 }

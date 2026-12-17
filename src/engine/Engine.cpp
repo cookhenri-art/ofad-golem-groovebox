@@ -1905,12 +1905,39 @@ void Engine::renderChunk (const Graph& g, float* outL, float* outR, int n, doubl
             }
         };
         if (ch == masterChannel) stripEq();
+        // 12 déc. 2026 (Henrico) : porte d'effet. L'instrument (Orbitorium des découpes) ouvre ou ferme l'ENTRÉE des
+        // inserts coup par coup : seuls certains coups passent dans l'effet ; les traînes (écho, réverbération)
+        // continuent. Fondu de 4 ms ; sans porte (-1), la porte revient à 1 puis les inserts jouent comme avant.
+        bool gated = false;
+        float gate0 = 1.0f, gate1 = 1.0f;
+        if (ch < numTracks && (c.fxGateTarget >= 0.0f || c.fxGateCur < 1.0f))
+        {
+            const auto target = c.fxGateTarget >= 0.0f ? c.fxGateTarget : 1.0f;
+            const auto step = (float) n / (float) std::max (1.0, 0.004 * sampleRate);
+            gate0 = c.fxGateCur;
+            gate1 = target > gate0 ? std::min (target, gate0 + step) : std::max (target, gate0 - step);
+            c.fxGateCur = gate1;
+            gated = true;
+        }
         for (int i = 0; i < numInserts; ++i)
             if (auto* fx = cg.inserts[(size_t) i]; fx != nullptr)
             {
                 const auto* fp = p + insertBase + i * insertSlots;
                 const bool active = p[mixBypass1 + i] < 0.5f;
                 auto& g = c.fxOn[(size_t) i];
+                if (gated && active && g >= 1.0f)
+                {
+                    float dryL[controlBlock], dryR[controlBlock];
+                    std::copy (L, L + n, dryL); std::copy (R, R + n, dryR);
+                    const auto dg = (gate1 - gate0) * inv;
+                    for (int k = 0; k < n; ++k) { const auto w = gate0 + dg * (float) k; L[k] *= w; R[k] *= w; }
+                    if (! scReady) { sidechainFor (ch); scReady = true; }
+                    fx->setPosition (ppq, playing);
+                    fx->setSidechainSources (scPtrL, scPtrR);
+                    fx->process (L, R, n, fp, bpm);
+                    for (int k = 0; k < n; ++k) { const auto w = 1.0f - (gate0 + dg * (float) k); L[k] += dryL[k] * w; R[k] += dryR[k] * w; }
+                    continue;
+                }
                 // v0.46 fix22 : pavé vectoriel en mode effets — l'insert du principal est dosé (son
                 // direct ↔ son traité) selon le poids de son coin
                 if (ch == masterChannel && vecFxMapped[(size_t) i] && active)
@@ -2133,8 +2160,9 @@ void Engine::renderChunk (const Graph& g, float* outL, float* outR, int n, doubl
             const bool soloed = seq->getTrackSolo (t) || (og >= 1 && og <= numGroups && groupSolo[og - 1]);
             cg.instrument->setTrackSilent (seq->getTrackMute (t) || (anySolo && ! soloed));
         }
-        internalNoteStarts = 0; internalNoteVel = 0.0f;
+        internalNoteStarts = 0; internalNoteVel = 0.0f; internalFxGate = -1.0f;
         cg.instrument->render (L, R, n, c.eff.data() + instrumentBase);
+        c.fxGateTarget = internalFxGate; // 12 déc. 2026 : porte d'effet (Orbitorium des découpes)
         if (padOuts)
         {
             // pads envoyés dans un groupe : ils suivent la coupure et le solo de leur piste

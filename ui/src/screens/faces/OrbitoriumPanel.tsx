@@ -1443,6 +1443,18 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
         {v2 && ctlGroup(mel ? "Notes" : "Motif", notesGroup, motifEditor)}
         {v2 && ctlGroup("Fin de phrase", finGroup, varSelect || undefined)}
         {mel && v2 && ctlGroup("Ornements", ornGroup)}
+        {/* 12 déc. 2026 (Henrico) : Orbitorium des découpes (Cutsample) — façon de jouer la découpe de l'orbite */}
+        {!mel && has(`ob${s}slmode`) && ctlGroup("Jeux de découpe", [
+          { id: `ob${s}slmode`, k: "menu", label: "Découpe jouée", tip: "Fixe : la découpe choisie pour l'orbite. Suite : la découpe suivante à chaque coup. Hasard figé : une découpe tirée au sort (toujours la même pour une même graine). Ordre mélangé : les découpes dans un ordre mélangé, figé par la graine" },
+          { id: `ob${s}slrev`, k: "menu", label: "Sens", tip: "Normal, à l'envers, un coup sur deux à l'envers (alterné), ou au hasard figé" },
+          { id: `ob${s}slspd`, k: "menu", label: "Vitesse", tip: "×0,5 et ×0,75 : plus lent et plus grave, comme une bande ralentie ; ×2 : plus rapide et plus aigu ; Freinage : la découpe ralentit jusqu'au coup suivant, comme une platine qu'on arrête" },
+          { id: `ob${s}sltune`, label: "Transposition", tip: "Transpose la découpe (demi-tons)" },
+          { id: `ob${s}slrnd`, label: "Hasard (dt)", tip: "Plage de transposition tirée au sort à chaque coup (figée par la graine : le même tour rejoue pareil)" },
+          { id: `ob${s}slgate`, label: "Porte", tip: "Part jouée de l'écart jusqu'au coup suivant : petite valeur = découpe hachée ; 100 % = la découpe joue entière" },
+          { id: `ob${s}slstut`, k: "menu", label: "Bégaiement", tip: "La découpe est rejouée 2, 3 ou 4 fois dans l'écart jusqu'au coup suivant" },
+          { id: `ob${s}slfx`, k: "menu", label: "Effets de piste", tip: "Oui : les coups de cette orbite passent dans les effets de la piste (insert 1 et 2 : Flingueur, delay, distorsion…). Non : ils passent à côté (les traînes continuent). Hasard figé : un coup sur deux environ. Tant que toutes les orbites sont sur Oui, les effets jouent comme d'habitude" },
+          ...(has("orbislseed") ? [{ id: "orbislseed", k: "small", label: "Graine", tip: "Change le hasard figé des découpes (hasard figé, ordre mélangé, sens et transposition au hasard) pour toutes les orbites" } as Ctl] : []),
+        ] as Ctl[])}
         <div className="orbi-toggles">
           {ctls.filter((c) => c.k === "toggle").map((c) => <Control key={c.id} channel={channel} module={m} ctl={c} />)}
         </div>

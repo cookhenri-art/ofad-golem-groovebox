@@ -1890,6 +1890,25 @@ static void testOrbitoriumTousSynthes()
 }
 
 /** 29 nov. 2026 : l'Orbitorium sur toutes les boîtes à rythmes — réglages à la fin, les orbites jouent en marche. */
+/** 12 déc. 2026 : échantillon d'essai de l'Orbitorium des découpes (4 s, une attaque différente par 1/16). */
+static const SampleBuffer& sliceTestSample()
+{
+    static SampleBuffer b = []
+    {
+        SampleBuffer x;
+        x.sampleRate = 48000.0;
+        for (int i = 0; i < 192000; ++i)
+        {
+            const auto t = (double) i / 48000.0, seg = std::floor (t / 0.25), in = t - seg * 0.25;
+            const auto v = std::sin (2 * kPi * (110.0 + 20.0 * seg) * t) * 0.5 * std::exp (-in * 6.0) * (0.2 + in * 3.0 < 1.0 ? 1.0 : 0.6);
+            x.data.push_back ((float) v);
+            x.right.push_back ((float) v);
+        }
+        return x;
+    }();
+    return b;
+}
+
 static void testOrbitoriumToutesBatteries()
 {
     const std::string name = "orbitorium sur toutes les bo\xC3\xAEtes \xC3\xA0 rythmes";
@@ -1901,11 +1920,14 @@ static void testOrbitoriumToutesBatteries()
         if (base < 0) continue;
         ++n;
         const auto t = d.type;
-        CHECK (d.indexOf ("orbiensfpad") + 1 == d.indexOf ("ob1fper") && (d.indexOf ("p01_sretrig") < 0 ? (d.indexOf ("ob16fmot") == (int) d.params.size() - 1 || (d.indexOf ("ob16fmot") + 1 == d.indexOf ("p01_out") && d.params.back().id.size() > 4 && d.params.back().id.compare (d.params.back().id.size() - 4, 4, "_out") == 0)) : d.indexOf ("ob16fmot") + 1 == d.indexOf ("p01_sretrig") && d.indexOf ("kitcut") + 1 == d.indexOf ("p01_out") && d.indexOf ("p16_out") == (int) d.params.size() - 1) && d.params[(size_t) base].def == 0.0f
-               && d.params[(size_t) d.indexOf ("ob1pad")].choices.size() >= 1, (t + " : r\xC3\xA9glages \xC3\xA0 la fin, \xC3\xA0 l'arr\xC3\xAAt").c_str());
+        // 12 déc. 2026 : Cutsample (Orbitorium des découpes) : ses jeux de découpe suivent, à la fin
+        const bool slices = d.indexOf ("orbislseed") >= 0;
+        CHECK (d.indexOf ("orbiensfpad") + 1 == d.indexOf ("ob1fper") && (slices ? (d.indexOf ("ob16fmot") + 1 == d.indexOf ("orbislseed") && d.indexOf ("ob16slfx") == (int) d.params.size() - 1 && d.params[(size_t) base].def == 0.0f) : (d.indexOf ("p01_sretrig") < 0 ? (d.indexOf ("ob16fmot") == (int) d.params.size() - 1 || (d.indexOf ("ob16fmot") + 1 == d.indexOf ("p01_out") && d.params.back().id.size() > 4 && d.params.back().id.compare (d.params.back().id.size() - 4, 4, "_out") == 0)) : d.indexOf ("ob16fmot") + 1 == d.indexOf ("p01_sretrig") && d.indexOf ("kitcut") + 1 == d.indexOf ("p01_out") && d.indexOf ("p16_out") == (int) d.params.size() - 1) && d.params[(size_t) base].def == 0.0f
+               && d.params[(size_t) d.indexOf ("ob1pad")].choices.size() >= 1), (t + " : r\xC3\xA9glages \xC3\xA0 la fin, \xC3\xA0 l'arr\xC3\xAAt").c_str());
         auto energy = [&] (bool on, int* stCount) {
             auto inst = createInstrument (t);
             inst->prepare (48000.0, 32);
+            if (slices) inst->setSample (0, &sliceTestSample());
             inst->setTempo (128.0);
             auto p = defaults (d);
             p[(size_t) base] = on ? 1.0f : 0.0f;
@@ -1930,6 +1952,66 @@ static void testOrbitoriumToutesBatteries()
     }
     std::printf ("  Orbitorium des batteries sur %d instruments\n", n);
     CHECK (n >= 8, "toutes les bo\xC3\xAEtes \xC3\xA0 rythmes ont l'Orbitorium");
+}
+
+static void testOrbitoriumDecoupes()
+{
+    const std::string name = "orbitorium des d\xC3\xA9" "coupes (Cutsample)";
+    const auto& d = *[] { for (const auto* x : instrumentCatalog()) if (x->type == "sampler") return x; return (const ModuleDesc*) nullptr; }();
+    CHECK (d.indexOf ("orbion") > 0 && d.indexOf ("ob1slmode") > d.indexOf ("orbislseed") && d.indexOf ("ob2slmode") - d.indexOf ("ob1slmode") == grv::instruments::orbi::slice::numFields
+           && d.indexOf ("ob16slfx") == (int) d.params.size() - 1, "r\xC3\xA9glages des jeux de d\xC3\xA9" "coupe \xC3\xA0 la fin, dans l'ordre");
+    struct Res { double e = 0.0, eLate = 0.0; int hits = 0; float gateMin = 2.0f, gateMax = -2.0f; std::uint64_t sig = 0; };
+    auto run = [&] (std::vector<std::pair<const char*, float>> set) {
+        auto inst = createInstrument ("sampler");
+        inst->prepare (48000.0, 32);
+        inst->setTempo (120.0);
+        inst->setSample (0, &sliceTestSample());
+        auto p = defaults (d);
+        p[(size_t) d.indexOf ("orbion")] = 1.0f;
+        p[(size_t) d.indexOf ("slicecnt")] = 4.0f;     // 16 découpes égales
+        p[(size_t) d.indexOf ("ob1hits")] = 4.0f;      // le centre : 4 coups par tour de 2 mesures (des blanches)
+        p[(size_t) d.indexOf ("ob1len")] = 9.0f;
+        for (const auto& [id, v] : set) p[(size_t) d.indexOf (id)] = v;
+        std::vector<float> L (32), R (32);
+        Res r; float prev = 0.0f; double ppq = 0.0;
+        for (int b = 0; b < 12000; ++b)
+        {
+            inst->setPosition (ppq, true);
+            ppq += 32.0 / 48000.0 * 2.0;
+            std::fill (L.begin(), L.end(), 0.0f); std::fill (R.begin(), R.end(), 0.0f);
+            grv::engine::internalFxGate = -1.0f;
+            inst->render (L.data(), R.data(), 32, p.data());
+            r.gateMin = std::min (r.gateMin, grv::engine::internalFxGate); r.gateMax = std::max (r.gateMax, grv::engine::internalFxGate);
+            float pk = 0.0f;
+            for (float x : L) { if (! std::isfinite (x)) { r.e = -1.0; return r; } pk = std::max (pk, std::abs (x)); r.e += x * x; if (b > 6000) r.eLate += x * x; }
+            r.sig = r.sig * 1099511628211ULL + (std::uint64_t) std::lround (pk * 1000.0f);
+            if (pk > 0.03f && prev < 0.01f) ++r.hits;
+            prev = pk;
+        }
+        return r;
+    };
+    const auto base = run ({});
+    std::printf ("  normal : %.3g, %d attaques\n", base.e, base.hits);
+    CHECK (base.e > 1.0 && base.hits >= 8, "les d\xC3\xA9" "coupes jouent");
+    CHECK (base.gateMax < 0.0f, "sans orbite \xC2\xAB Non \xC2\xBB : pas de porte d'effet");
+    const auto suite = run ({ { "ob1slmode", 1.0f } }), hasard = run ({ { "ob1slmode", 2.0f } }), melange = run ({ { "ob1slmode", 3.0f } });
+    CHECK (suite.sig != base.sig && hasard.sig != base.sig && melange.sig != base.sig && suite.e > 0.5 && hasard.e > 0.5 && melange.e > 0.5, "suite, hasard fig\xC3\xA9 et ordre m\xC3\xA9lang\xC3\xA9 changent la d\xC3\xA9" "coupe jou\xC3\xA9" "e");
+    CHECK (run ({ { "ob1slmode", 2.0f } }).sig == hasard.sig, "hasard fig\xC3\xA9 : rejoue pareil");
+    CHECK (run ({ { "ob1slmode", 2.0f }, { "orbislseed", 7.0f } }).sig != hasard.sig, "la graine change le hasard");
+    const auto rev = run ({ { "ob1slrev", 1.0f } }), slow = run ({ { "ob1slspd", 1.0f } }), brake = run ({ { "ob1slspd", 4.0f } });
+    CHECK (rev.sig != base.sig && slow.sig != base.sig && brake.sig != base.sig && rev.e > 0.5 && slow.e > 0.5 && brake.e > 0.1, "sens, vitesse et freinage");
+    const auto gate = run ({ { "ob1slgate", 10.0f } });
+    std::printf ("  porte 10 %% : %.3g ; normal %.3g\n", gate.e, base.e);
+    CHECK (gate.e < base.e * 0.85 && gate.e > 0.01, "la porte hache la d\xC3\xA9" "coupe");
+    // bégaiement : à ×2 la découpe dure 1/8 s, chaque répétition (1/4 s) s'entend séparément
+    const auto fast = run ({ { "ob1slspd", 3.0f } }), stut = run ({ { "ob1slspd", 3.0f }, { "ob1slstut", 3.0f } });
+    std::printf ("  b\xC3\xA9gaiement \xC3\x97" "4 : %d attaques (sans : %d)\n", stut.hits, fast.hits);
+    CHECK (stut.hits >= fast.hits * 3, "le b\xC3\xA9gaiement rejoue la d\xC3\xA9" "coupe dans l'\xC3\xA9" "cart");
+    const auto fx = run ({ { "ob1slfx", 1.0f } });
+    CHECK (fx.gateMin >= 0.0f && fx.gateMax <= 0.0f + 1.0e-6f, "Effets de piste Non : la porte d'effet se ferme");
+    const auto fxr = run ({ { "ob1slfx", 2.0f } });
+    CHECK (fxr.gateMin == 0.0f && fxr.gateMax == 1.0f, "Effets de piste Hasard : la porte s'ouvre et se ferme");
+    CHECK (run ({ { "ob1sltune", 7.0f }, { "ob1slrnd", 5.0f } }).sig != base.sig, "transposition et transposition au hasard");
 }
 
 static void testOrbitorium()
@@ -5797,6 +5879,7 @@ int main (int argc, char** argv)
     testOrbitoriumMelodique();
     testOrbitoriumTousSynthes();
     testOrbitoriumToutesBatteries();
+    testOrbitoriumDecoupes();
     testGoodDoctor();
     testGoodDoctor2();
     testMicroTonnerre();

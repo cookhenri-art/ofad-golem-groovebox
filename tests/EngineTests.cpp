@@ -193,7 +193,8 @@ static void testOrbitsKeptWithSounds()
             CHECK (flagged == expected);
             if (flagged) ++orbi;
         }
-        const auto want = std::string (type) == "sampler" ? 0 : (std::string (type).rfind ("drum", 0) == 0 || std::string (type) == "kickforge") ? 330 : 545; // 4 déc. 2026 : + note, octave et rythme de chaque ligne (8 × 3), valeur A de chaque étape (8 × 3) ; 3 déc. 2026 : + « Répond à » 2e à 4e (8 × 3) ; + enchaînement et valeur B (8 × 5), retour du motif (2) ; 2 déc. 2026 : + le cercle (3 globaux, 8 × 16) ; 30 nov. 2026 : 195 + 7 globaux et 4 × 8 réglages d'orbite (« Composition ») ; 1er déc. : fin de phrase (4 par orbite) et Mon motif A / B (2 × 17)
+        // 12 déc. 2026 : Cutsample a l'Orbitorium des découpes (celui des batteries, la graine, 8 jeux par orbite)
+        const auto want = std::string (type) == "sampler" ? 330 + 1 + 16 * 8 : (std::string (type).rfind ("drum", 0) == 0 || std::string (type) == "kickforge") ? 330 : 545; // 4 déc. 2026 : + note, octave et rythme de chaque ligne (8 × 3), valeur A de chaque étape (8 × 3) ; 3 déc. 2026 : + « Répond à » 2e à 4e (8 × 3) ; + enchaînement et valeur B (8 × 5), retour du motif (2) ; 2 déc. 2026 : + le cercle (3 globaux, 8 × 16) ; 30 nov. 2026 : 195 + 7 globaux et 4 × 8 réglages d'orbite (« Composition ») ; 1er déc. : fin de phrase (4 par orbite) et Mon motif A / B (2 × 17)
         CHECK (orbi == want);
     }
     for (const auto* type : { "acid", "kickforge" })
@@ -395,6 +396,47 @@ static void testSamplesAndSwap()
     }
     CHECK (e.getSample (0, 14) == nullptr);
     e.collectGarbage (1.0e9);
+}
+
+// 12 déc. 2026 (Henrico) : porte d'effet de l'Orbitorium des découpes — une orbite sur « Effets de piste : Non »
+// passe à côté des inserts de la piste ; tant que toutes sont sur Oui, les inserts jouent comme avant
+static void testFxGate()
+{
+    auto render = [] (bool insert, float fxChoice) {
+        Engine e;
+        e.prepare (48000.0, 256);
+        CHECK (e.setInstrument (0, "sampler", 0.0));
+        auto smp = std::make_unique<SampleBuffer>();
+        smp->sampleRate = 48000.0;
+        for (int i = 0; i < 96000; ++i) { const auto v = (float) (0.4 * std::sin (2.0 * 3.141592653589793 * 220.0 * i / 48000.0)); smp->data.push_back (v); smp->right.push_back (v); }
+        e.setSample (0, 0, std::move (smp), 0.0);
+        if (insert) CHECK (e.setInsert (0, 0, "dist", 0.0));
+        auto set = [&] (const char* id, float plain) {
+            const auto g = e.findParam (0, "inst", id);
+            CHECK (g >= 0);
+            if (g >= 0) e.setParam (g, e.describe (g)->toNorm (plain));
+        };
+        set ("orbion", 1.0f); set ("ob1hits", 4.0f); set ("ob1slfx", fxChoice);
+        e.sequencer().requestPlay();
+        std::vector<float> L (256), R (256), out;
+        for (int b = 0; b < 600; ++b)
+        {
+            e.process (nullptr, nullptr, L.data(), R.data(), 256, {}, nullptr, 0);
+            out.insert (out.end(), L.begin(), L.end());
+        }
+        return out;
+    };
+    const auto dry = render (false, 0.0f), wet = render (true, 0.0f), gated = render (true, 1.0f);
+    double dWet = 0.0, dGated = 0.0, eDry = 0.0;
+    for (size_t i = 0; i < dry.size(); ++i)
+    {
+        dWet += (wet[i] - dry[i]) * (double) (wet[i] - dry[i]);
+        dGated += (gated[i] - dry[i]) * (double) (gated[i] - dry[i]);
+        eDry += dry[i] * (double) dry[i];
+    }
+    std::printf ("  porte d'effet : sans insert %.3g ; \xC3\xA9" "cart avec insert %.3g ; \xC3\xA9" "cart porte ferm\xC3\xA9" "e %.3g\n", eDry, dWet, dGated);
+    CHECK (eDry > 1.0 && dWet > eDry * 0.01);        // la distorsion change le son
+    CHECK (dGated < dWet * 0.05);                     // porte fermée : le son passe à côté de l'insert
 }
 
 static void testInserts()
@@ -2893,6 +2935,7 @@ int main()
     testSeqModSource();
     testSamplesAndSwap();
     testInserts();
+    testFxGate();
     testPadSendsAndPreFader();
     testPadFx();
     testPatternsInEngine();
