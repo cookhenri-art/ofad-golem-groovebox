@@ -2888,6 +2888,56 @@ const fievre: FaceLayout = {
   ],
 };
 
+// 1.8 : Soleil Noir — noir, or et ambre ; harmoniques en orbite, essaim, courbe tournante, kick interne
+const soleil: FaceLayout = {
+  theme: "soleil",
+  wheels: true,
+  pages: [
+    {
+      id: "sound", label: "Son",
+      rows: [
+        [
+          { title: "Harmoniques en orbite", cols: 5, grow: 1.6, ctl: [
+            { id: "orbrate", k: "big", label: "Vitesse" }, { id: "hn", k: "small", label: "Harmoniques" }, { id: "orbspread", label: "Écart" }, { id: "orbdepth", label: "Profondeur" }, { id: "slope", label: "Pente" },
+          ] },
+          { title: "Essaim", cols: 5, grow: 1.6, ctl: [
+            { id: "couple", k: "big", label: "Couplage" }, { id: "swarm", k: "small", label: "Voix" }, { id: "radius", label: "Rayon" }, { id: "recov", label: "Retour" }, { id: "spread", label: "Stéréo" },
+          ] },
+        ],
+        [
+          { title: "Courbe tournante", cols: 5, grow: 1.6, tone: "oklch(0.95 0.05 80)", ctl: [
+            { id: "drive", k: "big", label: "Distorsion" }, { id: "rot", label: "Rotation" }, { id: "bias", label: "Biais" }, { id: "scream", label: "Cri" }, { id: "phrase", k: "small", label: "Phrase" },
+          ] },
+          { title: "Soleil (kick)", cols: 6, grow: 2, ctl: [
+            { id: "pump", k: "big", label: "Pompage" }, { id: "disp", label: "Dispersion" }, { id: "dive", label: "Plongée" }, { id: "clap", label: "Claque" },
+            { stack: [{ id: "kickon", k: "toggle", label: "Kick audible" }, { id: "kickpat", k: "menu", label: "Kick sur" }] }, { id: "pumpms", k: "small", label: "Retour" },
+          ] },
+        ],
+        [
+          { title: "Kick interne", cols: 4, grow: 1.2, ctl: [{ id: "kickfreq", label: "Hauteur" }, { id: "kickdecay", label: "Longueur" }, { id: "kickdrive", label: "Saturation" }, { id: "kicklvl", label: "Niveau" }] },
+          { title: "Énergie", cols: 2, grow: 0.8, ctl: [{ id: "energy", k: "big", label: "Énergie" }] },
+          { title: "Sortie", cols: 1, grow: 0.4, ctl: [{ id: "level", k: "big", label: "Volume" }] },
+        ],
+      ],
+    },
+    {
+      id: "play", label: "Jeu et filtre",
+      rows: [
+        [
+          { title: "Trajectoires", cols: 3, grow: 1, ctl: [{ id: "traj", k: "menu", label: "Trajectoire" }, { id: "trajamt", label: "Amplitude" }, { id: "trajms", label: "Durée" }] },
+          { title: "Filtre", cols: 3, grow: 1, ctl: [{ id: "cutoff", k: "big", label: "Coupure" }, { id: "reso", label: "Résonance" }, { id: "fenv", label: "Env." }] },
+          { title: "Jeu", cols: 3, grow: 1, ctl: [{ id: "glide", k: "small", label: "Portamento" }, { id: "tune", k: "small", label: "Accord" }, { id: "velamp", label: "Vél. → volume" }] },
+        ],
+        [
+          { title: "Env. filtre", cols: 4, grow: 1.1, ctl: [{ id: "fa", k: "fader", label: "A" }, { id: "fd", k: "fader", label: "D" }, { id: "fs", k: "fader", label: "S" }, { id: "fr", k: "fader", label: "R" }] },
+          { title: "Env. ampli", cols: 4, grow: 1.1, ctl: [{ id: "aa", k: "fader", label: "A" }, { id: "ad", k: "fader", label: "D" }, { id: "as", k: "fader", label: "S" }, { id: "ar", k: "fader", label: "R" }] },
+          ARP_PANEL,
+        ],
+      ],
+    },
+  ],
+};
+
 // 1.7 : Titane Noir — anthracite, diodes rouges, écran blanc sur noir ; oscillateur 1 à quatre modes
 const titane: FaceLayout = {
   theme: "titane",
@@ -2966,4 +3016,4 @@ const titane: FaceLayout = {
   ],
 };
 
-export const FACE_LAYOUTS: Record<string, FaceLayout> = { mono, acid, drumA, drum80, drum90, poly5, polyj, hybrid, morph, pads, octa, ms20, sh101, blo, ob6, orbit, fm6, fm4, fmx, muse, hots, lyra, bitm, drumImp, drumNrv, dfam, voc16, vocstr, vocspec, vocsyn, sampler, keys, sp, gluta, gooddoc, gooddoc2, fmplayer, microton, kickforge, gamer, croc, myc, epiano, piano, gtrny, gtrel, crunch, fievre, titane };
+export const FACE_LAYOUTS: Record<string, FaceLayout> = { mono, acid, drumA, drum80, drum90, poly5, polyj, hybrid, morph, pads, octa, ms20, sh101, blo, ob6, orbit, fm6, fm4, fmx, muse, hots, lyra, bitm, drumImp, drumNrv, dfam, voc16, vocstr, vocspec, vocsyn, sampler, keys, sp, gluta, gooddoc, gooddoc2, fmplayer, microton, kickforge, gamer, croc, myc, epiano, piano, gtrny, gtrel, crunch, fievre, titane, soleil };

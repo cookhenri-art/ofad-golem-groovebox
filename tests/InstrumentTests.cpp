@@ -25,6 +25,7 @@
 #include "instruments/Blofeld.h"
 #include "instruments/Ob6.h"
 #include "instruments/FievreRouge.h"
+#include "instruments/SoleilNoir.h"
 #include "instruments/TitaneNoir.h"
 #include "instruments/Orbit.h"
 #include "instruments/Fm6.h"
@@ -3562,6 +3563,19 @@ static void testPadPolys()
                 CHECK (play ("titane", { { "routing", r }, { "satcurve", c }, { "vol", 100.0f }, { "f1mode", 4.0f }, { "reso1", 100.0f }, { "reso2", 95.0f } }, 400), "Titane Noir : montage, \xC3\xA9" "chelle et saturation");
         CHECK (play ("titane", { { "o2mode", 1.0f }, { "o2lvl", 100.0f }, { "o3lvl", 100.0f }, { "o3shape", -100.0f }, { "ring", 100.0f }, { "fmamt", 100.0f }, { "o2sync", 1.0f } }), "Titane Noir : oscillateurs 2 et 3, anneau");
         CHECK (play ("titane", { { "unison", 2.0f }, { "voices", 12.0f }, { "chmix", 100.0f }, { "dlsend", 80.0f }, { "dlfb", 95.0f }, { "rvmix", 100.0f }, { "rvdecay", 12.0f } }), "Titane Noir : unisson et effets");
+    }
+
+    // 1.8 : Soleil Noir — harmoniques en orbite, essaim couplé, courbe tournante, kick interne, trajectoires
+    CHECK (descOf ("soleil") && descOf ("soleil")->family == "Monos", "Soleil Noir au catalogue (Monos)");
+    if (descOf ("soleil"))
+    {
+        CHECK (at ("soleil", "energy") == soleil::energy && at ("soleil", "trajms") == soleil::trajMs && (int) descOf ("soleil")->params.size() >= soleil::numSlots, "Soleil Noir : positions");
+        for (int t = 0; t < 6; ++t) CHECK (play ("soleil", { { "traj", (float) t }, { "trajamt", 24.0f } }, 400), "Soleil Noir : trajectoires");
+        for (float o : { 0.25f, 4.0f, 128.0f, 512.0f }) CHECK (play ("soleil", { { "orbrate", o }, { "orbdepth", 100.0f }, { "hn", 24.0f }, { "orbspread", 100.0f } }, 400), "Soleil Noir : orbites");
+        for (float m : { 1.0f, 5.0f, 9.0f }) CHECK (play ("soleil", { { "swarm", m }, { "couple", 100.0f }, { "radius", 80.0f }, { "disp", 100.0f } }, 400), "Soleil Noir : essaim");
+        CHECK (play ("soleil", { { "drive", 100.0f }, { "rot", 4.0f }, { "bias", 100.0f }, { "scream", 100.0f }, { "phrase", 1.0f }, { "energy", 100.0f } }, 600), "Soleil Noir : courbe, cri, \xC3\x89nergie");
+        CHECK (play ("soleil", { { "kickon", 0.0f }, { "pump", 100.0f }, { "dive", 24.0f }, { "clap", 100.0f } }, 400), "Soleil Noir : kick externe (silencieux)");
+        CHECK (play ("soleil", { { "kickpat", 2.0f }, { "kickdrive", 100.0f }, { "kickfreq", 38.0f }, { "kickdecay", 500.0f }, { "reso", 100.0f }, { "glide", 400.0f } }, 600), "Soleil Noir : kick, filtre, portamento");
     }
 
     // orbiteur : trajectoires, modulations des coins, filtres, pile mono, bruit

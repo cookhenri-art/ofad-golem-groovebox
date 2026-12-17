@@ -22,6 +22,7 @@
 #include "../instruments/Ob6.h"
 #include "../instruments/FievreRouge.h"
 #include "../instruments/TitaneNoir.h"
+#include "../instruments/SoleilNoir.h"
 #include "../instruments/Fm6.h"
 #include "../instruments/Fm4.h"
 #include "../instruments/Muse.h"
@@ -105,6 +106,7 @@ namespace
             { [] { return &ob6::desc(); },     [] { return std::make_unique<Ob6Synth>(); } },
             { [] { return &fievre::desc(); },  [] { return std::make_unique<FievreRouge>(); } }, // 1.7
             { [] { return &titane::desc(); },  [] { return std::make_unique<TitaneNoir>(); } }, // 1.7
+            { [] { return &soleil::desc(); },  [] { return std::make_unique<SoleilNoir>(); } }, // 1.8
             { [] { return &orbit::desc(); },   [] { return std::make_unique<OrbitSynth>(); } },
             { [] { return &fm6::desc(); },     [] { return std::make_unique<Fm6Synth>(); } },
             { [] { return &fm4::desc(); },     [] { return std::make_unique<Fm4Synth>(); } },
