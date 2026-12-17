@@ -3576,6 +3576,20 @@ static void testPadPolys()
         CHECK (play ("soleil", { { "drive", 100.0f }, { "rot", 4.0f }, { "bias", 100.0f }, { "scream", 100.0f }, { "phrase", 1.0f }, { "energy", 100.0f } }, 600), "Soleil Noir : courbe, cri, \xC3\x89nergie");
         CHECK (play ("soleil", { { "kickon", 0.0f }, { "pump", 100.0f }, { "dive", 24.0f }, { "clap", 100.0f } }, 400), "Soleil Noir : kick externe (silencieux)");
         CHECK (play ("soleil", { { "kickpat", 2.0f }, { "kickdrive", 100.0f }, { "kickfreq", 38.0f }, { "kickdecay", 500.0f }, { "reso", 100.0f }, { "glide", 400.0f } }, 600), "Soleil Noir : kick, filtre, portamento");
+        // 12 déc. (soir) : onde de départ, harmoniques jouées, formes et écarts d'orbite, filtres, distorsion dosée,
+        // répétition des trajectoires, chaos
+        CHECK (at ("soleil", "chaosrate") == soleil::chaosRate, "Soleil Noir : positions des réglages ajoutés");
+        for (int w = 0; w < 6; ++w) for (int h = 0; h < 6; ++h)
+            CHECK (play ("soleil", { { "orbwave", (float) w }, { "harmset", (float) h }, { "hn", 24.0f }, { "orbdepth", 80.0f } }, 300), "Soleil Noir : ondes et harmoniques");
+        for (int sh = 0; sh < 7; ++sh) for (int md = 0; md < 6; ++md)
+            CHECK (play ("soleil", { { "orbshape", (float) sh }, { "orbmode", (float) md }, { "orbdepth", 100.0f }, { "orbrate", 8.0f } }, 250), "Soleil Noir : formes et écarts");
+        for (int ft = 0; ft < 8; ++ft)
+            CHECK (play ("soleil", { { "ftype", (float) ft }, { "reso", 100.0f }, { "cutoff", 300.0f }, { "fenv", 100.0f }, { "fkey", 100.0f } }, 300), "Soleil Noir : types de filtre");
+        for (int c = 0; c < 3; ++c)
+            CHECK (play ("soleil", { { "curve", (float) c }, { "drive", 100.0f }, { "dmix", 50.0f }, { "dtone", 1200.0f }, { "dlow", 200.0f } }, 300), "Soleil Noir : distorsion dosée");
+        for (int t = 6; t < 10; ++t) for (int l = 0; l < 3; ++l)
+            CHECK (play ("soleil", { { "traj", (float) t }, { "trajloop", (float) l }, { "trajamt", 12.0f }, { "trajms", 50.0f } }, 300), "Soleil Noir : trajectoires en boucle");
+        CHECK (play ("soleil", { { "chaos", 100.0f }, { "chaosrate", 0.0f }, { "drive", 50.0f } }, 600), "Soleil Noir : chaos");
     }
 
     // orbiteur : trajectoires, modulations des coins, filtres, pile mono, bruit

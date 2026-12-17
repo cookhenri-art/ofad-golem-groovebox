@@ -43,13 +43,20 @@ namespace soleil
         traj, trajAmt, trajMs,
         cutoff, reso, fenv, fa, fd, fs, fr, aa, ad, as, ar,
         energy,
+        // 12 déc. 2026 (soir, retours d'essai) : ajoutés à la fin
+        orbWave, harmSet, dMix, dTone, dLow, fType, fKey, trajLoop, chaos, chaosRate,
         numSlots
     };
 
-    inline const std::vector<std::string>& trajNames() { static const std::vector<std::string> v { "Aucune", "Glissé", "Escalier", "Dépassement", "Saccade", "Chute" }; return v; }
-    inline const std::vector<std::string>& orbShapes() { static const std::vector<std::string> v { "Cosinus", "Coup qui s'éteint" }; return v; }
-    inline const std::vector<std::string>& orbModes() { static const std::vector<std::string> v { "Écart régulier", "Rapports 1·2·1,5·4·3·0,5" }; return v; }
+    inline const std::vector<std::string>& trajNames() { static const std::vector<std::string> v { "Aucune", "Glissé", "Escalier", "Dépassement", "Saccade", "Chute", "Trille", "Vibrato qui s'ouvre", "Hasard lissé", "Montée" }; return v; }
+    inline const std::vector<std::string>& orbShapes() { static const std::vector<std::string> v { "Cosinus", "Coup qui s'éteint", "Triangle", "Rampe montante", "Porte", "Hasard figé", "Rebond" }; return v; }
+    inline const std::vector<std::string>& orbModes() { static const std::vector<std::string> v { "Écart régulier", "Rapports 1·2·1,5·4·3·0,5", "Polyrythmes 3·4·5", "Nombre d'or", "Hasard figé", "Miroir (sens inverse)" }; return v; }
     inline const std::vector<std::string>& curves() { static const std::vector<std::string> v { "Mélange tournant", "Onde tournante", "Douce" }; return v; }
+    inline const std::vector<std::string>& waves() { static const std::vector<std::string> v { "Sinus", "Triangle", "Scie", "Carré", "Impulsion", "Voix" }; return v; }
+    inline const std::vector<std::string>& harmSets() { static const std::vector<std::string> v { "Toutes", "Impaires", "Paires et fondamentale", "Octaves", "Quintes et octaves", "Premières (2, 3, 5, 7…)" }; return v; }
+    inline const std::vector<std::string>& filterTypes() { static const std::vector<std::string> v { "Passe-bas 12", "Passe-bas 24", "Passe-haut", "Passe-bande", "Réjection", "Peigne +", "Peigne −", "Voyelles" }; return v; }
+    inline const std::vector<std::string>& trajLoops() { static const std::vector<std::string> v { "Une fois", "En boucle", "Aller-retour" }; return v; }
+    inline const std::vector<std::string>& chaosRates() { static const std::vector<std::string> v { "1/16", "1/8", "1/4", "1/2", "1 mesure", "2 mesures", "4 mesures" }; return v; }
     inline const std::vector<std::string>& kickPats() { static const std::vector<std::string> v { "Arrêt", "Chaque temps", "Un temps sur deux" }; return v; }
 
     inline const ModuleDesc& desc()
@@ -122,15 +129,29 @@ namespace soleil
                 P ("ar", "Relâchement", "ms", 5, 10000, 250, 0.3f),
 
                 P ("energy", "Énergie", "%", 0, 100, 50),
+
+                // 12 déc. 2026 (soir) : onde de départ de chaque harmonique, harmoniques jouées, distorsion
+                // dosable, types de filtre, répétition des trajectoires, chaos
+                C ("orbwave", "Onde de départ", waves()),
+                C ("harmset", "Harmoniques jouées", harmSets()),
+                P ("dmix", "Mélange de la distorsion", "%", 0, 100, 100),
+                P ("dtone", "Tonalité de la distorsion", "Hz", 800, 18000, 18000, 0.3f),
+                P ("dlow", "Graves propres", "Hz", 0, 400, 0),
+                C ("ftype", "Type de filtre", filterTypes()),
+                P ("fkey", "Suivi du clavier", "%", 0, 100, 0),
+                C ("trajloop", "Répétition", trajLoops()),
+                P ("chaos", "Chaos", "%", 0, 100, 0),
+                C ("chaosrate", "Vitesse du chaos", chaosRates(), 2),
             };
             m.sections = {
                 { "global", "Global", "global", { "level", "glide", "tune", "velamp", "energy" }, "global" },
-                { "orbits", "Harmoniques en orbite", "osc", { "hn", "orbrate", "orbspread", "orbdepth", "slope", "orbshape", "orbmode", "orbaccel" }, "osc" },
+                { "orbits", "Harmoniques en orbite", "osc", { "hn", "orbrate", "orbspread", "orbdepth", "slope", "orbshape", "orbmode", "orbaccel", "orbwave", "harmset" }, "osc" },
                 { "swarm", "Essaim", "osc", { "swarm", "radius", "couple", "rise", "recov", "spread" }, "osc" },
-                { "curve", "Courbe tournante", "dist", { "drive", "curve", "driverise", "rot", "bias", "scream", "screamdiv", "phrase" }, "dist" },
+                { "curve", "Courbe tournante", "dist", { "drive", "curve", "driverise", "rot", "bias", "scream", "screamdiv", "phrase", "dmix", "dtone", "dlow" }, "dist" },
                 { "sun", "Soleil (kick)", "mix", { "kickon", "kickpat", "kickfreq", "kickdecay", "kickdrive", "kicklvl", "pump", "pumpms", "dive", "disp", "clap" }, "osc" },
-                { "traj", "Trajectoires", "osc", { "traj", "trajamt", "trajms" }, "osc" },
-                { "filter", "Filtre", "filter", { "cutoff", "reso", "fenv" }, "filter" },
+                { "traj", "Trajectoires", "osc", { "traj", "trajamt", "trajms", "trajloop" }, "osc" },
+                { "chaos", "Chaos", "osc", { "chaos", "chaosrate" }, "osc" },
+                { "filter", "Filtre", "filter", { "cutoff", "reso", "fenv", "ftype", "fkey" }, "filter" },
                 { "fenv", "Enveloppe filtre", "env", { "fa", "fd", "fs", "fr" }, "env" },
                 { "aenv", "Enveloppe ampli", "env", { "aa", "ad", "as", "ar" }, "amp" },
             };
@@ -161,7 +182,7 @@ namespace soleil
             pr ("Nappe hachée", "Hardcore", { { "level", -12 }, { "hn", 10 }, { "orbrate", 1 }, { "orbdepth", 40 }, { "swarm", 9 }, { "radius", 28 }, { "couple", 30 }, { "drive", 40 }, { "kickfreq", 56 }, { "pump", 95 }, { "pumpms", 220 }, { "dive", 4 }, { "disp", 95 }, { "recov", 220 }, { "cutoff", 2600 }, { "reso", 15 }, { "fenv", 15 }, { "aa", 300 }, { "as", 100 }, { "energy", 50 } });
             pr ("Frenchcore mélodique", "Hardcore", { { "level", -11 }, { "hn", 16 }, { "orbrate", 2 }, { "orbdepth", 20 }, { "swarm", 5 }, { "radius", 14 }, { "couple", 65 }, { "drive", 55 }, { "rot", 0.5f }, { "bias", 30 }, { "traj", 1 }, { "trajamt", 7 }, { "trajms", 60 }, { "kickfreq", 57 }, { "kickdecay", 180 }, { "kickdrive", 80 }, { "pump", 70 }, { "dive", 6 }, { "disp", 70 }, { "clap", 50 }, { "scream", 25 }, { "cutoff", 3800 }, { "reso", 25 }, { "fenv", 30 }, { "energy", 60 } });
             HubSpec hub;
-            hub.envs = 0; hub.lfos = 0; hub.slots = 0; hub.arp = true;
+            hub.envs = 1; hub.firstEnv = 1; hub.lfos = 2; hub.firstLfo = 1; hub.slots = 16; hub.arp = true; // 12 déc. (soir)
             addModHub (m, hub);
             addFactoryBank (m);
             orbi::addMelodicAll (m);
@@ -195,7 +216,16 @@ namespace soleil
             case 2: { const auto k = std::min (3, (int) (u * 4.0)); return -amt * (3 - k) / 3.0; }    // escalier
             case 3: return -amt * std::exp (-3.0 * u) * std::cos (kTwoPi * 1.25 * u);                  // dépassement
             case 4: { const auto s = (int) (u * 6.0); return amt * (1.0 - u) * (hash01 (seed + (std::uint32_t) s * 977u) * 2.0 - 1.0); } // saccade
-            default: return amt * (1.0 - u) * (1.0 - u);                                               // chute depuis le haut
+            case 5: return amt * (1.0 - u) * (1.0 - u);                                                // chute depuis le haut
+            case 6: return (((int) (u * 8.0)) & 1) ? amt : 0.0;                                       // trille : note, note + amplitude
+            case 7: return amt * u * std::sin (kTwoPi * 6.0 * u);                                      // vibrato qui s'ouvre
+            case 8:                                                                                    // hasard lissé (5 points)
+            {
+                const double x = u * 4.0; const int i = (int) x; const double f = x - i, sm = f * f * (3.0 - 2.0 * f);
+                const double a = hash01 (seed + (std::uint32_t) i * 977u) * 2.0 - 1.0, b = hash01 (seed + (std::uint32_t) (i + 1) * 977u) * 2.0 - 1.0;
+                return amt * (a + (b - a) * sm);
+            }
+            default: return amt * u * u;                                                               // montée vers le haut
         }
     }
 
@@ -243,6 +273,8 @@ public:
         fenvE.prepare (s); aenvE.prepare (s);
         pbRange = soleil::desc().indexOf ("pb_range");
         orbiHost.bind (soleil::desc());
+        hub.bind (soleil::desc()); hub.prepare (s);
+        nParams = std::min ((int) soleil::desc().params.size(), instrumentSlots);
         reset();
     }
 
@@ -256,12 +288,17 @@ public:
         kickAge = 1.0e9; kickPh = 0.0; lastBeatInt = -1; updCount = 0; sinceStart = 1.0e9;
         pitch = 60.0; pitchSet = false; tail = 0; bend = bendT = 0.0;
         pumpEnv = 0.0; scatter = 0.0; orbPh.fill (0.0); lastSweep = 0.0; updN = 64;
+        hub.reset(); firstPress = false;
+        fL2.reset(); fR2.reset(); fV1L.reset(); fV2L.reset(); fV1R.reset(); fV2R.reset();
+        comb.fill (0.0f); combW = 0; lowS.fill (0.0); toneS.fill (0.0); prevIn.fill (0.0); prevSh.fill (0.0);
     }
 
     void noteOn (int note, float velocity) noexcept override
     {
         note = std::clamp (note, 0, 127);
         const bool legato = heldN > 0;
+        if (! legato) firstPress = true;   // 12 déc. (soir) : le kick part dès l'appui (voir renderBlock)
+        hub.start (0, note, velocity >= 0.0f ? velocity : vel, legato, hubParams);
         removeHeld (note);
         if (heldN < (int) held.size()) held[(size_t) heldN++] = note;
         target = note;
@@ -277,12 +314,12 @@ public:
     {
         removeHeld (note);
         if (heldN > 0) { target = held[(size_t) (heldN - 1)]; return; }
-        fenvE.gate (false); aenvE.gate (false);
+        fenvE.gate (false); aenvE.gate (false); hub.release (0);
     }
 
-    void allNotesOff() noexcept override { heldN = 0; fenvE.gate (false); aenvE.gate (false); }
+    void allNotesOff() noexcept override { heldN = 0; fenvE.gate (false); aenvE.gate (false); hub.release (0); }
     void setTempo (double b) noexcept override { bpm = b; }
-    void setExpression (float b, float, float) noexcept override { bendT = b; }
+    void setExpression (float b, float w, float pr) noexcept override { bendT = b; hub.setExpression (b, w, pr); }
     void setPosition (double ppq, bool playing) noexcept override
     {
         orbiHost.setPosition (ppq, playing);
@@ -295,12 +332,16 @@ public:
 
     void render (float* L, float* R, int n, const float* p) noexcept override
     {
-        if (! orbiHost.needed (p)) { renderBlock (L, R, n, p); return; }
+        // blocs de 64 : modulation (LFO, enveloppe, matrice), chaos et Orbitorium à 0,7 ms près
         for (int o = 0; o < n; o += 64)
         {
             const int k = std::min (64, n - o);
-            orbiHost.run (p, k, sr, bpm, [this] (int nt, float v) { noteOn (nt, v); }, [this] (int nt) { noteOff (nt); });
-            renderBlock (L + o, R + o, k, p);
+            hubParams = p;
+            const auto* common = hub.beginBlock (p, k, bpm);
+            if (orbiHost.needed (common))
+                orbiHost.run (common, k, sr, bpm, [this] (int nt, float v) { noteOn (nt, v); }, [this] (int nt) { noteOff (nt); });
+            const auto* vp = hub.voiceParams (0, common);
+            renderBlock (L + o, R + o, k, applyChaos (vp));
         }
     }
 
@@ -314,49 +355,132 @@ private:
         heldN = w;
     }
 
-    /** Reconstruit la forme d'onde (512 points) : harmoniques dont l'amplitude suit son orbite.
+    /** Numéro de l'harmonique jouée au rang k (1..) selon la série choisie. */
+    static int harmNumber (int set, int k) noexcept
+    {
+        static constexpr int primes[24] { 1, 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83 };
+        static constexpr int fifths[24] { 1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512, 768, 1024, 1536, 2048, 3072, 4096 };
+        switch (set)
+        {
+            case 1: return 2 * k - 1;                       // impaires (son creux)
+            case 2: return k == 1 ? 1 : 2 * (k - 1);        // paires et fondamentale
+            case 3: return 1 << std::min (k - 1, 12);       // octaves (orgue)
+            case 4: return fifths[std::clamp (k - 1, 0, 23)];
+            case 5: return primes[std::clamp (k - 1, 0, 23)];
+            default: return k;
+        }
+    }
+
+    /** Valeur de l'orbite (0..1) pour la forme choisie, au cycle cyc de l'harmonique k. */
+    static double orbitValue (int shape, double cyc, int k) noexcept
+    {
+        const double f = cyc - std::floor (cyc);
+        switch (shape)
+        {
+            case 1: return std::exp (-5.0 * f);                                          // coup qui s'éteint
+            case 2: return 1.0 - std::abs (2.0 * f - 1.0);                               // triangle
+            case 3: return f;                                                            // rampe montante
+            case 4: return f < 0.5 ? 1.0 : 0.0;                                          // porte
+            case 5: return soleil::hash01 ((std::uint32_t) k * 7919u + (std::uint32_t) (std::int64_t) std::floor (cyc) * 2654435761u); // hasard figé
+            case 6: return std::exp (-3.0 * f) * std::abs (std::cos (3.0 * kPi * f));     // rebond
+            default: return 0.5 + 0.5 * std::cos (kTwoPi * cyc);                          // cosinus
+        }
+    }
+
+    /** Rapport de vitesse de l'orbite de l'harmonique de rang k. */
+    static double orbitRatio (int mode, int k, double spreadR) noexcept
+    {
+        static constexpr double r6[6] { 1.0, 2.0, 1.5, 4.0, 3.0, 0.5 };
+        static constexpr double r3[3] { 0.75, 1.0, 1.25 };
+        switch (mode)
+        {
+            case 1: return r6[(k - 1) % 6] / (1.0 + (k - 1) / 6);
+            case 2: return r3[(k - 1) % 3] * (1.0 + ((k - 1) / 3) * spreadR);                       // 3·4·5
+            case 3: return std::pow (1.6180339887, (double) ((k - 1) % 4)) / (1.0 + (k - 1) / 4);   // nombre d'or
+            case 4: return 0.25 + 2.75 * soleil::hash01 ((std::uint32_t) k * 131u + 17u);            // hasard figé
+            case 5: return ((k & 1) ? 1.0 : -1.0) * (1.0 + (k - 1) * spreadR);                     // miroir : une sur deux à l'envers
+            default: return 1.0 + (k - 1) * spreadR;
+        }
+    }
+
+    /** Reconstruit la forme d'onde (512 points) : harmoniques dont l'amplitude suit son orbite ; chaque
+        harmonique est jouée avec l'onde de départ choisie (sinus seul, ou sa propre série d'harmoniques :
+        triangle, scie, carré, impulsion, voix), toujours sous la moitié de la fréquence de travail.
         step = nombre d'échantillons depuis la dernière reconstruction ; sweep = place dans la phrase (0..1). */
     void buildTable (std::array<float, soleil::tabN>& out, const float* p, double f0, double e, int step, double sweep) noexcept
     {
         using namespace soleil;
         const auto& st = sinTab();
         const int H = std::clamp ((int) p[hn], 1, maxHarm);
-        const auto maxK = std::max (1, (int) (0.42 * sr / std::max (20.0, f0 * (1.0 + p[radius] / 600.0))));
-        const int K = std::min (H, maxK);
+        const int set = std::clamp ((int) p[harmSet], 0, 5), wave = std::clamp ((int) p[orbWave], 0, 5);
+        const int top = std::min (tabN / 2 - 1, std::max (1, (int) (0.42 * sr / std::max (20.0, f0 * (1.0 + p[radius] / 600.0)))));
         const double depth = std::clamp (p[orbDepth] / 100.0 * (0.5 + 0.5 * e), 0.0, 1.0);
         const double sw = std::sin (kPi * sweep);
         const double accel = std::pow (2.0, p[orbAccel] * sw * sw);   // vitesse des orbites : ×1 → ×2^accélération → ×1
         const double rate = p[orbRate] * e * accel, spreadR = p[orbSpread] / 100.0;
-        const bool ratios = (int) p[orbMode] == 1, pluck = (int) p[orbShape] == 1;
+        const int mode = std::clamp ((int) p[orbMode], 0, 5), shape = std::clamp ((int) p[orbShape], 0, 6);
         const bool accum = p[orbAccel] > 0.01f;
         const double sl = p[slope];
-        static constexpr double r6[6] { 1.0, 2.0, 1.5, 4.0, 3.0, 0.5 };
-        double refSq = 0.0;
-        for (int k = 1; k <= H; ++k) refSq += std::pow ((double) k, -2.0 * sl);
-        const double norm = 0.55 / std::sqrt (std::max (1.0e-9, 0.5 * refSq));
         const double dBeatStep = std::max (40.0, bpm) / 60.0 / sr * step;
         if (sweep < lastSweep) std::fill (orbPh.begin(), orbPh.end(), 0.0);   // nouvelle phrase : les orbites repartent
         lastSweep = sweep;
-        float amp[maxHarm + 1];
-        for (int k = 1; k <= K; ++k)
+        // coefficients de l'onde de départ (harmonique m de chaque partiel)
+        constexpr int maxM = 16;
+        double cw[maxM + 1] {};
+        int nm = 1; cw[1] = 1.0;
+        if (wave > 0)
         {
-            const double ratio = ratios ? r6[(k - 1) % 6] / (1.0 + (k - 1) / 6) : 1.0 + (k - 1) * spreadR;
-            const double rk = rate * ratio;
+            nm = maxM;
+            for (int m = 1; m <= maxM; ++m)
+            {
+                switch (wave)
+                {
+                    case 1: cw[m] = (m & 1) ? (((m - 1) / 2) & 1 ? -1.0 : 1.0) / (double) (m * m) : 0.0; break; // triangle
+                    case 2: cw[m] = 1.0 / m; break;                                                          // scie
+                    case 3: cw[m] = (m & 1) ? 1.0 / m : 0.0; break;                                         // carré
+                    case 4: cw[m] = std::pow ((double) m, -0.35); break;                                    // impulsion
+                    default:                                                                                // voix : deux formants (« a »)
+                    {
+                        const double hz = m * f0;
+                        cw[m] = std::exp (-std::pow ((hz - 750.0) / 260.0, 2.0)) + 0.7 * std::exp (-std::pow ((hz - 1250.0) / 300.0, 2.0)) + (m == 1 ? 0.35 : 0.0);
+                        break;
+                    }
+                }
+            }
+        }
+        // spectre : amplitudes avec orbites (spec) et sans (ref, pour un volume stable)
+        float spec[tabN / 2] {};
+        double refSq = 0.0;
+        for (int k = 1; k <= H; ++k)
+        {
+            const int h = harmNumber (set, k);
+            if (h > top) break;
+            const double rk = rate * orbitRatio (mode, k, spreadR);
             double cyc;
             if (accum) { orbPh[(size_t) k] += rk * dBeatStep; cyc = orbPh[(size_t) k] + 0.37 * k; }
             else cyc = rk * beat + 0.37 * k;
-            double g;
-            if (pluck) g = std::exp (-5.0 * (cyc - std::floor (cyc)));
-            else g = 0.5 + 0.5 * std::cos (kTwoPi * cyc);
-            g = (1.0 - depth) + depth * g;
-            amp[k] = (float) (std::pow ((double) k, -sl) * g * norm);
+            const double g = (1.0 - depth) + depth * orbitValue (shape, cyc, k);
+            const double a0 = std::pow ((double) k, -sl);
+            for (int m = 1; m <= nm; ++m)
+            {
+                const int hm = h * m;
+                if (hm > top) break;
+                if (cw[m] == 0.0) continue;
+                spec[hm] += (float) (a0 * g * cw[m]);
+                refSq += a0 * a0 * cw[m] * cw[m];
+            }
         }
+        const double norm = 0.55 / std::sqrt (std::max (1.0e-9, 0.5 * refSq));
+        // synthèse de la table : seulement les raies présentes (au plus 64, les plus graves)
+        int bins[64]; float amp[64]; int nb = 0;
+        for (int h = 1; h <= top && nb < 64; ++h) if (spec[h] != 0.0f) { bins[nb] = h; amp[nb] = (float) (spec[h] * norm); ++nb; }
         for (int j = 0; j < tabN; ++j)
         {
             float acc = 0.0f;
-            for (int k = 1; k <= K; ++k) acc += amp[k] * st[(size_t) ((k * j) & (tabN - 1))];
+            for (int q = 0; q < nb; ++q) acc += amp[q] * st[(size_t) ((bins[q] * j) & (tabN - 1))];
             out[(size_t) j] = acc;
         }
+        lastBins = nb;
     }
 
     float readTab (const std::array<float, soleil::tabN>& t, double phase) const noexcept
@@ -367,6 +491,55 @@ private:
         return t[(size_t) i0] + (t[(size_t) ((i0 + 1) & (soleil::tabN - 1))] - t[(size_t) i0]) * f;
     }
 
+    /** Chaos : dérives au hasard figé, lissées et calées sur le tempo, sur les orbites, la courbe, le filtre,
+        la distorsion et le couplage. Sans chaos : les réglages tels quels. */
+    const float* applyChaos (const float* p) noexcept
+    {
+        using namespace soleil;
+        const double c = std::clamp (p[chaos] / 100.0, 0.0, 1.0);
+        if (c <= 0.0) return p;
+        std::copy (p, p + nParams, chaosP.begin());
+        static constexpr double divs[7] { 0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0 };
+        const double div = divs[std::clamp ((int) p[chaosRate], 0, 6)];
+        const double x = beat / div; const auto seg = (std::int64_t) std::floor (x);
+        const double f = x - (double) seg, sm = f * f * (3.0 - 2.0 * f);
+        const auto rv = [&] (std::uint32_t t)
+        {
+            const double a = hash01 ((std::uint32_t) seg * 2654435761u + t * 40503u) * 2.0 - 1.0;
+            const double b = hash01 ((std::uint32_t) (seg + 1) * 2654435761u + t * 40503u) * 2.0 - 1.0;
+            return a + (b - a) * sm;
+        };
+        auto& q = chaosP;
+        q[orbRate] = (float) std::clamp (p[orbRate] * std::pow (2.0, 2.0 * c * rv (1)), 0.25, 512.0);
+        q[rot] = (float) std::clamp (p[rot] + c * rv (2) * 1.5, 0.0, 4.0);
+        q[cutoff] = (float) std::clamp (p[cutoff] * std::pow (2.0, 3.0 * c * rv (3)), 40.0, 18000.0);
+        q[drive] = (float) std::clamp (p[drive] + 50.0 * c * rv (4), 0.0, 100.0);
+        q[couple] = (float) std::clamp (p[couple] + 45.0 * c * rv (5), 0.0, 100.0);
+        q[orbDepth] = (float) std::clamp (p[orbDepth] + 45.0 * c * rv (6), 0.0, 100.0);
+        q[bias] = (float) std::clamp (p[bias] + 45.0 * c * rv (7), 0.0, 100.0);
+        return q.data();
+    }
+
+    /** Une forme de distorsion (sans mémoire), d'après la courbe choisie. */
+    double shapeOne (double x, int curveT, double dd, double th, double wd, double bs, double b0) const noexcept
+    {
+        if (curveT == 1)
+        {
+            // la courbe de distorsion est une onde qui tourne : 0,7 sin(d·π·x + θ) + 0,3 sin(2·d·π·x − 2θ),
+            // dosée par la distorsion de base (à zéro : son propre)
+            const double depthC = 0.6 + 2.4 * dd, a = x * 1.28;
+            const double w = (0.7 * std::sin (depthC * kPi * a + th) + 0.3 * std::sin (2.0 * depthC * kPi * a - 2.0 * th)) * 0.9;
+            return x * (1.0 - wd) + w * wd;
+        }
+        if (dd <= 1.0e-4) return x;
+        const double g = 1.0 + 18.0 * dd * dd + 2.0 * dd;
+        if (curveT == 2) return fastTanh (g * x) * 0.8;
+        const double mixC = 0.5 + 0.5 * std::sin (th);
+        const double soft = fastTanh (g * x + bs) - b0;
+        const double fold = std::sin (0.8 * g * x + bs) - std::sin (bs);
+        return ((1.0 - mixC) * soft + mixC * fold * 0.8) * 0.8;
+    }
+
     void renderBlock (float* L, float* R, int n, const float* p) noexcept
     {
         using namespace soleil;
@@ -375,7 +548,7 @@ private:
         glideOn = p[glide] > 0.5f;
         const double glideCoef = glideOn ? 1.0 - std::exp (-1.0 / (p[glide] * 0.001 * sr * 0.4)) : 1.0;
         bend += (bendT - bend) * std::min (1.0, (double) n / (0.004 * sr));
-        const double bendSemi = pbRange >= 0 ? bend * p[pbRange] : bend * 2.0;
+        const double bendSemi = hub.enabled() ? 0.0 : (pbRange >= 0 ? bend * p[pbRange] : bend * 2.0);   // sinon : déjà dans « tune »
         const double dBeat = std::max (40.0, bpm) / 60.0 / sr;
         const bool running = isPlaying || heldN > 0 || aenvE.isActive();
         const int kp = std::clamp ((int) p[kickPat], 0, 2);
@@ -401,24 +574,44 @@ private:
         const double riseK = p[rise] / 100.0, riseD = p[driveRise] / 100.0;
         const int curveT = std::clamp ((int) p[curve], 0, 2);
         const int cDiv = std::clamp ((int) p[screamDiv], 1, 6);
+        const int tLoop = std::clamp ((int) p[trajLoop], 0, 2), fT = std::clamp ((int) p[fType], 0, 7);
+        const double dMixV = std::clamp (p[dMix] / 100.0, 0.0, 1.0);
+        const bool toneOn = p[dTone] < 17900.0f, lowOn = p[dLow] > 20.0f;
+        const double aTone = toneOn ? 1.0 - std::exp (-kTwoPi * p[dTone] / sr) : 1.0;
+        const double aLow = lowOn ? 1.0 - std::exp (-kTwoPi * p[dLow] / sr) : 0.0;
+        const double wdC = std::min (1.0, p[drive] / 100.0 * 3.0);   // dosage de « Onde tournante » par la distorsion de base
+
+        const auto fireKick = [&]
+        {
+            kickAge = 0.0; kickPh = 0.0;
+            pumpEnv = 1.0; diveEnv = 1.0; clapEnv = 1.0; scatter = 1.0;
+            // dispersion : les phases de l'essaim sont déplacées au hasard
+            const double d = p[disp] / 100.0;
+            for (int k = 0; k < M; ++k) ph[(size_t) k] += (hash01 (rngKick += 2654435761u) - 0.5) * d;
+        };
+        // 12 déc. (soir, retour d'essai) : le kick part DÈS L'APPUI. Lecture arrêtée : le temps démarre sur l'appui.
+        // Lecture en cours : appui dans les 3/4 du temps → coup tout de suite ; dans le dernier quart → le coup
+        // tombe sur le temps qui arrive. Il ne joue que tant qu'une touche est tenue (relâchée : plus de coup).
+        if (firstPress)
+        {
+            firstPress = false;
+            if (! isPlaying) beat = 0.0;
+            const long bi0 = (long) std::floor (beat);
+            const double fr = beat - (double) bi0;
+            lastBeatInt = bi0;
+            if ((! isPlaying || fr < 0.75) && (kp == 1 || (kp == 2 && (bi0 & 1) == 0))) fireKick();
+        }
 
         bool any = aenvE.isActive();
         for (int i = 0; i < n; ++i)
         {
             if (running) beat += dBeat;
-            // --- kick : un coup à chaque temps entier (ou un sur deux)
+            // --- kick : un coup à chaque temps entier (ou un sur deux), touche tenue
             const long bi = (long) std::floor (beat);
             if (running && bi != lastBeatInt)
             {
                 lastBeatInt = bi;
-                if (kp == 1 || (kp == 2 && (bi & 1) == 0))
-                {
-                    kickAge = 0.0; kickPh = 0.0;
-                    pumpEnv = 1.0; diveEnv = 1.0; clapEnv = 1.0; scatter = 1.0;
-                    // dispersion : les phases de l'essaim sont déplacées au hasard
-                    const double d = p[disp] / 100.0;
-                    for (int k = 0; k < M; ++k) ph[(size_t) k] += (hash01 (rngKick += 2654435761u) - 0.5) * d;
-                }
+                if (heldN > 0 && (kp == 1 || (kp == 2 && (bi & 1) == 0))) fireKick();
             }
             kickAge += 1.0;
             pumpEnv *= pumpC; diveEnv *= diveC; clapEnv *= clapC; scatter *= recovC;
@@ -426,8 +619,14 @@ private:
             // --- hauteur : portamento, trajectoire, plongée, courbure
             pitch += (target - pitch) * glideCoef;
             sinceStart += 1.0;
-            const double sem = pitch + p[tune] + bendSemi + trajectory ((int) p[traj], p[trajAmt], sinceStart / trajT, trajSeed)
-                               - p[dive] * diveEnv;
+            double tu = sinceStart / trajT; std::uint32_t tseed = trajSeed;
+            if (tLoop > 0)
+            {
+                const double cy = std::floor (tu); tu -= cy;
+                tseed += (std::uint32_t) cy * 977u;
+                if (tLoop == 2 && (((std::int64_t) cy) & 1)) tu = 1.0 - tu;   // aller-retour
+            }
+            const double sem = pitch + p[tune] + bendSemi + trajectory ((int) p[traj], p[trajAmt], tu, tseed) - p[dive] * diveEnv;
             const double f0 = noteHz (sem);
 
             // --- forme d'onde : reconstruite toutes les 64 échantillons, fondue de l'ancienne à la nouvelle
@@ -437,7 +636,7 @@ private:
                 tabA = tabB;
                 // plus les orbites sont rapides, plus la forme d'onde est reconstruite souvent (16 échantillons au plus serré)
                 const double orbHz = p[orbRate] * e * std::pow (2.0, (double) p[orbAccel]) * 4.0 * std::max (40.0, bpm) / 60.0 * (p[orbMode] > 0.5f ? 1.0 : 1.0 + 0.0);
-                updN = std::clamp ((int) (sr / (8.0 * std::max (1.0, orbHz))) / 8 * 8, 16, updEvery);
+                updN = std::clamp ((int) (sr / (8.0 * std::max (1.0, orbHz))) / 8 * 8, lastBins > 28 ? 32 : 16, updEvery);
                 buildTable (tabB, p, f0, e, updN, sweepNow);
             }
             const float xf = (float) updCount / (float) updN;
@@ -476,40 +675,73 @@ private:
 
             // --- filtre passe-bas (coupure et résonance, enveloppe)
             const double fe = fenvE.next();
-            const double fc = std::clamp ((double) p[cutoff] * fastExp2 (p[fenv] / 100.0 * fe * 4.0), 30.0, 0.45 * sr);
+            const double fc = std::clamp ((double) p[cutoff] * fastExp2 (p[fenv] / 100.0 * fe * 4.0 + (sem - 60.0) / 12.0 * p[fKey] / 100.0), 30.0, 0.45 * sr);
             const double rs = std::clamp (p[reso] / 100.0, 0.0, 0.97);
-            xl = fL.process (xl, fc, rs, sr).low;
-            xr = fR.process (xr, fc, rs, sr).low;
+            if (fT <= 4)
+            {
+                const auto ol = fL.process (xl, fc, rs, sr), orr = fR.process (xr, fc, rs, sr);
+                switch (fT)
+                {
+                    case 1: xl = fL2.process (ol.low, fc, rs * 0.5, sr).low; xr = fR2.process (orr.low, fc, rs * 0.5, sr).low; break;
+                    case 2: xl = ol.high; xr = orr.high; break;
+                    case 3: xl = ol.band * 1.5; xr = orr.band * 1.5; break;
+                    case 4: xl = ol.low + ol.high; xr = orr.low + orr.high; break;
+                    default: xl = ol.low; xr = orr.low; break;
+                }
+            }
+            else if (fT <= 6)
+            {
+                // peigne accordé sur la coupure : retour + (creux entre les dents) ou − (son creux, nasal)
+                const double d = std::clamp (sr / fc, 2.0, (double) combSize - 4.0);
+                double pos = (double) combW - d; if (pos < 0.0) pos += combSize;
+                const int i0 = (int) pos; const double fr0 = pos - i0;
+                const auto at = [this] (int ix, int ch) { return (double) comb[(size_t) (((ix) & (combSize - 1)) * 2 + ch)]; };
+                const double fb = (fT == 5 ? 1.0 : -1.0) * (0.3 + 0.65 * rs);
+                const double yl = xl + fb * (at (i0, 0) * (1.0 - fr0) + at (i0 + 1, 0) * fr0);
+                const double yr = xr + fb * (at (i0, 1) * (1.0 - fr0) + at (i0 + 1, 1) * fr0);
+                comb[(size_t) (combW * 2)] = (float) fastTanh (yl); comb[(size_t) (combW * 2 + 1)] = (float) fastTanh (yr);
+                combW = (combW + 1) & (combSize - 1);
+                xl = yl * 0.6; xr = yr * 0.6;
+            }
+            else
+            {
+                // voyelles A E I O U : la coupure fait glisser d'une voyelle à l'autre, la résonance resserre
+                static constexpr double F1[5] { 730, 530, 270, 570, 300 }, F2[5] { 1090, 1840, 2290, 840, 870 };
+                const double t = std::clamp (std::log (fc / 40.0) / std::log (18000.0 / 40.0), 0.0, 1.0) * 4.0;
+                const int v0 = std::min (3, (int) t); const double vf = t - v0;
+                const double f1 = F1[v0] + (F1[v0 + 1] - F1[v0]) * vf, f2 = F2[v0] + (F2[v0 + 1] - F2[v0]) * vf;
+                const double q = 0.55 + 0.4 * rs;
+                xl = (fV1L.process (xl, f1, q, sr).band + 0.7 * fV2L.process (xl, f2, q, sr).band) * 1.6;
+                xr = (fV1R.process (xr, f1, q, sr).band + 0.7 * fV2R.process (xr, f2, q, sr).band) * 1.6;
+            }
 
             // --- courbe tournante (trois courbes : mélange doux / replié, onde tournante, douce)
+            //     12 déc. (soir) : graves propres (sous la fréquence choisie, la basse ne passe pas dans la courbe),
+            //     calcul à fréquence double (moins de repliement : son moins brouillon), tonalité, mélange
             const double th = kTwoPi * (p[rot] * e) * beat;
             const double riseDv = (1.0 - riseD) + riseD * sweepNow;
             const double dd = std::clamp (p[drive] / 100.0 * e * riseDv + p[clap] / 100.0 * clapEnv * 0.7, 0.0, 1.5);
-            if (curveT == 1)
+            const double bs = p[bias] / 100.0 * 0.6 * std::cos (th), b0 = fastTanh (bs);
+            const bool shaping = curveT == 1 ? wdC > 1.0e-4 : dd > 1.0e-4;
+            if (shaping)
             {
-                // la courbe de distorsion est une onde qui tourne : 0,7 sin(d·π·x + θ) + 0,3 sin(2·d·π·x − 2θ)
-                const double depthC = 0.6 + 2.4 * dd;
-                const auto wave = [&] (double x) { const double a = x * 1.28; return (0.7 * std::sin (depthC * kPi * a + th) + 0.3 * std::sin (2.0 * depthC * kPi * a - 2.0 * th)) * 0.9; };
-                xl = wave (xl); xr = wave (xr);
-            }
-            else if (dd > 1.0e-4)
-            {
-                const double g = 1.0 + 18.0 * dd * dd + 2.0 * dd;
-                if (curveT == 2) { xl = fastTanh (g * xl) * 0.8; xr = fastTanh (g * xr) * 0.8; }
-                else
+                double io[2] { xl, xr };
+                for (int c = 0; c < 2; ++c)
                 {
-                    const double mixC = 0.5 + 0.5 * std::sin (th);
-                    const double bs = p[bias] / 100.0 * 0.6 * std::cos (th);
-                    const double b0 = fastTanh (bs);
-                    const auto ws = [&] (double x)
-                    {
-                        const double soft = fastTanh (g * x + bs) - b0;
-                        const double fold = std::sin (0.8 * g * x + bs) - std::sin (bs);
-                        return (1.0 - mixC) * soft + mixC * fold * 0.8;
-                    };
-                    xl = ws (xl) * 0.8; xr = ws (xr) * 0.8;
+                    const double in = io[c];
+                    double low = 0.0, hi = in;
+                    if (lowOn) { lowS[(size_t) c] += (in - lowS[(size_t) c]) * aLow; low = lowS[(size_t) c]; hi = in - low; }
+                    const double mid = 0.5 * (prevIn[(size_t) c] + hi);
+                    const double s1 = shapeOne (mid, curveT, dd, th, wdC, bs, b0), s2 = shapeOne (hi, curveT, dd, th, wdC, bs, b0);
+                    double y = 0.25 * prevSh[(size_t) c] + 0.5 * s1 + 0.25 * s2;
+                    prevIn[(size_t) c] = hi; prevSh[(size_t) c] = s2;
+                    if (toneOn) { toneS[(size_t) c] += (y - toneS[(size_t) c]) * aTone; y = toneS[(size_t) c]; }
+                    y += low;
+                    io[c] = in * (1.0 - dMixV) + y * dMixV;
                 }
+                xl = io[0]; xr = io[1];
             }
+            else { prevIn[0] = xl; prevIn[1] = xr; prevSh[0] = xl; prevSh[1] = xr; }
 
             // --- boucle de cri : peigne accordé sur la note (1 à 6 périodes de retard) ; 0,45 du retour au repos,
             //     0,93 pendant les deux derniers temps de la phrase
@@ -576,7 +808,15 @@ private:
     int updN = 64;
     std::array<float, soleil::tabN> tabA {}, tabB {};
     std::array<float, criSize * 2> cri {};
-    StateFilter fL, fR;
+    StateFilter fL, fR, fL2, fR2, fV1L, fV2L, fV1R, fV2R;
+    static constexpr int combSize = 4096;
+    std::array<float, combSize * 2> comb {};
+    int combW = 0, lastBins = 24, nParams = 0;
+    std::array<double, 2> lowS {}, toneS {}, prevIn {}, prevSh {};
+    bool firstPress = false;
+    ModHub<1> hub;
+    const float* hubParams = nullptr;
+    std::array<float, instrumentSlots> chaosP {};
     soleil::Env fenvE, aenvE;
     orbi::MelodicHost orbiHost;
 };
