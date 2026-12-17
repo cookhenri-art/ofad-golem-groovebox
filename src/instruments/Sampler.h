@@ -24,6 +24,94 @@ using namespace grv::engine;
 using namespace grv::synth;
 
 //==============================================================================
+struct SliceOv
+{
+    bool flip = false;          // sens inversé par rapport à la zone
+    double rateMul = 1.0;       // vitesse (et hauteur) : ×0,5, ×2… et demi-tons
+    double brake = 1.0;         // freinage : vitesse multipliée à chaque échantillon (< 1 : la lecture ralentit)
+    double gateSamples = -1.0;  // porte : la découpe s'éteint après ce nombre d'échantillons (< 0 : entière)
+    double startShift = 0.0;    // début déplacé dans la découpe (part de sa longueur, 0 à 0,9)
+    double endShift = 0.0;      // fin avancée (part de la longueur) ; il reste toujours au moins 10 % de la découpe
+};
+
+/** 13 déc. 2026 (Henrico) : la CARTE DE DÉCOUPE — chaque découpe a ses jeux (vitesse, sens, répétitions,
+    chance, hauteur et début au hasard, porte, effets de piste) en plus des réglages de sa zone. Elle s'applique
+    chaque fois que la découpe joue (orbite, pad, pas). Réglages neutres par défaut : projets anciens inchangés.
+    Partagée par Cutsample et Poussière de Vinyle (même lecteur). */
+namespace card
+{
+    enum Field { speed, dir, ratchet, chance, tuneRnd, startRnd, gate, trackFx, group, lock, numFields };
+    inline std::string zid (int z, const char* name) { return "z" + std::string (z < 9 ? "0" : "") + std::to_string (z + 1) + "_" + name; }
+    inline void addParams (ModuleDesc& m, int numZones)
+    {
+        // jeu « un à la fois » (mono, échantillons rythmiques) : quelle découpe garde la main
+        m.params.push_back (C ("slprio", "Priorit\xC3\xA9 (un \xC3\xA0 la fois)", { "Derni\xC3\xA8re jou\xC3\xA9" "e", "Premi\xC3\xA8re jou\xC3\xA9" "e", "D\xC3\xA9" "coupe la plus basse", "D\xC3\xA9" "coupe la plus haute" }));
+        for (int z = 0; z < numZones; ++z)
+        {
+            m.params.push_back (C (zid (z, "speed"), "Vitesse", { "\xC3\x97" "1", "\xC3\x97" "0,5", "\xC3\x97" "0,75", "\xC3\x97" "2", "Freinage" }));
+            m.params.push_back (C (zid (z, "dir"), "Sens", { "Comme la zone", "Altern\xC3\xA9", "Hasard fig\xC3\xA9" }));
+            m.params.push_back (C (zid (z, "ratchet"), "R\xC3\xA9" "p\xC3\xA9titions", { "Aucune", "\xC3\x97" "2", "\xC3\x97" "3", "\xC3\x97" "4" }));
+            m.params.push_back (P (zid (z, "chance"), "Chance", "%", 0, 100, 100));
+            m.params.push_back (P (zid (z, "tuneRnd"), "Hauteur au hasard", "dt", 0, 12, 0));
+            m.params.push_back (P (zid (z, "startRnd"), "D\xC3\xA9" "but au hasard", "%", 0, 50, 0));
+            m.params.push_back (P (zid (z, "gate"), "Porte", "%", 5, 100, 100));
+            m.params.push_back (C (zid (z, "trackFx"), "Effets de piste", { "Oui", "Non", "Hasard fig\xC3\xA9" }));
+            m.params.push_back (C (zid (z, "group"), "Groupe de coupure", { "Aucun", "1", "2", "3", "4", "5", "6", "7", "8" }));
+            m.params.push_back (C (zid (z, "lock"), "Cadenas", { "Non", "Oui" }));
+            SectionDesc sd;
+            sd.id = "card" + std::to_string (z + 1);
+            sd.name = "Carte " + std::to_string (z + 1);
+            sd.visual = "slicecard"; sd.tab = "slicecard";
+            for (auto* id : { "speed", "dir", "ratchet", "chance", "tuneRnd", "startRnd", "gate", "trackFx", "group", "lock" }) sd.params.push_back (zid (z, id));
+            m.sections.push_back (sd);
+        }
+    }
+    /** Voix : « un à la fois » (mono) avec sa priorité, ou indépendantes (poly) avec des groupes de coupure
+        (comme charleys ouvert et fermé). Renvoie false si la découpe s ne doit pas jouer ; coupe les autres. */
+    template <typename Active, typename Group, typename Choke>
+    inline bool voice (int s, int n, bool mono, int prio, Active&& active, Group&& groupOf, Choke&& choke) noexcept
+    {
+        if (mono)
+        {
+            for (int z = 0; z < n; ++z)
+            {
+                if (z == s || ! active (z)) continue;
+                if (prio == 1 || (prio == 2 && z < s) || (prio == 3 && z > s)) return false;
+            }
+            for (int z = 0; z < n; ++z) if (z != s) choke (z);
+            return true;
+        }
+        const int g = groupOf (s);
+        if (g > 0) for (int z = 0; z < n; ++z) if (z != s && groupOf (z) == g) choke (z);
+        return true;
+    }
+    inline double speedMul (int v) noexcept { static constexpr double m[5] { 1.0, 0.5, 0.75, 2.0, 1.0 }; return m[std::clamp (v, 0, 4)]; }
+    /** Applique la carte c (9 valeurs) au coup : renvoie false si la chance dit « ne joue pas ».
+        gapS : écart jusqu'au coup suivant (échantillons) ; r(salt) : hasard figé de ce coup ; alt : n° du coup. */
+    template <typename R>
+    inline bool apply (const float* c, SliceOv& ov, double gapS, std::uint64_t alt, R&& r, int& ratchetOut, float& fxOut) noexcept
+    {
+        if (c == nullptr) { ratchetOut = 0; fxOut = -1.0f; return true; }
+        if (c[chance] < 99.5f && r (3) * 100.0 >= c[chance]) return false;
+        const int sp = std::clamp ((int) c[speed], 0, 4);
+        double semis = 0.0;
+        if (c[tuneRnd] > 0.5f) semis = (double) std::lround ((r (5) * 2.0 - 1.0) * c[tuneRnd]);
+        ov.rateMul *= speedMul (sp) * std::exp2 (semis / 12.0);
+        if (sp == 4) ov.brake = std::min (ov.brake, std::exp (std::log (0.05) / std::max (64.0, gapS)));
+        switch ((int) c[dir]) { case 1: if (alt & 1) ov.flip = ! ov.flip; break; case 2: if (r (7) < 0.5) ov.flip = ! ov.flip; break; default: break; }
+        if (c[startRnd] > 0.5f) ov.startShift = std::min (0.9, ov.startShift + c[startRnd] / 100.0 * r (9));
+        if (c[gate] < 99.5f)
+        {
+            const double g = std::max (16.0, gapS * c[gate] / 100.0);
+            ov.gateSamples = ov.gateSamples > 0.0 ? std::min (ov.gateSamples, g) : g;
+        }
+        ratchetOut = std::clamp ((int) c[ratchet], 0, 3);
+        const int tf = (int) c[trackFx];
+        fxOut = tf == 0 ? -1.0f : tf == 1 ? 0.0f : (r (13) < 0.5 ? 1.0f : 0.0f);
+        return true;
+    }
+}
+
 namespace slicer
 {
     constexpr int numZones = 16;
@@ -104,6 +192,7 @@ namespace slicer
                 for (auto* id : { "fx", "fxAmt", "fxTone", "sendA", "sendB" }) s.params.push_back (zoneId (z, id));
                 m.sections.push_back (s);
             }
+            card::addParams (m, numZones);
             // 12 déc. 2026 (Henrico) : Orbitorium des découpes — l'Orbitorium rythmique, chaque orbite jouant une
             // découpe, et ses jeux de découpe (réglages à la fin : projets plus anciens à l'arrêt, inchangés)
             orbi::addDrumAll (m);
@@ -115,16 +204,6 @@ namespace slicer
 }
 
 /** 12 déc. 2026 : façon de jouer un coup (Orbitorium des découpes) ; par défaut, la zone telle qu'elle est réglée. */
-struct SliceOv
-{
-    bool flip = false;          // sens inversé par rapport à la zone
-    double rateMul = 1.0;       // vitesse (et hauteur) : ×0,5, ×2… et demi-tons
-    double brake = 1.0;         // freinage : vitesse multipliée à chaque échantillon (< 1 : la lecture ralentit)
-    double gateSamples = -1.0;  // porte : la découpe s'éteint après ce nombre d'échantillons (< 0 : entière)
-    double startShift = 0.0;    // début déplacé dans la découpe (part de sa longueur, 0 à 0,9)
-    double endShift = 0.0;      // fin avancée (part de la longueur) ; il reste toujours au moins 10 % de la découpe
-};
-
 class SlicerZone
 {
 public:
@@ -238,6 +317,7 @@ public:
         orbiHost.bind (slicer::desc());
         slBase = slicer::desc().indexOf ("ob1slmode");
         slSeed = slicer::desc().indexOf ("orbislseed");
+        cardBase = slicer::desc().indexOf ("z01_speed"); prioIdx = slicer::desc().indexOf ("slprio");
         sl2Base = slicer::desc().indexOf ("ob1slofs");
         hitsBase = slicer::desc().indexOf ("ob1hits");
         orbiOn = slicer::desc().indexOf ("orbion");
@@ -248,7 +328,7 @@ public:
     void reset() noexcept override
     {
         for (auto& z : zones) z.reset();
-        retrigLeft.fill (0); sliced.fill (false); hitCount.fill (0); fxGate = 1.0f;
+        retrigLeft.fill (0); sliced.fill (false); hitCount.fill (0); fxGate = 1.0f; cardCnt.fill (0);
         for (auto& f : zfxL) f.reset();
         for (auto& f : zfxR) f.reset();
     }
@@ -256,7 +336,7 @@ public:
     void setPadSendBuses (float* aL, float* aR, float* bL, float* bR) noexcept override { busAL = aL; busAR = aR; busBL = bL; busBR = bR; }
     void setPosition (double ppq, bool playing) noexcept override
     {
-        if (playing && ! wasPlaying) hitCount.fill (0);   // le hasard figé et la « Suite » repartent du début
+        if (playing && ! wasPlaying) { hitCount.fill (0); cardCnt.fill (0); }   // le hasard figé et la « Suite » repartent du début
         wasPlaying = playing;
         orbiHost.setPosition (ppq, playing);
     }
@@ -276,15 +356,31 @@ public:
     void noteOn (int pad, float velocity) noexcept override
     {
         if (pad < 0 || pad >= slicer::numZones || params == nullptr) return;
-        if (params[slicer::gChoke] > 0.5f) for (int z = 0; z < slicer::numZones; ++z) if (z != pad) { zones[(size_t) z].choke(); retrigLeft[(size_t) z] = 0; }
         if (! regionFor (pad, params)) return;              // part au-delà du nombre de découpes : rien
-        zones[(size_t) pad].trigger (velocity, zoneP[(size_t) pad].data(), params[slicer::gVelAmp] / 100.0);
+        if (! voiceGate (pad, params)) return;              // 13 déc. 2026 : un à la fois (priorité) ou groupes de coupure
+        // 13 déc. 2026 : la carte de la découpe (chance, vitesse, sens, hauteur et début au hasard, porte,
+        // répétitions, effets de piste), sur une double croche
+        SliceOv ov;
+        int rat = 0; float fxo = -1.0f;
+        const double sixteenth = sr * 15.0 / std::max (40.0, bpm);
+        const auto cnt = cardCnt[(size_t) pad]++;
+        const auto seed = (std::uint64_t) (slSeed >= 0 ? (int) params[slSeed] : 0);
+        const auto rnd = [&] (int salt) { return orbi::hash01 ((seed * 1000003ULL + (std::uint64_t) pad * 104729ULL + (std::uint64_t) salt) * 2654435761ULL + cnt * 977ULL); };
+        if (! card::apply (cardOf (pad, params), ov, sixteenth, cnt, rnd, rat, fxo)) return;
+        if (fxo >= 0.0f) fxGate = fxo;
+        zones[(size_t) pad].trigger (velocity, zoneP[(size_t) pad].data(), params[slicer::gVelAmp] / 100.0, ov);
         // redéclenchement : la même part rejouée N fois, à l'écart choisi (calé sur le tempo)
         const auto count = slicer::retrigCountOf (params[slicer::gRetrig]);
         retrigLeft[(size_t) pad] = count - 1;
         retrigVel[(size_t) pad] = velocity;
         retrigWait[(size_t) pad] = retrigInterval (params);
-        retrigOv[(size_t) pad] = {}; retrigGap[(size_t) pad] = 0.0; retrigStartRnd[(size_t) pad] = 0.0; retrigEndRnd[(size_t) pad] = 0.0;
+        retrigOv[(size_t) pad] = ov; retrigGap[(size_t) pad] = 0.0; retrigStartRnd[(size_t) pad] = 0.0; retrigEndRnd[(size_t) pad] = 0.0;
+        if (rat > 0 && rat + 1 > count)
+        {
+            retrigLeft[(size_t) pad] = rat;
+            retrigGap[(size_t) pad] = std::max (16.0, sixteenth / (rat + 1));
+            retrigWait[(size_t) pad] = retrigGap[(size_t) pad];
+        }
     }
     void noteOff (int pad) noexcept override
     {
@@ -301,6 +397,9 @@ public:
         orbiHost.runK (p, n, sr, bpm, [this, p] (int k, int pad, float v, double gap) { orbiHit (p, k, pad, v, gap); });
         // porte d'effet : seulement si une orbite qui joue a « Effets de piste » sur Non ou Hasard
         bool gating = false;
+        // 13 déc. 2026 : une carte de découpe qui choisit « Effets de piste » Non ou Hasard ouvre aussi la porte
+        if (cardBase >= 0)
+            for (int z = 0; z < slicer::numZones && ! gating; ++z) gating = p[cardBase + z * card::numFields + card::trackFx] > 0.5f;
         if (orbiOn >= 0 && p[orbiOn] > 0.5f && slBase >= 0 && hitsBase >= 0)
             for (int k = 0; k < orbi::numOrbits && ! gating; ++k)
                 gating = p[hitsBase + k * orbiStride()] > 0.5f && p[slBase + k * orbi::slice::numFields + orbi::slice::fx] > 0.5f;
@@ -444,10 +543,18 @@ private:
         fxGate = fxm == 0 ? 1.0f : fxm == 1 ? 0.0f : (rnd (51) < 0.5 ? 1.0f : 0.0f);
         // lance la découpe (comme noteOn, avec ses jeux)
         if (s < 0 || s >= slicer::numZones) return;
-        if (p[slicer::gChoke] > 0.5f) for (int z = 0; z < slicer::numZones; ++z) if (z != s) { zones[(size_t) z].choke(); retrigLeft[(size_t) z] = 0; }
         if (! regionFor (s, p)) return;
+        if (! voiceGate (s, p)) return;
+        // 13 déc. 2026 : la carte de la découpe s'ajoute aux variations de l'orbite
+        int rat = 0; float fxo = -1.0f;
+        {
+            const auto cc = cardCnt[(size_t) s]++;
+            const auto rc = [&] (int salt) { return orbi::hash01 ((seed * 1000003ULL + (std::uint64_t) s * 104729ULL + (std::uint64_t) salt) * 2654435761ULL + cc * 977ULL); };
+            if (! card::apply (cardOf (s, p), ov, gapS, cc, rc, rat, fxo)) return;
+            if (fxo >= 0.0f) fxGate = fxo;
+        }
         zones[(size_t) s].trigger (vel, zoneP[(size_t) s].data(), p[slicer::gVelAmp] / 100.0, ov);
-        const auto st = std::clamp ((int) o[S::stutter], 0, 3);
+        const auto st = std::max (std::clamp ((int) o[S::stutter], 0, 3), rat);
         retrigVel[(size_t) s] = vel;
         retrigOv[(size_t) s] = ov;
         retrigStartOfs[(size_t) s] = ofs; retrigStartRnd[(size_t) s] = ornd;
@@ -501,7 +608,17 @@ private:
     std::array<SliceOv, slicer::numZones> retrigOv {};
     std::array<double, slicer::numZones> retrigGap {};       // écart du bégaiement (échantillons ; 0 : celui du réglage)
     std::array<std::uint64_t, orbi::numOrbits> hitCount {};  // coups de chaque orbite depuis le départ de la lecture
-    int slBase = -1, slSeed = -1, hitsBase = -1, orbiOn = -1, sl2Base = -1;
+    int slBase = -1, slSeed = -1, hitsBase = -1, orbiOn = -1, sl2Base = -1, cardBase = -1;
+    std::array<std::uint64_t, slicer::numZones> cardCnt {};
+    const float* cardOf (int z, const float* p) const noexcept { return cardBase >= 0 && p != nullptr ? p + cardBase + z * card::numFields : nullptr; }
+    int prioIdx = -1;
+    bool voiceGate (int s, const float* p) noexcept
+    {
+        return card::voice (s, slicer::numZones, p[slicer::gChoke] > 0.5f, prioIdx >= 0 ? (int) p[prioIdx] : 0,
+                            [this] (int z) { return zones[(size_t) z].isActive(); },
+                            [this, p] (int z) { const float* c = cardOf (z, p); return c != nullptr ? (int) c[card::group] : 0; },
+                            [this] (int z) { zones[(size_t) z].choke(); retrigLeft[(size_t) z] = 0; });
+    }
     std::array<double, slicer::numZones> retrigStartOfs {}, retrigStartRnd {}, retrigEndOfs {}, retrigEndRnd {}; // début et fin des répétitions
     std::array<std::uint64_t, slicer::numZones> retrigSeed {};
     float fxGate = 1.0f;

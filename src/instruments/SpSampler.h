@@ -112,6 +112,7 @@ namespace sp
             m.sections.insert (m.sections.begin(), SectionDesc { "global", "Global", "global", { "level", "velamp", "ftype", "choke", "slices" }, "global" });
             // 13 déc. 2026 (Henrico : « l'Orbitorium partout ») : l'Orbitorium rythmique, chaque orbite jouant un pad
             // (réglages à la fin : projets plus anciens à l'arrêt, inchangés)
+            card::addParams (m, numPads);   // 13 déc. 2026 : carte de chaque découpe (comme Cutsample)
             orbi::addDrumAll (m);
             orbi::addSliceParams (m);   // Orbitorium des découpes (comme Cutsample)
             m.presets = {
@@ -348,12 +349,12 @@ public:
         orbiHost.bind (sp::desc());
         const auto& d = sp::desc();
         slBase = d.indexOf ("ob1slmode"); slSeed = d.indexOf ("orbislseed"); sl2Base = d.indexOf ("ob1slofs");
-        hitsBase = d.indexOf ("ob1hits"); orbiOn = d.indexOf ("orbion");
+        hitsBase = d.indexOf ("ob1hits"); orbiOn = d.indexOf ("orbion"); cardBase = d.indexOf ("z01_speed"); prioIdx = d.indexOf ("slprio");
         orbiStride = d.indexOf ("ob2hits") - hitsBase;
     }
     void setPosition (double ppq, bool playing) noexcept override
     {
-        if (playing && ! wasPlaying) hitCount.fill (0);
+        if (playing && ! wasPlaying) { hitCount.fill (0); cardCnt.fill (0); }
         wasPlaying = playing;
         orbiHost.setPosition (ppq, playing);
     }
@@ -373,9 +374,20 @@ public:
     void noteOn (int pad, float velocity) noexcept override
     {
         if (pad < 0 || pad >= sp::numPads || params == nullptr) return;
-        if (params[sp::gChoke] > 0.5f) for (int z = 0; z < sp::numPads; ++z) if (z != pad) zones[(size_t) z].choke();
         if (! regionFor (pad, params)) return;            // part au-delà des attaques trouvées : rien
-        zones[(size_t) pad].trigger (velocity, zoneP[(size_t) pad].data(), params[sp::gVelAmp] / 100.0);
+        if (! voiceGate (pad, params)) return;            // 13 déc. 2026 : un à la fois (priorité) ou groupes de coupure
+        // 13 déc. 2026 : la carte de la découpe, sur une double croche
+        SliceOv ov; int rat = 0; float fxo = -1.0f;
+        const double sixteenth = sr * 15.0 / std::max (40.0, bpm);
+        const auto cnt = cardCnt[(size_t) pad]++;
+        const auto seed = (std::uint64_t) (slSeed >= 0 ? (int) params[slSeed] : 0);
+        const auto rnd = [&] (int salt) { return orbi::hash01 ((seed * 1000003ULL + (std::uint64_t) pad * 104729ULL + (std::uint64_t) salt) * 2654435761ULL + cnt * 977ULL); };
+        if (! card::apply (cardOf (pad, params), ov, sixteenth, cnt, rnd, rat, fxo)) return;
+        if (fxo >= 0.0f) fxGate = fxo;
+        zones[(size_t) pad].trigger (velocity, zoneP[(size_t) pad].data(), params[sp::gVelAmp] / 100.0, ov);
+        stLeft[(size_t) pad] = rat; stVel[(size_t) pad] = velocity; stOv[(size_t) pad] = ov;
+        stGap[(size_t) pad] = rat > 0 ? std::max (16.0, sixteenth / (rat + 1)) : 0.0;
+        stWait[(size_t) pad] = stGap[(size_t) pad];
     }
     void noteOff (int pad) noexcept override
     {
@@ -392,7 +404,9 @@ public:
         for (int z = 0; z < sp::numPads; ++z)
             if (orbiOff[(size_t) z] > 0 && (orbiOff[(size_t) z] -= n) <= 0) { orbiOff[(size_t) z] = 0; noteOff (z); }
         orbiHost.runK (p, n, sr, bpm, [this, p] (int k, int pad, float v, double gap) { orbiHit (p, k, pad, v, gap); });
-        bool gating = false;   // porte d'effets de piste : seulement si une orbite qui joue la demande
+        bool gating = false;   // porte d'effets de piste : seulement si une orbite qui joue (ou une carte) la demande
+        if (cardBase >= 0)
+            for (int z = 0; z < sp::numPads && ! gating; ++z) gating = p[cardBase + z * card::numFields + card::trackFx] > 0.5f;
         if (orbiOn >= 0 && p[orbiOn] > 0.5f && slBase >= 0 && hitsBase >= 0)
             for (int k = 0; k < orbi::numOrbits && ! gating; ++k)
                 gating = p[hitsBase + k * orbiStride] > 0.5f && p[slBase + k * orbi::slice::numFields + orbi::slice::fx] > 0.5f;
@@ -505,7 +519,17 @@ private:
     const float* params = nullptr;
     double sr = 48000.0, bpm = 120.0;
     orbi::DrumHost orbiHost; // 13 déc. 2026
-    int slBase = -1, slSeed = -1, sl2Base = -1, hitsBase = -1, orbiOn = -1, orbiStride = 0;
+    int slBase = -1, slSeed = -1, sl2Base = -1, hitsBase = -1, orbiOn = -1, orbiStride = 0, cardBase = -1;
+    std::array<std::uint64_t, sp::numPads> cardCnt {};
+    const float* cardOf (int z, const float* p) const noexcept { return cardBase >= 0 && p != nullptr ? p + cardBase + z * card::numFields : nullptr; }
+    int prioIdx = -1;
+    bool voiceGate (int s, const float* p) noexcept
+    {
+        return card::voice (s, sp::numPads, p[sp::gChoke] > 0.5f, prioIdx >= 0 ? (int) p[prioIdx] : 0,
+                            [this] (int z) { return zones[(size_t) z].isActive(); },
+                            [this, p] (int z) { const float* c = cardOf (z, p); return c != nullptr ? (int) c[card::group] : 0; },
+                            [this] (int z) { zones[(size_t) z].choke(); stLeft[(size_t) z] = 0; });
+    }
     bool wasPlaying = false;
     float fxGate = 1.0f;
     std::array<std::uint64_t, orbi::numOrbits> hitCount {};
@@ -563,11 +587,18 @@ private:
         }
         const auto fxm = (int) o[S::fx];
         fxGate = fxm == 0 ? 1.0f : fxm == 1 ? 0.0f : (rnd (51) < 0.5 ? 1.0f : 0.0f);
-        if (p[sp::gChoke] > 0.5f) for (int z = 0; z < N; ++z) if (z != s) { zones[(size_t) z].choke(); stLeft[(size_t) z] = 0; }
         if (! regionFor (s, p)) return;
+        if (! voiceGate (s, p)) return;
+        int rat = 0; float fxo = -1.0f;
+        {
+            const auto cc = cardCnt[(size_t) s]++;
+            const auto rc = [&] (int salt) { return orbi::hash01 ((seed * 1000003ULL + (std::uint64_t) s * 104729ULL + (std::uint64_t) salt) * 2654435761ULL + cc * 977ULL); };
+            if (! card::apply (cardOf (s, p), ov, gapS, cc, rc, rat, fxo)) return;
+            if (fxo >= 0.0f) fxGate = fxo;
+        }
         zones[(size_t) s].trigger (vel, zoneP[(size_t) s].data(), p[sp::gVelAmp] / 100.0, ov);
         orbiOff[(size_t) s] = std::max (1, (int) (sr * 15.0 / std::max (40.0, bpm)));   // pads en « Porte » ou « Boucle »
-        const auto st = std::clamp ((int) o[S::stutter], 0, 3);
+        const auto st = std::max (std::clamp ((int) o[S::stutter], 0, 3), rat);
         stLeft[(size_t) s] = st; stVel[(size_t) s] = vel; stOv[(size_t) s] = ov;
         stGap[(size_t) s] = st > 0 ? std::max (16.0, gapS / (st + 1)) : 0.0;
         stWait[(size_t) s] = stGap[(size_t) s];

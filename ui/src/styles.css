@@ -5551,3 +5551,25 @@ html, body, #root { overflow: clip; }
 .face--t-soleil .fc-menu-box { background: rgba(6, 4, 15, 0.85); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tone) 45%, transparent); }
 .face--t-soleil .soleil-screen { position: relative; height: 300px; margin: 0; border-radius: 12px; overflow: hidden; background: #06040f; box-shadow: inset 0 0 0 1px rgba(255, 194, 74, 0.3), 0 0 30px rgba(224, 48, 154, 0.18); }
 .face--t-soleil .soleil-screen canvas { display: block; }
+/* 13 déc. 2026 : cartes des découpes (Orbitorium des samplers) */
+.slice-cards { width: 720px; max-width: 100%; box-sizing: border-box; margin: 8px 0 10px; padding: 10px 12px; border-radius: 12px; background: rgba(10, 8, 22, 0.55); box-shadow: inset 0 0 0 1px rgba(255, 190, 90, 0.25); }
+.slice-cards-head h4 { margin: 0 0 2px; font-size: 13px; color: #ffcf7a; }
+.slice-cards-head p { margin: 0 0 6px; font-size: 11px; opacity: 0.8; }
+.slice-cards-global { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.slice-reroll { padding: 8px 14px; border-radius: 999px; border: 0; font-weight: 700; color: #1a0f05; background: linear-gradient(180deg, #ffd27a, #ff9a3a); cursor: pointer; box-shadow: 0 0 12px rgba(255, 160, 60, 0.45); }
+.slice-reroll:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.slice-cards-body { display: flex; flex-direction: column; gap: 10px; align-items: stretch; margin-top: 8px; }
+.slice-constellation { width: 420px; max-width: 100%; height: auto; align-self: center; }
+.slice-ring { fill: none; stroke: rgba(255, 210, 140, 0.25); stroke-dasharray: 3 5; }
+.slice-star { cursor: pointer; }
+.slice-star circle:first-child { stroke: rgba(255, 255, 255, 0.35); stroke-width: 1; }
+.slice-star.on circle:first-child { stroke: #ffcf7a; stroke-width: 2.5; filter: drop-shadow(0 0 5px #ffb44a); }
+.slice-star:focus-visible circle:first-child { stroke: #fff; stroke-width: 2.5; }
+.slice-rat { fill: none; stroke: rgba(255, 207, 122, 0.55); stroke-width: 1; }
+.slice-num { fill: #fff; font-size: 11px; font-weight: 700; pointer-events: none; }
+.slice-sign { fill: #ffcf7a; font-size: 10px; pointer-events: none; }
+.slice-center { fill: #ffcf7a; font-size: 13px; font-weight: 700; }
+.slice-center-sub { fill: rgba(255, 255, 255, 0.6); font-size: 10px; }
+.slice-card { display: grid; grid-template-columns: repeat(auto-fill, 92px); justify-content: start; gap: 8px 10px; align-items: end; grid-auto-flow: row dense; }
+.slice-card > .fc-menu { grid-column: span 2; min-width: 0; overflow: hidden; }
+.slice-cards-global > .fc-menu { min-width: 170px; }

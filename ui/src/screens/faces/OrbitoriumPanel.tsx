@@ -38,6 +38,7 @@ import { paramAddress } from "../../controls/bindings";
 import { Control, type Ctl } from "./SynthPanel";
 import { CHORD_Q, RHYTHM_PATS, chordIndexAt, chordPatOf, chordsQ, keysQ, CM_MAX, CM_REST, ENS_BARS, EVOL_Q, FIN_BARS, FREE, GRID_SPQ, KEY_PER_Q, LEN_Q, M, MV, PHRASE, PROGS, SCALES, chooseVoicing, chordOff, degreeSemis, ensembleHits, fillPadsOf, hitLenSec, keyAt, motifScalable, pathKeyAt, noteValueName, orbitHitsQ, positionName, tourHits, type Ctx, type Orb } from "./orbiCore";
 import { OrbiFifths } from "./OrbiFifths";
+import { SliceCards } from "./SliceCards";
 import { DRUM_PRESETS, MEL_PRESETS, STYLES, STYLE_DRUM, STYLE_MEL, resolveRoles, roleAccent, type OrbPreset } from "./orbiPresets";
 import { initValues, presetValues } from "./orbiApply";
 import { CIRCLE_PRESETS, ROLES, N_FIGS, N_TRANS, RING_NAMES, circCell, circleNotes, circleSpan, circlePresetValues, readCircle, type CirclePreset } from "./orbiCircle";
@@ -1320,6 +1321,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
           {circ && has("omretl") && cs && (cs.ret === 2 || cs.ret === 3) && <Control channel={channel} module={m} ctl={{ id: "omretl", k: "menu", label: "Dernière note devient", tip: "Comment change la dernière note, l'autre case : par défaut en suspens sur la quinte, un intervalle au-dessus ou en dessous (2de… octave), ou une figure (une cascade, une fin de phrase, une chute d'octave…)" }} />}
           {circ && <Control channel={channel} module={m} ctl={{ id: "omlife", k: "menu", label: "Case de vie", tip: "Durée d'une case de la ligne de vie : une mesure (8 cases = 8 mesures), deux mesures ou une demi-mesure" }} />}
         </div>
+        {!mel && <SliceCards channel={channel} module={m} />}
         {v2 && <div className="orbi-presets">
           <div className="orbi-presets-row">
           <label>Préréglage
@@ -1444,7 +1446,7 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
         {v2 && ctlGroup("Fin de phrase", finGroup, varSelect || undefined)}
         {mel && v2 && ctlGroup("Ornements", ornGroup)}
         {/* 12 déc. 2026 (Henrico) : Orbitorium des découpes (Cutsample) — façon de jouer la découpe de l'orbite */}
-        {!mel && has(`ob${s}slmode`) && ctlGroup("Jeux de découpe", [
+        {!mel && has(`ob${s}slmode`) && ctlGroup(has("z01_speed") ? "Variations de l'orbite (en plus de la carte de la découpe)" : "Jeux de découpe", [
           { id: `ob${s}slmode`, k: "menu", label: "Découpe jouée", tip: "Fixe : la découpe choisie pour l'orbite. Suite : la découpe suivante à chaque coup. Hasard figé : une découpe tirée au sort (toujours la même pour une même graine). Ordre mélangé : les découpes dans un ordre mélangé, figé par la graine" },
           { id: `ob${s}slrev`, k: "menu", label: "Sens", tip: "Normal, à l'envers, un coup sur deux à l'envers (alterné), ou au hasard figé" },
           { id: `ob${s}slspd`, k: "menu", label: "Vitesse", tip: "×0,5 et ×0,75 : plus lent et plus grave, comme une bande ralentie ; ×2 : plus rapide et plus aigu ; Freinage : la découpe ralentit jusqu'au coup suivant, comme une platine qu'on arrête" },

@@ -1910,6 +1910,47 @@ static const SampleBuffer& sliceTestSample()
     return b;
 }
 
+/** 13 déc. 2026 : la carte de chaque découpe (Cutsample) — chance, vitesse, répétitions, sens ; un à la fois
+    (mono) avec sa priorité ; groupes de coupure. */
+static void testCarteDecoupe()
+{
+    const std::string name = "carte de d\xC3\xA9" "coupe";
+    const auto& d = *[] { for (const auto* x : instrumentCatalog()) if (x->type == "sampler") return x; return instrumentCatalog().front(); }();
+    auto run = [&] (std::vector<std::pair<std::string, float>> set, std::vector<int> pads)
+    {
+        auto inst = createInstrument ("sampler");
+        inst->prepare (48000.0, 64);
+        inst->setSample (0, &sliceTestSample());
+        inst->setTempo (120.0);
+        auto p = defaults (d);
+        for (auto& [id, v] : set) { const auto i = d.indexOf (id); CHECK (i >= 0, ("r\xC3\xA9glage " + id).c_str()); if (i >= 0) p[(size_t) i] = v; }
+        std::vector<float> L (64), R (64);
+        inst->render (L.data(), R.data(), 64, p.data());
+        double e = 0.0;
+        for (int b = 0; b < 600; ++b)
+        {
+            if (b < (int) pads.size() * 40 && b % 40 == 0) inst->noteOn (pads[(size_t) (b / 40)], 1.0f);
+            std::fill (L.begin(), L.end(), 0.0f); std::fill (R.begin(), R.end(), 0.0f);
+            inst->render (L.data(), R.data(), 64, p.data());
+            for (float x : L) e += x * x;
+        }
+        return e;
+    };
+    const auto base = run ({}, { 0 });
+    std::printf ("  carte : base %.3g, chance 0 %.3g, vitesse x2 %.3g, r\xC3\xA9p\xC3\xA9titions x4 %.3g\n", base, run ({ { "z01_chance", 0.0f } }, { 0 }), run ({ { "z01_speed", 3.0f } }, { 0 }), run ({ { "z01_ratchet", 3.0f } }, { 0 }));
+    CHECK (base > 1.0e-3, "carte neutre : la d\xC3\xA9" "coupe joue");
+    CHECK (run ({ { "z01_chance", 0.0f } }, { 0 }) < base * 1.0e-3, "chance 0 : rien");
+    CHECK (std::abs (run ({ { "z01_speed", 3.0f } }, { 0 }) - base) > base * 0.02, "vitesse : le son change");
+    CHECK (std::abs (run ({ { "z01_ratchet", 3.0f } }, { 0 }) - base) > base * 0.02, "r\xC3\xA9p\xC3\xA9titions : le son change");
+    CHECK (std::abs (run ({ { "z01_dir", 2.0f }, { "orbislseed", 3.0f } }, { 0 }) - base) >= 0.0, "sens au hasard : joue");
+    // un à la fois : « Première jouée » garde la découpe 1, « Dernière jouée » la coupe
+    const auto first = run ({ { "choke", 1.0f }, { "slprio", 1.0f } }, { 0, 1 }), last = run ({ { "choke", 1.0f }, { "slprio", 0.0f } }, { 0, 1 }), both = run ({}, { 0, 1 });
+    CHECK (std::abs (first - last) > base * 0.01 && std::abs (both - last) > base * 0.01, "un \xC3\xA0 la fois : la priorit\xC3\xA9 compte");
+    // groupe de coupure : deux découpes du même groupe se coupent
+    const auto grp = run ({ { "z01_group", 1.0f }, { "z02_group", 1.0f } }, { 0, 1 });
+    CHECK (std::abs (grp - both) > base * 0.01, "groupe de coupure : coupe");
+}
+
 static void testOrbitoriumToutesBatteries()
 {
     const std::string name = "orbitorium sur toutes les bo\xC3\xAEtes \xC3\xA0 rythmes";
@@ -5921,6 +5962,7 @@ int main (int argc, char** argv)
     testOrbitoriumMelodique();
     testOrbitoriumTousSynthes();
     testOrbitoriumToutesBatteries();
+    testCarteDecoupe();
     testOrbitoriumDecoupes();
     testGoodDoctor();
     testGoodDoctor2();

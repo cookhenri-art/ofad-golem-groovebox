@@ -9178,5 +9178,20 @@
 "Éclat des orbites": "Orbit sparkle",
 "Mode de l'essaim": "Swarm mode",
 "Unisson large": "Wide unison",
-"Explorations": "Explorations"
+"Explorations": "Explorations",
+"Cartes des découpes": "Slice cards",
+"Les orbites donnent le rythme et choisissent la découpe ; chaque découpe joue avec sa carte.": "Orbits set the rhythm and pick the slice; each slice plays with its own card.",
+"Nouveau tirage": "New roll",
+"Retire au hasard les cartes non verrouillées et l'ordre des découpes": "Re-rolls unlocked cards and the slice order",
+"Découpe": "Slice",
+"touchez une étoile": "tap a star",
+"Hauteur hasard": "Random pitch",
+"Chance": "Chance",
+"Variations de l'orbite (en plus de la carte de la découpe)": "Orbit variations (on top of the slice card)",
+"Comme la zone": "As the zone",
+"Dernière jouée": "Last played",
+"Première jouée": "First played",
+"Découpe la plus basse": "Lowest slice",
+"Découpe la plus haute": "Highest slice",
+"Groupe de coupure": "Choke group"
 }
