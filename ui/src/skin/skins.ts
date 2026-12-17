@@ -72,7 +72,7 @@ export const FACE_SKINS: Record<string, FaceSkin> = {
   crunch:    { tex: "v3-laque-bleu", knob: "acid", ink: "light" },     // 1.5 : Acid Crunch, même laque en bleu
   fievre:    { tex: "alu-brosse", tint: "oklch(0.5 0.19 27)", knob: "noir", ink: "light" },     // 1.7 : Fièvre Rouge, rouge vif
   titane:    { tex: "alu-sombre", tint: "oklch(0.27 0.006 260)", knob: "noir", ink: "light" },  // 1.7 : Titane Noir, anthracite
-  soleil:    { tex: "plastique-gris", tint: "#efe3c4", knob: "noir", ink: "dark" },    // 1.8 : Soleil Noir, ivoire, encre noire et or
+  soleil:    { tex: "alu-sombre", tint: "oklch(0.16 0.04 290)", knob: "noir", ink: "light" },    // 1.8 : Soleil Noir, espace profond (nébuleuse rendue en 3D)
   nappe:     { tex: "v3-alu-bleu", cheek: "v3-metal-noir", knob: "bignappe", ink: "light", fader: "v2-curseur-bignappe" },
   // polyphoniques analogiques
   five:      { tex: "v3-metal-noir", knob: "poly", ink: "light" },

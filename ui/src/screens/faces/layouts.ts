@@ -2896,30 +2896,30 @@ const soleil: FaceLayout = {
     {
       id: "sound", label: "Son",
       rows: [
-        [{ title: "Éclipse · les orbites des harmoniques, l'essaim et la courbe tournante, d'après les réglages", ctl: [], custom: "soleilscreen", grow: 1.6 }],
+        [{ title: "Éclipse · les orbites des harmoniques, l'essaim et la courbe tournante, d'après les réglages", ctl: [], custom: "soleilscreen", grow: 1.6, tone: "#ffc24a" }],
         [
-          { title: "Harmoniques en orbite", cols: 8, grow: 1.6, ctl: [
+          { title: "Harmoniques en orbite", cols: 8, grow: 1.6, tone: "#6fd6ff", ctl: [
             { id: "orbrate", k: "big", label: "Vitesse" }, { id: "hn", k: "small", label: "Harmoniques" }, { id: "orbspread", label: "Écart" }, { id: "orbdepth", label: "Profondeur" }, { id: "slope", label: "Pente" },
             { id: "orbaccel", label: "Accélération" }, { id: "orbshape", k: "menu", label: "Forme" }, { id: "orbmode", k: "menu", label: "Écarts" },
           ] },
-          { title: "Essaim", cols: 6, grow: 1.6, ctl: [
+          { title: "Essaim", cols: 6, grow: 1.6, tone: "#8affd0", ctl: [
             { id: "couple", k: "big", label: "Couplage" }, { id: "swarm", k: "small", label: "Voix" }, { id: "radius", label: "Rayon" }, { id: "recov", label: "Retour" }, { id: "spread", label: "Stéréo" }, { id: "rise", label: "Montée" },
           ] },
         ],
         [
-          { title: "Courbe tournante", cols: 8, grow: 1.6, tone: "oklch(0.95 0.05 80)", ctl: [
+          { title: "Courbe tournante", cols: 8, grow: 1.6, tone: "#ff7ad6", ctl: [
             { id: "drive", k: "big", label: "Distorsion" }, { id: "rot", label: "Rotation" }, { id: "bias", label: "Biais" }, { id: "scream", label: "Cri" }, { id: "phrase", k: "small", label: "Phrase" },
             { id: "curve", k: "menu", label: "Courbe" }, { id: "driverise", label: "Montée dist." }, { id: "screamdiv", k: "small", label: "Cri ÷" },
           ] },
-          { title: "Soleil (kick)", cols: 6, grow: 2, ctl: [
+          { title: "Soleil (kick)", cols: 6, grow: 2, tone: "#ff8a3a", ctl: [
             { id: "pump", k: "big", label: "Pompage" }, { id: "disp", label: "Dispersion" }, { id: "dive", label: "Plongée" }, { id: "clap", label: "Claque" },
             { stack: [{ id: "kickon", k: "toggle", label: "Kick audible" }, { id: "kickpat", k: "menu", label: "Kick sur" }] }, { id: "pumpms", k: "small", label: "Retour" },
           ] },
         ],
         [
-          { title: "Kick interne", cols: 4, grow: 1.2, ctl: [{ id: "kickfreq", label: "Hauteur" }, { id: "kickdecay", label: "Longueur" }, { id: "kickdrive", label: "Saturation" }, { id: "kicklvl", label: "Niveau" }] },
-          { title: "Énergie", cols: 2, grow: 0.8, ctl: [{ id: "energy", k: "big", label: "Énergie" }] },
-          { title: "Sortie", cols: 1, grow: 0.4, ctl: [{ id: "level", k: "big", label: "Volume" }] },
+          { title: "Kick interne", cols: 4, grow: 1.2, tone: "#ff5a4f", ctl: [{ id: "kickfreq", label: "Hauteur" }, { id: "kickdecay", label: "Longueur" }, { id: "kickdrive", label: "Saturation" }, { id: "kicklvl", label: "Niveau" }] },
+          { title: "Énergie", cols: 2, grow: 0.8, tone: "#ffc24a", ctl: [{ id: "energy", k: "big", label: "Énergie" }] },
+          { title: "Sortie", cols: 1, grow: 0.4, tone: "#d49bff", ctl: [{ id: "level", k: "big", label: "Volume" }] },
         ],
       ],
     },
@@ -2927,13 +2927,13 @@ const soleil: FaceLayout = {
       id: "play", label: "Jeu et filtre",
       rows: [
         [
-          { title: "Trajectoires", cols: 3, grow: 1, ctl: [{ id: "traj", k: "menu", label: "Trajectoire" }, { id: "trajamt", label: "Amplitude" }, { id: "trajms", label: "Durée" }] },
-          { title: "Filtre", cols: 3, grow: 1, ctl: [{ id: "cutoff", k: "big", label: "Coupure" }, { id: "reso", label: "Résonance" }, { id: "fenv", label: "Env." }] },
-          { title: "Jeu", cols: 3, grow: 1, ctl: [{ id: "glide", k: "small", label: "Portamento" }, { id: "tune", k: "small", label: "Accord" }, { id: "velamp", label: "Vél. → volume" }] },
+          { title: "Trajectoires", cols: 3, grow: 1, tone: "#6fd6ff", ctl: [{ id: "traj", k: "menu", label: "Trajectoire" }, { id: "trajamt", label: "Amplitude" }, { id: "trajms", label: "Durée" }] },
+          { title: "Filtre", cols: 3, grow: 1, tone: "#ff7ad6", ctl: [{ id: "cutoff", k: "big", label: "Coupure" }, { id: "reso", label: "Résonance" }, { id: "fenv", label: "Env." }] },
+          { title: "Jeu", cols: 3, grow: 1, tone: "#8affd0", ctl: [{ id: "glide", k: "small", label: "Portamento" }, { id: "tune", k: "small", label: "Accord" }, { id: "velamp", label: "Vél. → volume" }] },
         ],
         [
-          { title: "Env. filtre", cols: 4, grow: 1.1, ctl: [{ id: "fa", k: "fader", label: "A" }, { id: "fd", k: "fader", label: "D" }, { id: "fs", k: "fader", label: "S" }, { id: "fr", k: "fader", label: "R" }] },
-          { title: "Env. ampli", cols: 4, grow: 1.1, ctl: [{ id: "aa", k: "fader", label: "A" }, { id: "ad", k: "fader", label: "D" }, { id: "as", k: "fader", label: "S" }, { id: "ar", k: "fader", label: "R" }] },
+          { title: "Env. filtre", cols: 4, grow: 1.1, tone: "#ff7ad6", ctl: [{ id: "fa", k: "fader", label: "A" }, { id: "fd", k: "fader", label: "D" }, { id: "fs", k: "fader", label: "S" }, { id: "fr", k: "fader", label: "R" }] },
+          { title: "Env. ampli", cols: 4, grow: 1.1, tone: "#ffc24a", ctl: [{ id: "aa", k: "fader", label: "A" }, { id: "ad", k: "fader", label: "D" }, { id: "as", k: "fader", label: "S" }, { id: "ar", k: "fader", label: "R" }] },
           ARP_PANEL,
         ],
       ],
