@@ -16,6 +16,16 @@ import { Control, type Ctl } from "./SynthPanel";
 const tr = (t: string) => (document.documentElement.lang === "en" ? translate(t) : t);
 const zid = (z: number, name: string) => `z${z < 9 ? "0" : ""}${z + 1}_${name}`;
 const N = 16;
+type AimKey = "tune" | "speed" | "dir" | "ratchet" | "chance" | "rnd" | "dur" | "mode" | "fx" | "order";
+/** Ce que « Nouveau tirage » change (17 déc. 2026) : par défaut, pas la chance, la durée, le mode ni les effets. */
+const AIM_DEFAULT: Record<AimKey, boolean> = { tune: true, speed: true, dir: true, ratchet: true, chance: false, rnd: true, dur: false, mode: false, fx: false, order: true };
+const AIM_LIST: [AimKey, string, string][] = [
+  ["tune", "Hauteur", "Accord de la découpe et hauteur au hasard"], ["speed", "Vitesse", "×0,5, ×0,75, ×2, freinage"],
+  ["dir", "Sens", "Sens à chaque coup et inversé"], ["ratchet", "Répétitions", "Répétitions dans le coup"],
+  ["chance", "Chance", "Chance de jouer : peut faire des trous"], ["rnd", "Début au hasard", "Début déplacé au hasard"],
+  ["dur", "Durée", "Durée de la note"], ["mode", "Mode", "Coup unique, porte ou boucle"],
+  ["fx", "Effets", "Effet de la zone et effets de piste"], ["order", "Ordre", "Nouvel ordre pour « Hasard figé » et « Ordre mélangé »"],
+];
 /** Réglages de jeu de la carte (en plus des réglages de la zone) : actifs seulement l'Orbitorium allumé. */
 const PLAY = new Set(["speed", "dir", "ratchet", "chance", "tuneRnd", "startRnd", "dur", "trackFx", "group"]);
 
@@ -41,23 +51,48 @@ export function SliceCards({ channel, module: m }: { channel: number; module: Mo
   if (!has("z01_speed")) return null;
 
   // Nouveau tirage : hasard musical (hauteurs dans une gamme mineure, surtout la découpe telle quelle)
+  // 17 déc. 2026 (Henrico : « choisir directement ce qui bouge ou pas… il y a des gros trous et des durées pas
+  // normales ») : comme pour l'Orbitorium mélodique, on choisit ce que le tirage a le droit de changer. Par défaut,
+  // ni la chance (les trous), ni la durée, ni le mode, ni les effets.
+  const [aim, setAim] = useState<Record<AimKey, boolean>>(() => {
+    try { const v = JSON.parse(localStorage.getItem("golem.slice.aim") ?? ""); if (v && typeof v === "object") return { ...AIM_DEFAULT, ...v }; } catch { /* rien */ }
+    return AIM_DEFAULT;
+  });
+  const toggleAim = (k: AimKey) => { const v = { ...aim, [k]: !aim[k] }; setAim(v); try { localStorage.setItem("golem.slice.aim", JSON.stringify(v)); } catch { /* rien */ } };
   const reroll = () => {
     let seed = (Date.now() & 0x7fffffff) || 1;
     const r = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
     for (let z = 0; z < N; z++) {
       if (get(zid(z, "lock")) > 0.5) continue;
-      set(zid(z, "speed"), pick(r, [[0, 70], [1, 8], [2, 5], [3, 12], [4, 5]]));
-      set(zid(z, "dir"), pick(r, [[0, 75], [1, 15], [2, 10]]));
-      set(zid(z, "reverse"), r() < 0.1 ? 1 : 0);
-      set(zid(z, "ratchet"), pick(r, [[0, 65], [1, 18], [2, 9], [3, 8]]));
-      set(zid(z, "chance"), pick(r, [[100, 70], [85, 12], [70, 10], [50, 8]]));
-      set(zid(z, "tune"), pick(r, [[0, 50], [-12, 8], [12, 6], [7, 8], [-5, 8], [3, 6], [5, 6], [10, 4], [-2, 4]]));
-      set(zid(z, "tuneRnd"), pick(r, [[0, 85], [5, 10], [12, 5]]));
-      set(zid(z, "startRnd"), pick(r, [[0, 70], [10, 15], [25, 15]]));
-      set(zid(z, "dur"), pick(r, [[0, 70], [2, 15], [4, 15]]));   // durée : surtout Auto
+      if (aim.speed) set(zid(z, "speed"), pick(r, [[0, 70], [1, 8], [2, 5], [3, 12], [4, 5]]));
+      if (aim.dir) { set(zid(z, "dir"), pick(r, [[0, 75], [1, 15], [2, 10]])); set(zid(z, "reverse"), r() < 0.1 ? 1 : 0); }
+      if (aim.ratchet) set(zid(z, "ratchet"), pick(r, [[0, 65], [1, 18], [2, 9], [3, 8]]));
+      if (aim.chance) set(zid(z, "chance"), pick(r, [[100, 70], [85, 12], [70, 10], [50, 8]]));
+      if (aim.tune) { set(zid(z, "tune"), pick(r, [[0, 50], [-12, 8], [12, 6], [7, 8], [-5, 8], [3, 6], [5, 6], [10, 4], [-2, 4]])); set(zid(z, "tuneRnd"), pick(r, [[0, 85], [5, 10], [12, 5]])); }
+      if (aim.rnd) set(zid(z, "startRnd"), pick(r, [[0, 70], [10, 15], [25, 15]]));
+      if (aim.dur) set(zid(z, "dur"), pick(r, [[0, 55], [1, 10], [2, 10], [4, 10], [5, 10], [7, 5]]));
+      if (aim.mode) set(zid(z, "mode"), pick(r, [[0, 60], [1, 20], [2, 20]]));
+      if (aim.fx) {
+        if (has(zid(z, "fx"))) { set(zid(z, "fx"), pick(r, [[0, 60], [1, 10], [2, 10], [3, 8], [4, 6], [5, 6]])); set(zid(z, "fxAmt"), 30 + Math.round(r() * 50)); }
+        set(zid(z, "trackFx"), pick(r, [[0, 75], [1, 15], [2, 10]]));
+      }
     }
-    if (has("orbislseed")) set("orbislseed", Math.floor(r() * 99) + 1);   // nouvel ordre pour « Hasard figé » et « Ordre mélangé »
+    if (aim.order && has("orbislseed")) set("orbislseed", Math.floor(r() * 99) + 1);   // nouvel ordre pour « Hasard figé » et « Ordre mélangé »
   };
+
+  // 17 déc. 2026 (Henrico : « un réglage commun… sans se taper les 16 ») : mode et durée pour les 16 découpes d'un coup
+  const common = (f: string) => { const v = Array.from({ length: N }, (_, z) => Math.round(get(zid(z, f)))); return v.every((x) => x === v[0]) ? v[0] : -1; };
+  const setAll = (f: string, v: number) => { for (let z = 0; z < N; z++) set(zid(z, f), v); };
+  const choicesOf = (f: string) => m.params[idx(zid(0, f))]?.choices ?? [];
+  const allSelect = (f: string, label: string, tip: string) => has(zid(0, f)) && (
+    <label className="slice-all" title={tr(tip)}>
+      <span>{tr(label)}</span>
+      <select value={common(f)} onChange={(e) => { const v = Number(e.target.value); if (v >= 0) setAll(f, v); }}>
+        {common(f) < 0 && <option value={-1}>{tr("(différents)")}</option>}
+        {choicesOf(f).map((c, i) => <option key={i} value={i}>{tr(c)}</option>)}
+      </select>
+    </label>
+  );
 
   // 13 déc. 2026 (Henrico : « pouvoir réinitialiser facilement chaque découpe… repartir des 16 à la suite ») :
   // remettre une carte d'origine, ou tout remettre en « classique » (16 découpes égales jouées à la suite, au tempo)
@@ -122,7 +157,8 @@ export function SliceCards({ channel, module: m }: { channel: number; module: Mo
             <li>{tr("Jeu : « Indépendants » laisse sonner plusieurs découpes ensemble (échantillon musical). « Un à la fois » n'en laisse qu'une (échantillon rythmique) ; la Priorité dit laquelle garde la main.")}</li>
             <li>{tr("Durée de la note : combien de temps la découpe sonne à chaque coup. Auto : en coup unique jusqu'au bout, en porte ou en boucle jusqu'au coup suivant. Ou une valeur de note (1/16, 1/8, 1/4…).")}</li>
             <li>{tr("Groupe : les découpes d'un même groupe se coupent entre elles, comme un charley ouvert et un fermé.")}</li>
-            <li>{tr("Nouveau tirage : redistribue au hasard les cartes sans cadenas et l'ordre des découpes. La Graine retrouve un ordre. « Réinitialiser la découpe » remet une seule carte d'origine.")}</li>
+            <li>{tr("Nouveau tirage : redistribue au hasard, sur les cartes sans cadenas, seulement ce qui est allumé dans « Le tirage touche ». La Graine retrouve un ordre. « Réinitialiser la découpe » remet une seule carte d'origine.")}</li>
+            <li>{tr("Pour les 16 découpes : le mode et la durée de la note se règlent d'un coup pour toutes.")}</li>
             <li>{tr("Une découpe n'est jamais vide : si son début passe après sa fin, ils sont remis dans l'ordre, et elle garde au moins 30 ms d'échantillon.")}</li>
           </ol>
           <p>{tr("Sur l'anneau : couleur chaude = plus aigu, froide = plus grave ; cercles autour = répétitions ; étoile pâle = peu de chance de jouer ; ↺ = à l'envers ; G = groupe ; 🔒 = cadenas.")}</p>
@@ -134,7 +170,16 @@ export function SliceCards({ channel, module: m }: { channel: number; module: Mo
           {has("loopsync") && <Control channel={channel} module={m} ctl={{ id: "loopsync", k: "menu", label: "Boucle au tempo", tip: "Tout l'échantillon dure le nombre de mesures choisi : avec une boucle d'une mesure, chaque découpe dure une double croche juste. Non : l'échantillon garde sa vitesse" }} />}
           {has("ob1slmode") && <Control channel={channel} module={m} ctl={{ id: "ob1slmode", k: "menu", label: "Ordre (orbite du centre)", tip: "Fixe : toujours la même découpe. Suite : 1, 2, 3… 16 dans l'ordre. Hasard figé : au hasard, le même à chaque tour. Ordre mélangé : les 16, une fois chacune, dans un ordre tiré au sort" }} />}
           <button type="button" className="slice-classic" onClick={classic} title={tr("Remet les 16 découpes d'origine (égales, sans effet), l'orbite du centre en 16 coups à la suite sur la boucle, et fait taire les autres orbites. Annulable avec ↶")}>{tr("Classique : les 16 à la suite")}</button>
-          <button type="button" className="slice-reroll" onClick={reroll} title={tr("Retire au hasard les cartes non verrouillées et l'ordre des découpes")}>{tr("Nouveau tirage")}</button>
+          <button type="button" className="slice-reroll" onClick={reroll} title={tr("Retire au hasard ce qui est allumé ci-dessous, sur les cartes sans cadenas")}>{tr("Nouveau tirage")}</button>
+        </div>
+        <div className="orbi-aim slice-aim">
+          <span className="orbi-ens-tag" title={tr("Ce que Nouveau tirage a le droit de changer ; le reste ne bouge pas")}>{tr("Le tirage touche")}</span>
+          {AIM_LIST.map(([k, label, tip]) => <button type="button" key={k} className={aim[k] ? "on" : ""} aria-pressed={aim[k]} onClick={() => toggleAim(k)} title={tr(tip)}>{tr(label)}</button>)}
+        </div>
+        <div className="slice-all-row">
+          <span className="orbi-ens-tag">{tr("Pour les 16 découpes")}</span>
+          {allSelect("mode", "Mode", "Coup unique, porte ou boucle pour les 16 découpes d'un coup")}
+          {allSelect("dur", "Durée de la note", "La même durée pour les 16 découpes d'un coup (Auto : coup unique jusqu'au bout, porte et boucle jusqu'au coup suivant)")}
         </div>
       </div>
       <div className="slice-cards-body">
