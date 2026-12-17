@@ -1929,6 +1929,7 @@ static void testOrbitoriumToutesBatteries()
             auto inst = createInstrument (t);
             inst->prepare (48000.0, 32);
             if (slices) inst->setSample (0, &sliceTestSample());
+            if (t == "octa") for (int k = 0; k < 128; ++k) inst->setSample (k, &sliceTestSample());   // 13 déc. : la Pieuvre a besoin d'échantillons
             inst->setTempo (128.0);
             auto p = defaults (d);
             p[(size_t) base] = on ? 1.0f : 0.0f;
@@ -3590,6 +3591,11 @@ static void testPadPolys()
         for (int t = 6; t < 10; ++t) for (int l = 0; l < 3; ++l)
             CHECK (play ("soleil", { { "traj", (float) t }, { "trajloop", (float) l }, { "trajamt", 12.0f }, { "trajms", 50.0f } }, 300), "Soleil Noir : trajectoires en boucle");
         CHECK (play ("soleil", { { "chaos", 100.0f }, { "chaosrate", 0.0f }, { "drive", 50.0f } }, 600), "Soleil Noir : chaos");
+        // 12 déc. (nuit) : orbites à vitesse audio (chaque forme, éclat), unisson large
+        CHECK (at ("soleil", "swmode") == soleil::swMode, "Soleil Noir : positions (éclat, mode de l'essaim)");
+        for (int sh = 0; sh < 7; ++sh)
+            CHECK (play ("soleil", { { "orbshape", (float) sh }, { "orbrate", 512.0f }, { "orbspread", 100.0f }, { "orbdepth", 100.0f }, { "eclat", 300.0f }, { "swarm", 9.0f }, { "orbwave", 2.0f }, { "hn", 24.0f } }, 300), "Soleil Noir : orbites à vitesse audio");
+        CHECK (play ("soleil", { { "swmode", 1.0f }, { "swarm", 9.0f }, { "radius", 80.0f }, { "spread", 100.0f } }, 300), "Soleil Noir : unisson large");
     }
 
     // orbiteur : trajectoires, modulations des coins, filtres, pile mono, bruit

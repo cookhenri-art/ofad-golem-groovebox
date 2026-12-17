@@ -1576,6 +1576,13 @@ const sampler: FaceLayout = {
           { title: "Découpes", cols: 2, grow: 0.8, ctl: [{ id: "slicecnt", k: "small" }, { id: "slicepage", k: "small" }, { id: "retrig", k: "small" }, { id: "rtim", k: "small" }] },
           { title: "Kit", cols: 2, grow: 0.8, ctl: [{ id: "level", k: "big" }, "velamp", { id: "ftype", k: "vswitch" }, "choke"] },
         ],
+        // 13 déc. 2026 : comme les batteries — effet et envois de la zone, et ses pas
+        [
+          { title: "Effet de la zone", cols: 3, grow: 1, ctl: [{ id: "z{z}_fx", k: "menu", label: "Effet" }, { id: "z{z}_fxAmt", label: "Quantité" }, { id: "z{z}_fxTone", label: "Tonalité" }] },
+          { title: "Envois", cols: 2, grow: 0.7, ctl: [{ id: "z{z}_sendA", label: "Envoi A" }, { id: "z{z}_sendB", label: "Envoi B" }] },
+          { title: "Accent", ctl: [], custom: "accent", grow: 0 },
+          { title: "Pas de la zone choisie", ctl: [], custom: "stepkeysR", grow: 3 },
+        ],
       ],
     },
   ],
@@ -1626,6 +1633,7 @@ const sp: FaceLayout = {
           { title: "Bus d'effets 2", cols: 4, grow: 1, ctl: [{ id: "b2type", k: "big", label: "Effet" }, { id: "b2c1", label: "Commande 1" }, { id: "b2c2", label: "Commande 2" }, { id: "b2c3", label: "Commande 3" }] },
           { title: "Routage et kit", cols: 6, grow: 1.3, ctl: [{ id: "busroute", label: "Bus" }, { id: "level", k: "big" }, "velamp", { id: "ftype", k: "vswitch" }, "choke", { id: "slices", k: "vswitch" }] },
         ],
+        [{ title: "Accent", ctl: [], custom: "accent", grow: 0 }, { title: "Pas du pad choisi", ctl: [], custom: "stepkeysR" }],
       ],
     },
   ],
@@ -2898,14 +2906,15 @@ const soleil: FaceLayout = {
       rows: [
         [{ title: "Éclipse · les orbites des harmoniques, l'essaim et la courbe tournante, d'après les réglages", ctl: [], custom: "soleilscreen", grow: 1.6, tone: "#ffc24a" }],
         [
-          { title: "Harmoniques en orbite", cols: 8, grow: 2, tone: "#6fd6ff", ctl: [
+          { title: "Harmoniques en orbite", cols: 9, grow: 2, tone: "#6fd6ff", ctl: [
             { id: "orbrate", k: "big", label: "Vitesse" }, { id: "hn", k: "small", label: "Harmoniques" }, { id: "orbspread", label: "Écart" }, { id: "orbdepth", label: "Profondeur" }, { id: "slope", label: "Pente" },
-            { id: "orbaccel", label: "Accélération" },
+            { id: "orbaccel", label: "Accélération" }, { id: "eclat", label: "Éclat" },
             { stack: [{ id: "orbshape", k: "menu", label: "Forme" }, { id: "orbmode", k: "menu", label: "Écarts" }] },
             { stack: [{ id: "orbwave", k: "menu", label: "Onde de départ" }, { id: "harmset", k: "menu", label: "Harmoniques jouées" }] },
           ] },
-          { title: "Essaim", cols: 6, grow: 1.4, tone: "#8affd0", ctl: [
+          { title: "Essaim", cols: 7, grow: 1.4, tone: "#8affd0", ctl: [
             { id: "couple", k: "big", label: "Couplage" }, { id: "swarm", k: "small", label: "Voix" }, { id: "radius", label: "Rayon" }, { id: "recov", label: "Retour" }, { id: "spread", label: "Stéréo" }, { id: "rise", label: "Montée" },
+            { id: "swmode", k: "menu", label: "Mode" },
           ] },
         ],
         [
@@ -2914,8 +2923,6 @@ const soleil: FaceLayout = {
             { id: "dmix", label: "Mélange" }, { id: "dtone", label: "Tonalité" }, { id: "dlow", label: "Graves propres" },
             { id: "scream", label: "Cri" }, { id: "screamdiv", k: "small", label: "Cri ÷" }, { id: "phrase", k: "small", label: "Phrase" },
           ] },
-          { title: "Énergie", cols: 1, grow: 0.5, tone: "#ffc24a", ctl: [{ id: "energy", k: "big", label: "Énergie" }] },
-          { title: "Sortie", cols: 1, grow: 0.5, tone: "#d49bff", ctl: [{ id: "level", k: "big", label: "Volume" }] },
         ],
         [
           { title: "Soleil (kick)", cols: 6, grow: 2, tone: "#ff8a3a", ctl: [
@@ -2923,6 +2930,7 @@ const soleil: FaceLayout = {
             { stack: [{ id: "kickon", k: "toggle", label: "Kick audible" }, { id: "kickpat", k: "menu", label: "Kick sur" }] }, { id: "pumpms", k: "small", label: "Retour" },
           ] },
           { title: "Kick interne", cols: 4, grow: 1.4, tone: "#ff5a4f", ctl: [{ id: "kickfreq", label: "Hauteur" }, { id: "kickdecay", label: "Longueur" }, { id: "kickdrive", label: "Saturation" }, { id: "kicklvl", label: "Niveau" }] },
+          { title: "Trajectoires", cols: 3, grow: 1.2, tone: "#6fd6ff", ctl: [{ stack: [{ id: "traj", k: "menu", label: "Trajectoire" }, { id: "trajloop", k: "menu", label: "Répétition" }] }, { id: "trajamt", label: "Amplitude" }, { id: "trajms", label: "Durée" }] },
         ],
       ],
     },
@@ -2930,9 +2938,10 @@ const soleil: FaceLayout = {
       id: "play", label: "Jeu et filtre",
       rows: [
         [
-          { title: "Trajectoires", cols: 4, grow: 1.1, tone: "#6fd6ff", ctl: [{ stack: [{ id: "traj", k: "menu", label: "Trajectoire" }, { id: "trajloop", k: "menu", label: "Répétition" }] }, { id: "trajamt", label: "Amplitude" }, { id: "trajms", label: "Durée" }] },
           { title: "Filtre", cols: 5, grow: 1.3, tone: "#ff7ad6", ctl: [{ id: "ftype", k: "menu", label: "Type" }, { id: "cutoff", k: "big", label: "Coupure" }, { id: "reso", label: "Résonance" }, { id: "fenv", label: "Env." }, { id: "fkey", label: "Clavier" }] },
           { title: "Jeu", cols: 3, grow: 0.9, tone: "#8affd0", ctl: [{ id: "glide", k: "small", label: "Portamento" }, { id: "tune", k: "small", label: "Accord" }, { id: "velamp", label: "Vél. → volume" }] },
+          { title: "Énergie", cols: 1, grow: 0.45, tone: "#ffc24a", ctl: [{ id: "energy", k: "big", label: "Énergie" }] },
+          { title: "Sortie", cols: 1, grow: 0.45, tone: "#d49bff", ctl: [{ id: "level", k: "big", label: "Volume" }] },
         ],
         [
           { title: "Env. filtre", cols: 4, grow: 1.1, tone: "#ff7ad6", ctl: [{ id: "fa", k: "fader", label: "A" }, { id: "fd", k: "fader", label: "D" }, { id: "fs", k: "fader", label: "S" }, { id: "fr", k: "fader", label: "R" }] },

@@ -31,6 +31,7 @@
 #pragma once
 
 #include "../synth/SynthBase.h"
+#include "Orbitorium.h"
 #include "../synth/Stretcher.h"
 #include "../dsp/AnalogFilter.h"
 
@@ -252,6 +253,9 @@ namespace octa
             };
             // préréglages : ceux d'une piste interne ; le moteur les applique à la piste interne jouée
             // (Engine::applyPreset) ; ici ils visent T1 (contrôles, outils hors moteur)
+            // 13 déc. 2026 (Henrico : « l'Orbitorium partout ») : chaque orbite joue une piste interne (T1 à T8)
+            // (réglages à la fin : projets plus anciens à l'arrêt, inchangés)
+            orbi::addDrumAll (m);
             m.presets = u.presets;
             for (auto& pr : m.presets) for (auto& v : pr.values) v.first = unitPrefix (0) + v.first;
             return m;
@@ -1010,8 +1014,10 @@ public:
         const auto n = (size_t) std::max (32, maxBlock);
         bufL.assign (n, 0.0f); bufR.assign (n, 0.0f);
         chainL.assign (n, 0.0f); chainR.assign (n, 0.0f);
+        orbiHost.bind (octa::desc());
         reset();
     }
+    void setPosition (double ppq, bool playing) noexcept override { orbiHost.setPosition (ppq, playing); }
     void reset() noexcept override
     {
         for (auto& u : units) u.reset();
@@ -1028,7 +1034,7 @@ public:
         if (prevSource != nullptr && prevSource == slot) { prevOn = false; prevSt.stop(); prevSource = nullptr; }
         slot = s;
     }
-    void setTempo (double b) noexcept override { for (auto& u : units) u.setTempo (b); }
+    void setTempo (double b) noexcept override { orbiBpm = b; for (auto& u : units) u.setTempo (b); }
     void setInput (const float* l, const float* r) noexcept override { for (auto& u : units) u.setInput (l, r); }
     void setExpression (float b, float w, float pr) noexcept override { units[(size_t) playLane].setExpression (b, w, pr); }
     void setPlayLane (int lane) noexcept override { playLane = std::clamp (lane, 0, octa::numUnits - 1); }
@@ -1087,6 +1093,15 @@ public:
     void render (float* L, float* R, int n, const float* p) noexcept override
     {
         lastP = p;
+        // 13 déc. 2026 : Orbitorium — une orbite lance une piste interne ; le coup tient une double croche
+        for (int k = 0; k < octa::numUnits; ++k)
+            if (orbiOff[(size_t) k] > 0 && (orbiOff[(size_t) k] -= n) <= 0) { orbiOff[(size_t) k] = 0; key (k, 0.0f, false); }
+        orbiHost.run (p, n, sr, orbiBpm, [this] (int pad, float v)
+        {
+            const int k = pad % octa::numUnits;
+            key (k, v, true);
+            orbiOff[(size_t) k] = std::max (1, (int) (sr * 15.0 / std::max (40.0, orbiBpm)));
+        });
         n = std::min (n, (int) bufL.size());
         renderPreview (L, R, n);
         shared.attrs = p + octa::attrBase();
@@ -1147,6 +1162,14 @@ public:
         out[0] = (float) playLane;
         for (int k = 0; k < octa::numUnits; ++k) units[(size_t) k].status (out + 1 + 5 * k, 5);
         out[1 + 5 * octa::numUnits] = prevPos.load (std::memory_order_relaxed); // v0.43 : écoute de l'éditeur (-1 : aucune)
+        // 13 déc. 2026 : l'état de l'Orbitorium à partir de la case 64 (l'écran Orbitorium le lit là)
+        constexpr int at = 64;
+        if (orbiHost.present() && max >= at + 33)
+        {
+            for (int i = 2 + 5 * octa::numUnits; i < at; ++i) out[i] = 0.0f;
+            const int k = orbiHost.status (out + at, max - at);
+            if (k > 0) return at + k;
+        }
         return 2 + 5 * octa::numUnits;
     }
     bool isActive() const noexcept override
@@ -1242,6 +1265,9 @@ private:
     const float* padChainParams = nullptr;
     const float* padChainBypass = nullptr;
     double padChainBpm = 120.0;
+    orbi::DrumHost orbiHost;   // 13 déc. 2026
+    double orbiBpm = 120.0;
+    std::array<int, octa::numUnits> orbiOff {};
 };
 
 } // namespace grv::instruments

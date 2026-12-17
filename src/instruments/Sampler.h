@@ -15,6 +15,7 @@
 
 #include "../synth/SynthBase.h"
 #include "../synth/SamplePlayer.h"
+#include "DrumKit.h"   // PadFx : effet de pad (13 déc. 2026)
 
 namespace grv::instruments
 {
@@ -86,6 +87,23 @@ namespace slicer
             m.params.push_back (C ("rtim", "\xC3\x89" "cart red\xC3\xA9" "cl.", { "1/64", "1/32", "1/16T", "1/16", "1/8", "1/4" }, 1));
             m.sections.insert (m.sections.begin(), SectionDesc { "slices", "D\xC3\xA9" "coupes et red\xC3\xA9" "clenchement", "global", { "slicecnt", "slicepage", "retrig", "rtim" }, "global" });
             m.sections.insert (m.sections.begin(), SectionDesc { "global", "Global", "global", { "level", "velamp", "ftype", "choke" }, "global" });
+            // 13 déc. 2026 (Henrico) : comme les batteries — un effet par zone et ses envois A et B vers les effets
+            // de la piste (placés avant l'Orbitorium, qui reste à la fin ; projets 1.7 inchangés, sans effet ni envoi)
+            for (int z = 0; z < numZones; ++z)
+            {
+                m.params.push_back (C (zoneId (z, "fx"), "Effet de la zone", { "Aucun", "Saturation", "Passe-bas", "Passe-haut", "Compression", "R\xC3\xA9" "duction de bits" }));
+                m.params.push_back (P (zoneId (z, "fxAmt"), "Quantit\xC3\xA9", "%", 0, 100, 50));
+                m.params.push_back (P (zoneId (z, "fxTone"), "Tonalit\xC3\xA9", "%", 0, 100, 50));
+                m.params.push_back (P (zoneId (z, "sendA"), "Envoi A", "%", 0, 100, 0));
+                m.params.push_back (P (zoneId (z, "sendB"), "Envoi B", "%", 0, 100, 0));
+                SectionDesc s;
+                s.id = "zonefx" + std::to_string (z + 1);
+                s.name = "Zone " + std::to_string (z + 1);
+                s.visual = "padfx";
+                s.tab = "padfx";
+                for (auto* id : { "fx", "fxAmt", "fxTone", "sendA", "sendB" }) s.params.push_back (zoneId (z, id));
+                m.sections.push_back (s);
+            }
             // 12 déc. 2026 (Henrico) : Orbitorium des découpes — l'Orbitorium rythmique, chaque orbite jouant une
             // découpe, et ses jeux de découpe (réglages à la fin : projets plus anciens à l'arrêt, inchangés)
             orbi::addDrumAll (m);
@@ -223,8 +241,19 @@ public:
         sl2Base = slicer::desc().indexOf ("ob1slofs");
         hitsBase = slicer::desc().indexOf ("ob1hits");
         orbiOn = slicer::desc().indexOf ("orbion");
+        zfxBase = slicer::desc().indexOf ("z01_fx");
+        for (auto& f : zfxL) f.prepare (s);
+        for (auto& f : zfxR) f.prepare (s);
     }
-    void reset() noexcept override { for (auto& z : zones) z.reset(); retrigLeft.fill (0); sliced.fill (false); hitCount.fill (0); fxGate = 1.0f; }
+    void reset() noexcept override
+    {
+        for (auto& z : zones) z.reset();
+        retrigLeft.fill (0); sliced.fill (false); hitCount.fill (0); fxGate = 1.0f;
+        for (auto& f : zfxL) f.reset();
+        for (auto& f : zfxR) f.reset();
+    }
+    bool hasPadSends() const noexcept override { return true; }
+    void setPadSendBuses (float* aL, float* aR, float* bL, float* bR) noexcept override { busAL = aL; busAR = aR; busBL = bL; busBR = bR; }
     void setPosition (double ppq, bool playing) noexcept override
     {
         if (playing && ! wasPlaying) hitCount.fill (0);   // le hasard figé et la « Suite » repartent du début
@@ -292,8 +321,7 @@ public:
             int len = n - pos;
             for (int z = 0; z < slicer::numZones; ++z)
                 if (retrigLeft[(size_t) z] > 0) len = std::min (len, std::max (1, (int) std::ceil (retrigWait[(size_t) z])));
-            for (int z = 0; z < slicer::numZones; ++z)
-                zones[(size_t) z].render (L + pos, R + pos, len, zoneP[(size_t) z].data(), ft, gain, bpm);
+            for (int z = 0; z < slicer::numZones; ++z) renderZone (z, L + pos, R + pos, pos, len, ft, gain);
             pos += len;
             for (int z = 0; z < slicer::numZones; ++z)
             {
@@ -321,6 +349,39 @@ public:
     }
 
 private:
+    /** 13 déc. 2026 : une zone, avec son effet et ses envois. Sans effet ni envoi : directement dans la piste. */
+    void renderZone (int z, float* L, float* R, int pos, int len, int ft, double gain) noexcept
+    {
+        const float* fx = zfxBase >= 0 && params != nullptr ? params + zfxBase + z * 5 : nullptr;
+        const int type = fx != nullptr ? std::clamp ((int) fx[0], 0, (int) PadFx::numTypes - 1) : 0;
+        const float ga = fx != nullptr && busAL != nullptr ? fx[3] / 100.0f : 0.0f, gb = fx != nullptr && busBL != nullptr ? fx[4] / 100.0f : 0.0f;
+        auto& zn = zones[(size_t) z];
+        if (type == 0 && ga <= 0.0f && gb <= 0.0f) { zn.render (L, R, len, zoneP[(size_t) z].data(), ft, gain, bpm); return; }
+        if (! zn.isActive()) return;
+        for (int at = 0; at < len; at += zfxChunk)
+        {
+            const int k = std::min (zfxChunk, len - at);
+            std::fill (zl.begin(), zl.begin() + k, 0.0f); std::fill (zr.begin(), zr.begin() + k, 0.0f);
+            zn.render (zl.data(), zr.data(), k, zoneP[(size_t) z].data(), ft, gain, bpm);
+            if (type != 0)
+            {
+                zfxL[(size_t) z].process (zl.data(), k, type, fx[1] / 100.0, fx[2] / 100.0);
+                zfxR[(size_t) z].process (zr.data(), k, type, fx[1] / 100.0, fx[2] / 100.0);
+            }
+            for (int i = 0; i < k; ++i)
+            {
+                L[at + i] += zl[(size_t) i]; R[at + i] += zr[(size_t) i];
+                if (ga > 0.0f) { busAL[pos + at + i] += zl[(size_t) i] * ga; busAR[pos + at + i] += zr[(size_t) i] * ga; }
+                if (gb > 0.0f) { busBL[pos + at + i] += zl[(size_t) i] * gb; busBR[pos + at + i] += zr[(size_t) i] * gb; }
+            }
+        }
+    }
+    static constexpr int zfxChunk = 256;
+    std::array<float, zfxChunk> zl {}, zr {};
+    std::array<PadFx, slicer::numZones> zfxL, zfxR;
+    float* busAL = nullptr; float* busAR = nullptr; float* busBL = nullptr; float* busBR = nullptr;
+    int zfxBase = -1;
+
     /** Écart entre les réglages de deux orbites dans la description (« ob1… » puis « ob2… » : même pas). */
     int orbiStride() const noexcept
     {
