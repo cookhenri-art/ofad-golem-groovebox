@@ -1446,7 +1446,14 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
         {v2 && ctlGroup("Fin de phrase", finGroup, varSelect || undefined)}
         {mel && v2 && ctlGroup("Ornements", ornGroup)}
         {/* 12 déc. 2026 (Henrico) : Orbitorium des découpes (Cutsample) — façon de jouer la découpe de l'orbite */}
-        {!mel && has(`ob${s}slmode`) && ctlGroup(has("z01_speed") ? "Variations de l'orbite (en plus de la carte de la découpe)" : "Jeux de découpe", [
+        {/* 13 déc. 2026 (Henrico : « que ça joue directement les vrais paramètres de l'échantillon… pas des paramètres
+            différents ») : avec les cartes, l'orbite ne choisit plus que l'ORDRE des découpes ; tout le reste se règle à
+            un seul endroit, la zone (sa carte). Les anciens jeux d'orbite restent dans le moteur, à leur valeur d'origine. */}
+        {!mel && has(`ob${s}slmode`) && has("z01_speed") && ctlGroup("Ordre des découpes", [
+          { id: `ob${s}slmode`, k: "menu", label: "Découpe jouée", tip: "Fixe : toujours la même découpe. Suite : 1, 2, 3… 16 dans l'ordre. Hasard figé : au hasard, le même à chaque tour. Ordre mélangé : les 16 une fois chacune, dans un ordre tiré au sort. Le son de chaque découpe se règle sur sa carte (ses réglages de zone)" },
+          ...(has("orbislseed") ? [{ id: "orbislseed", k: "small", label: "Graine", tip: "Change le hasard figé et l'ordre mélangé" } as Ctl] : []),
+        ] as Ctl[])}
+        {!mel && has(`ob${s}slmode`) && !has("z01_speed") && ctlGroup("Jeux de découpe", [
           { id: `ob${s}slmode`, k: "menu", label: "Découpe jouée", tip: "Fixe : la découpe choisie pour l'orbite. Suite : la découpe suivante à chaque coup. Hasard figé : une découpe tirée au sort (toujours la même pour une même graine). Ordre mélangé : les découpes dans un ordre mélangé, figé par la graine" },
           { id: `ob${s}slrev`, k: "menu", label: "Sens", tip: "Normal, à l'envers, un coup sur deux à l'envers (alterné), ou au hasard figé" },
           { id: `ob${s}slspd`, k: "menu", label: "Vitesse", tip: "×0,5 et ×0,75 : plus lent et plus grave, comme une bande ralentie ; ×2 : plus rapide et plus aigu ; Freinage : la découpe ralentit jusqu'au coup suivant, comme une platine qu'on arrête" },

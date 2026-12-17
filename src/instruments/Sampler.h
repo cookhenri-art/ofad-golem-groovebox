@@ -193,6 +193,8 @@ namespace slicer
                 m.sections.push_back (s);
             }
             card::addParams (m, numZones);
+            // 13 déc. 2026 (Henrico : « qu'elle soit au tempo ») : tout l'échantillon calé sur 1/2 à 8 mesures
+            m.params.push_back (C ("loopsync", "Boucle au tempo", { "Non", "1/2 mes.", "1 mes.", "2 mes.", "4 mes.", "8 mes." }));
             // 12 déc. 2026 (Henrico) : Orbitorium des découpes — l'Orbitorium rythmique, chaque orbite jouant une
             // découpe, et ses jeux de découpe (réglages à la fin : projets plus anciens à l'arrêt, inchangés)
             orbi::addDrumAll (m);
@@ -224,6 +226,11 @@ public:
         SamplePlayer::Region r;
         r.start = z[slicer::zStart] / 100.0;
         r.end = z[slicer::zEnd] / 100.0;
+        // 13 déc. 2026 (Henrico : « pas de découpes vides ») : début après la fin → remis dans l'ordre ; une découpe
+        // garde au moins 30 ms d'échantillon (début et fin trop proches → la fin est repoussée)
+        if (r.end < r.start) std::swap (r.start, r.end);
+        const auto minFrac = h.player.length() > 1 ? std::min (1.0, 0.03 * h.player.fileRate() / (double) h.player.length()) : 0.0;
+        if (r.end - r.start < minFrac) { r.end = std::min (1.0, r.start + minFrac); r.start = std::max (0.0, r.end - minFrac); }
         if (ov.startShift > 0.0 || ov.endShift > 0.0)   // début et fin déplacés (à l'envers, la fin devient l'attaque)
         {
             const auto len = r.end - r.start;
@@ -256,6 +263,12 @@ public:
         auto rate = heads[0].player.fileRate() / sr * fastExp2 (z[slicer::zTune] / 12.0);
         static constexpr double beats[6] { 0.0, 1.0, 2.0, 4.0, 8.0, 16.0 };
         const auto sync = std::clamp ((int) z[slicer::zSync], 0, 5);
+        if (sync == 0 && loopBeats > 0.0 && bpm > 0.0 && heads[0].player.length() > 1)
+        {
+            // 13 déc. 2026 : boucle au tempo — tout l'échantillon dure le nombre de mesures choisi (rééchantillonnage) ;
+            // 16 découpes égales d'une boucle d'une mesure = 16 doubles croches justes. L'accord de la zone s'ajoute.
+            rate = (double) heads[0].player.length() / std::max (1.0, loopBeats * 60.0 / bpm * sr) * fastExp2 (z[slicer::zTune] / 12.0);
+        }
         if (sync > 0 && bpm > 0.0)
         {
             // la zone dure exactement le nombre de temps choisi (rééchantillonnage)
@@ -301,6 +314,9 @@ public:
     }
 
 private:
+public:
+    double loopBeats = 0.0;   // 13 déc. 2026 : boucle au tempo (0 = non), en temps, réglée par le sampler
+private:
     struct Head { SamplePlayer player; double env = 0.0, gain = 1.0, rateMul = 1.0, brake = 1.0, gateLeft = -1.0; bool releasing = false, fast = false; };
     std::array<Head, 2> heads;
     StateFilter fl, fr;
@@ -322,6 +338,7 @@ public:
         hitsBase = slicer::desc().indexOf ("ob1hits");
         orbiOn = slicer::desc().indexOf ("orbion");
         zfxBase = slicer::desc().indexOf ("z01_fx");
+        loopIdx = slicer::desc().indexOf ("loopsync");
         for (auto& f : zfxL) f.prepare (s);
         for (auto& f : zfxR) f.prepare (s);
     }
@@ -340,7 +357,16 @@ public:
         wasPlaying = playing;
         orbiHost.setPosition (ppq, playing);
     }
-    int status (float* out, int max) const noexcept override { return orbiHost.status (out, max); }
+    // 13 déc. 2026 (Henrico : « savoir laquelle est jouée ») : après l'état de l'Orbitorium, la dernière découpe
+    // lancée (case 33) et le nombre de lancements (case 34, pour l'éclair de l'étoile)
+    int status (float* out, int max) const noexcept override
+    {
+        const auto k = orbiHost.status (out, max);
+        if (k != 33 || max < 35) return k;
+        out[33] = (float) lastSlice.load (std::memory_order_relaxed);
+        out[34] = (float) (sliceStarts.load (std::memory_order_relaxed) % 1000);
+        return 35;
+    }
 
     void setSample (int index, const SampleBuffer* s) noexcept override
     {
@@ -368,7 +394,7 @@ public:
         const auto rnd = [&] (int salt) { return orbi::hash01 ((seed * 1000003ULL + (std::uint64_t) pad * 104729ULL + (std::uint64_t) salt) * 2654435761ULL + cnt * 977ULL); };
         if (! card::apply (cardOf (pad, params), ov, sixteenth, cnt, rnd, rat, fxo)) return;
         if (fxo >= 0.0f) fxGate = fxo;
-        zones[(size_t) pad].trigger (velocity, zoneP[(size_t) pad].data(), params[slicer::gVelAmp] / 100.0, ov);
+        { lastSlice.store ((int) pad, std::memory_order_relaxed); sliceStarts.fetch_add (1, std::memory_order_relaxed); zones[(size_t) pad].trigger (velocity, zoneP[(size_t) pad].data(), params[slicer::gVelAmp] / 100.0, ov); }
         // redéclenchement : la même part rejouée N fois, à l'écart choisi (calé sur le tempo)
         const auto count = slicer::retrigCountOf (params[slicer::gRetrig]);
         retrigLeft[(size_t) pad] = count - 1;
@@ -398,7 +424,7 @@ public:
         // porte d'effet : seulement si une orbite qui joue a « Effets de piste » sur Non ou Hasard
         bool gating = false;
         // 13 déc. 2026 : une carte de découpe qui choisit « Effets de piste » Non ou Hasard ouvre aussi la porte
-        if (cardBase >= 0)
+        if (cardsOn (p))
             for (int z = 0; z < slicer::numZones && ! gating; ++z) gating = p[cardBase + z * card::numFields + card::trackFx] > 0.5f;
         if (orbiOn >= 0 && p[orbiOn] > 0.5f && slBase >= 0 && hitsBase >= 0)
             for (int k = 0; k < orbi::numOrbits && ! gating; ++k)
@@ -435,7 +461,7 @@ public:
                     ov.startShift = retrigStartOfs[(size_t) z] + retrigStartRnd[(size_t) z] * orbi::hash01 (rs);
                 if (retrigEndRnd[(size_t) z] > 0.0)
                     ov.endShift = retrigEndOfs[(size_t) z] + retrigEndRnd[(size_t) z] * orbi::hash01 (rs + 7ULL);
-                zones[(size_t) z].trigger (retrigVel[(size_t) z], zoneP[(size_t) z].data(), p[slicer::gVelAmp] / 100.0, ov);
+                { lastSlice.store ((int) z, std::memory_order_relaxed); sliceStarts.fetch_add (1, std::memory_order_relaxed); zones[(size_t) z].trigger (retrigVel[(size_t) z], zoneP[(size_t) z].data(), p[slicer::gVelAmp] / 100.0, ov); }
             }
         }
     }
@@ -455,6 +481,7 @@ private:
         const int type = fx != nullptr ? std::clamp ((int) fx[0], 0, (int) PadFx::numTypes - 1) : 0;
         const float ga = fx != nullptr && busAL != nullptr ? fx[3] / 100.0f : 0.0f, gb = fx != nullptr && busBL != nullptr ? fx[4] / 100.0f : 0.0f;
         auto& zn = zones[(size_t) z];
+        { static constexpr double lb[6] { 0.0, 2.0, 4.0, 8.0, 16.0, 32.0 }; zn.loopBeats = loopIdx >= 0 && params != nullptr ? lb[std::clamp ((int) params[loopIdx], 0, 5)] : 0.0; }
         if (type == 0 && ga <= 0.0f && gb <= 0.0f) { zn.render (L, R, len, zoneP[(size_t) z].data(), ft, gain, bpm); return; }
         if (! zn.isActive()) return;
         for (int at = 0; at < len; at += zfxChunk)
@@ -553,7 +580,7 @@ private:
             if (! card::apply (cardOf (s, p), ov, gapS, cc, rc, rat, fxo)) return;
             if (fxo >= 0.0f) fxGate = fxo;
         }
-        zones[(size_t) s].trigger (vel, zoneP[(size_t) s].data(), p[slicer::gVelAmp] / 100.0, ov);
+        { lastSlice.store ((int) s, std::memory_order_relaxed); sliceStarts.fetch_add (1, std::memory_order_relaxed); zones[(size_t) s].trigger (vel, zoneP[(size_t) s].data(), p[slicer::gVelAmp] / 100.0, ov); }
         const auto st = std::max (std::clamp ((int) o[S::stutter], 0, 3), rat);
         retrigVel[(size_t) s] = vel;
         retrigOv[(size_t) s] = ov;
@@ -608,13 +635,17 @@ private:
     std::array<SliceOv, slicer::numZones> retrigOv {};
     std::array<double, slicer::numZones> retrigGap {};       // écart du bégaiement (échantillons ; 0 : celui du réglage)
     std::array<std::uint64_t, orbi::numOrbits> hitCount {};  // coups de chaque orbite depuis le départ de la lecture
-    int slBase = -1, slSeed = -1, hitsBase = -1, orbiOn = -1, sl2Base = -1, cardBase = -1;
+    std::atomic<int> lastSlice { -1 }, sliceStarts { 0 };   // 13 déc. 2026 : découpe jouée (pour l'écran)
+    int slBase = -1, slSeed = -1, hitsBase = -1, orbiOn = -1, sl2Base = -1, cardBase = -1, loopIdx = -1;
     std::array<std::uint64_t, slicer::numZones> cardCnt {};
-    const float* cardOf (int z, const float* p) const noexcept { return cardBase >= 0 && p != nullptr ? p + cardBase + z * card::numFields : nullptr; }
+    // 13 déc. 2026 (Henrico) : la carte de jeu (vitesse, répétitions, chance, hasard, porte, groupe, priorité) ne
+    // s'applique que l'Orbitorium allumé ; éteint, les zones jouent leurs réglages d'échantillon, tels quels
+    bool cardsOn (const float* p) const noexcept { return cardBase >= 0 && p != nullptr && orbiOn >= 0 && p[orbiOn] > 0.5f; }
+    const float* cardOf (int z, const float* p) const noexcept { return cardsOn (p) ? p + cardBase + z * card::numFields : nullptr; }
     int prioIdx = -1;
     bool voiceGate (int s, const float* p) noexcept
     {
-        return card::voice (s, slicer::numZones, p[slicer::gChoke] > 0.5f, prioIdx >= 0 ? (int) p[prioIdx] : 0,
+        return card::voice (s, slicer::numZones, p[slicer::gChoke] > 0.5f, prioIdx >= 0 && cardsOn (p) ? (int) p[prioIdx] : 0,
                             [this] (int z) { return zones[(size_t) z].isActive(); },
                             [this, p] (int z) { const float* c = cardOf (z, p); return c != nullptr ? (int) c[card::group] : 0; },
                             [this] (int z) { zones[(size_t) z].choke(); retrigLeft[(size_t) z] = 0; });

@@ -1923,6 +1923,7 @@ static void testCarteDecoupe()
         inst->setSample (0, &sliceTestSample());
         inst->setTempo (120.0);
         auto p = defaults (d);
+        p[(size_t) d.indexOf ("orbion")] = 1.0f;   // les cartes jouent l'Orbitorium allumé
         for (auto& [id, v] : set) { const auto i = d.indexOf (id); CHECK (i >= 0, ("r\xC3\xA9glage " + id).c_str()); if (i >= 0) p[(size_t) i] = v; }
         std::vector<float> L (64), R (64);
         inst->render (L.data(), R.data(), 64, p.data());
@@ -1940,6 +1941,9 @@ static void testCarteDecoupe()
     std::printf ("  carte : base %.3g, chance 0 %.3g, vitesse x2 %.3g, r\xC3\xA9p\xC3\xA9titions x4 %.3g\n", base, run ({ { "z01_chance", 0.0f } }, { 0 }), run ({ { "z01_speed", 3.0f } }, { 0 }), run ({ { "z01_ratchet", 3.0f } }, { 0 }));
     CHECK (base > 1.0e-3, "carte neutre : la d\xC3\xA9" "coupe joue");
     CHECK (run ({ { "z01_chance", 0.0f } }, { 0 }) < base * 1.0e-3, "chance 0 : rien");
+    const auto off = run ({ { "z01_chance", 0.0f }, { "orbion", 0.0f } }, { 0 });
+    std::printf ("  carte : Orbitorium \xC3\xA9teint, chance 0 ignor\xC3\xA9" "e %.3g\n", off);
+    CHECK (std::abs (off - base) < base * 0.02, "Orbitorium \xC3\xA9teint : la zone joue ses r\xC3\xA9glages d'\xC3\xA9" "chantillon (carte ignor\xC3\xA9" "e)");
     CHECK (std::abs (run ({ { "z01_speed", 3.0f } }, { 0 }) - base) > base * 0.02, "vitesse : le son change");
     CHECK (std::abs (run ({ { "z01_ratchet", 3.0f } }, { 0 }) - base) > base * 0.02, "r\xC3\xA9p\xC3\xA9titions : le son change");
     CHECK (std::abs (run ({ { "z01_dir", 2.0f }, { "orbislseed", 3.0f } }, { 0 }) - base) >= 0.0, "sens au hasard : joue");
@@ -1949,6 +1953,30 @@ static void testCarteDecoupe()
     // groupe de coupure : deux découpes du même groupe se coupent
     const auto grp = run ({ { "z01_group", 1.0f }, { "z02_group", 1.0f } }, { 0, 1 });
     CHECK (std::abs (grp - both) > base * 0.01, "groupe de coupure : coupe");
+    // 13 déc. 2026 : jamais de découpe vide (début = fin, début après la fin) ; boucle au tempo (échantillon de 4 s
+    // = 2 mesures à 120 : calé sur 2 mesures il ne change pas, sur 1 mesure il va deux fois plus vite)
+    const auto same = run ({ { "z01_start", 50.0f }, { "z01_end", 50.0f } }, { 0 }), swapped = run ({ { "z01_start", 6.25f }, { "z01_end", 0.0f } }, { 0 });
+    const auto loop2 = run ({ { "loopsync", 3.0f } }, { 0 }), loop1 = run ({ { "loopsync", 2.0f } }, { 0 });
+    std::printf ("  carte : d\xC3\xA9" "but = fin %.3g, d\xC3\xA9" "but apr\xC3\xA8s la fin %.3g, boucle 2 mes. %.3g, 1 mes. %.3g\n", same, swapped, loop2, loop1);
+    CHECK (same > base * 0.01, "d\xC3\xA9" "but = fin : la d\xC3\xA9" "coupe joue quand m\xC3\xAA" "me");
+    CHECK (std::abs (swapped - base) < base * 0.02, "d\xC3\xA9" "but apr\xC3\xA8s la fin : remis dans l'ordre");
+    CHECK (std::abs (loop2 - base) < base * 0.02, "boucle au tempo sur sa longueur : inchang\xC3\xA9" "e");
+    CHECK (std::abs (loop1 - base) > base * 0.05, "boucle au tempo sur 1 mesure : plus rapide");
+    // l'écran sait quelle découpe joue (case 33 de l'état)
+    {
+        auto inst = createInstrument ("sampler");
+        inst->prepare (48000.0, 64);
+        inst->setSample (0, &sliceTestSample());
+        auto p = defaults (d);
+        std::vector<float> L (64), R (64);
+        inst->render (L.data(), R.data(), 64, p.data());
+        inst->noteOn (5, 1.0f);
+        inst->render (L.data(), R.data(), 64, p.data());
+        float st[112] {};
+        const auto k = inst->status (st, 112);
+        std::printf ("  carte : \xC3\xA9tat %d cases, d\xC3\xA9" "coupe jou\xC3\xA9" "e %.0f\n", k, k > 33 ? st[33] : -1.0f);
+        CHECK (k >= 35 && (int) st[33] == 5, "l'\xC3\xA9" "cran sait quelle d\xC3\xA9" "coupe joue");
+    }
 }
 
 static void testOrbitoriumToutesBatteries()
@@ -1991,7 +2019,7 @@ static void testOrbitoriumToutesBatteries()
         const auto off = energy (false, nullptr), on = energy (true, &sc);
         std::printf ("  %s : %.3g \xC3\xA0 l'arr\xC3\xAAt, %.3g en marche, \xC3\xA9" "cran %d\n", t.c_str(), off, on, sc);
         CHECK (off >= 0.0 && on > off * 1.5 + 1.0e-3, (t + " : les orbites jouent").c_str());
-        CHECK (sc == 33 || sc == 64 + 33, (t + " : \xC3\xA9" "cran de l'Orbitorium").c_str());
+        CHECK (sc == 33 || sc == 35 || sc == 64 + 33, (t + " : \xC3\xA9" "cran de l'Orbitorium").c_str());   // 35 : + découpe jouée (samplers)
     }
     std::printf ("  Orbitorium des batteries sur %d instruments\n", n);
     CHECK (n >= 8, "toutes les bo\xC3\xAEtes \xC3\xA0 rythmes ont l'Orbitorium");

@@ -358,7 +358,16 @@ public:
         wasPlaying = playing;
         orbiHost.setPosition (ppq, playing);
     }
-    int status (float* out, int max) const noexcept override { return orbiHost.status (out, max); }
+    // 13 déc. 2026 (Henrico : « savoir laquelle est jouée ») : après l'état de l'Orbitorium, la dernière découpe
+    // lancée (case 33) et le nombre de lancements (case 34, pour l'éclair de l'étoile)
+    int status (float* out, int max) const noexcept override
+    {
+        const auto k = orbiHost.status (out, max);
+        if (k != 33 || max < 35) return k;
+        out[33] = (float) lastSlice.load (std::memory_order_relaxed);
+        out[34] = (float) (sliceStarts.load (std::memory_order_relaxed) % 1000);
+        return 35;
+    }
     bool hasPadOutputs() const noexcept override { return padOutIndex >= 0; }
     void setPadOutputBuses (float* const* L, float* const* R) noexcept override { outBusL = L; outBusR = R; }
     void reset() noexcept override { for (auto& z : zones) z.reset(); for (auto& b : bus) b.reset(); sliced.fill (false); }
@@ -384,7 +393,7 @@ public:
         const auto rnd = [&] (int salt) { return orbi::hash01 ((seed * 1000003ULL + (std::uint64_t) pad * 104729ULL + (std::uint64_t) salt) * 2654435761ULL + cnt * 977ULL); };
         if (! card::apply (cardOf (pad, params), ov, sixteenth, cnt, rnd, rat, fxo)) return;
         if (fxo >= 0.0f) fxGate = fxo;
-        zones[(size_t) pad].trigger (velocity, zoneP[(size_t) pad].data(), params[sp::gVelAmp] / 100.0, ov);
+        { lastSlice.store ((int) pad, std::memory_order_relaxed); sliceStarts.fetch_add (1, std::memory_order_relaxed); zones[(size_t) pad].trigger (velocity, zoneP[(size_t) pad].data(), params[sp::gVelAmp] / 100.0, ov); }
         stLeft[(size_t) pad] = rat; stVel[(size_t) pad] = velocity; stOv[(size_t) pad] = ov;
         stGap[(size_t) pad] = rat > 0 ? std::max (16.0, sixteenth / (rat + 1)) : 0.0;
         stWait[(size_t) pad] = stGap[(size_t) pad];
@@ -405,7 +414,7 @@ public:
             if (orbiOff[(size_t) z] > 0 && (orbiOff[(size_t) z] -= n) <= 0) { orbiOff[(size_t) z] = 0; noteOff (z); }
         orbiHost.runK (p, n, sr, bpm, [this, p] (int k, int pad, float v, double gap) { orbiHit (p, k, pad, v, gap); });
         bool gating = false;   // porte d'effets de piste : seulement si une orbite qui joue (ou une carte) la demande
-        if (cardBase >= 0)
+        if (cardsOn (p))
             for (int z = 0; z < sp::numPads && ! gating; ++z) gating = p[cardBase + z * card::numFields + card::trackFx] > 0.5f;
         if (orbiOn >= 0 && p[orbiOn] > 0.5f && slBase >= 0 && hitsBase >= 0)
             for (int k = 0; k < orbi::numOrbits && ! gating; ++k)
@@ -418,7 +427,7 @@ public:
             stWait[(size_t) z] -= n;
             if (stWait[(size_t) z] > 0.0) continue;
             --stLeft[(size_t) z]; stWait[(size_t) z] += stGap[(size_t) z];
-            if (regionFor (z, p)) zones[(size_t) z].trigger (stVel[(size_t) z], zoneP[(size_t) z].data(), p[sp::gVelAmp] / 100.0, stOv[(size_t) z]);
+            if (regionFor (z, p)) { lastSlice.store ((int) z, std::memory_order_relaxed); sliceStarts.fetch_add (1, std::memory_order_relaxed); zones[(size_t) z].trigger (stVel[(size_t) z], zoneP[(size_t) z].data(), p[sp::gVelAmp] / 100.0, stOv[(size_t) z]); }
         }
         for (int done = 0; done < n; done += maxChunk)
         {
@@ -521,11 +530,14 @@ private:
     orbi::DrumHost orbiHost; // 13 déc. 2026
     int slBase = -1, slSeed = -1, sl2Base = -1, hitsBase = -1, orbiOn = -1, orbiStride = 0, cardBase = -1;
     std::array<std::uint64_t, sp::numPads> cardCnt {};
-    const float* cardOf (int z, const float* p) const noexcept { return cardBase >= 0 && p != nullptr ? p + cardBase + z * card::numFields : nullptr; }
+    // 13 déc. 2026 (Henrico) : la carte de jeu (vitesse, répétitions, chance, hasard, porte, groupe, priorité) ne
+    // s'applique que l'Orbitorium allumé ; éteint, les zones jouent leurs réglages d'échantillon, tels quels
+    bool cardsOn (const float* p) const noexcept { return cardBase >= 0 && p != nullptr && orbiOn >= 0 && p[orbiOn] > 0.5f; }
+    const float* cardOf (int z, const float* p) const noexcept { return cardsOn (p) ? p + cardBase + z * card::numFields : nullptr; }
     int prioIdx = -1;
     bool voiceGate (int s, const float* p) noexcept
     {
-        return card::voice (s, sp::numPads, p[sp::gChoke] > 0.5f, prioIdx >= 0 ? (int) p[prioIdx] : 0,
+        return card::voice (s, sp::numPads, p[sp::gChoke] > 0.5f, prioIdx >= 0 && cardsOn (p) ? (int) p[prioIdx] : 0,
                             [this] (int z) { return zones[(size_t) z].isActive(); },
                             [this, p] (int z) { const float* c = cardOf (z, p); return c != nullptr ? (int) c[card::group] : 0; },
                             [this] (int z) { zones[(size_t) z].choke(); stLeft[(size_t) z] = 0; });
@@ -533,6 +545,7 @@ private:
     bool wasPlaying = false;
     float fxGate = 1.0f;
     std::array<std::uint64_t, orbi::numOrbits> hitCount {};
+    std::atomic<int> lastSlice { -1 }, sliceStarts { 0 };   // 13 déc. 2026 : découpe jouée (pour l'écran)
     std::array<int, sp::numPads> stLeft {};
     std::array<double, sp::numPads> stWait {}, stGap {};
     std::array<float, sp::numPads> stVel {};
@@ -596,7 +609,7 @@ private:
             if (! card::apply (cardOf (s, p), ov, gapS, cc, rc, rat, fxo)) return;
             if (fxo >= 0.0f) fxGate = fxo;
         }
-        zones[(size_t) s].trigger (vel, zoneP[(size_t) s].data(), p[sp::gVelAmp] / 100.0, ov);
+        { lastSlice.store ((int) s, std::memory_order_relaxed); sliceStarts.fetch_add (1, std::memory_order_relaxed); zones[(size_t) s].trigger (vel, zoneP[(size_t) s].data(), p[sp::gVelAmp] / 100.0, ov); }
         orbiOff[(size_t) s] = std::max (1, (int) (sr * 15.0 / std::max (40.0, bpm)));   // pads en « Porte » ou « Boucle »
         const auto st = std::max (std::clamp ((int) o[S::stutter], 0, 3), rat);
         stLeft[(size_t) s] = st; stVel[(size_t) s] = vel; stOv[(size_t) s] = ov;
