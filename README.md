@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/⬇_Télécharger_1.6.0-Windows_·_Mac_·_Android_·_iPhone-F5A623?style=for-the-badge" alt="Télécharger la 1.6.0 pour Windows, Mac, Android et iPhone"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/⬇_Télécharger_1.8.0-Windows_·_Mac_·_Android_·_iPhone-F5A623?style=for-the-badge" alt="Télécharger la 1.8.0 pour Windows, Mac, Android et iPhone"></a>
   <a href="docs/NOTICE.pdf"><img src="https://img.shields.io/badge/📘_Notice-PDF-2B2F3A?style=for-the-badge" alt="Notice de prise en main (PDF)"></a>
   <a href="docs/NOTICE-EN.pdf"><img src="https://img.shields.io/badge/📘_Manual_(English)-PDF-2B2F3A?style=for-the-badge" alt="Manual in English (PDF)"></a>
   <a href="docs/CATALOGUE.pdf"><img src="https://img.shields.io/badge/🎹_Catalogue-PDF-2B2F3A?style=for-the-badge" alt="Catalogue des sons et effets (PDF)"></a>
@@ -37,7 +37,21 @@
 
 ---
 
-## 🆕 Nouveautés de la 1.7.0 — Fièvre Rouge et Titane Noir
+## 🆕 Nouveautés de la 1.8.0 — l'Orbitorium sur tous les samplers
+
+<p align="center">
+  <img src="docs/img/v180/pc-cartes.jpg" width="49%" alt="Cutsample, page Orbitorium : l'anneau des 16 découpes et la carte de la découpe choisie">
+  <img src="docs/img/v180/pc-seq-duree.jpg" width="49%" alt="Séquenceur : un pas allongé sur plusieurs cases">
+</p>
+
+- **Les orbites jouent vos découpes** (Cutsample, Poussière de Vinyle) : dans l'ordre, au hasard figé ou mélangées ; **chaque découpe a sa carte** (les réglages de la zone, plus vitesse, sens, répétitions, chance, hasard, **durée de la note**, groupe de coupure, cadenas).
+- **Classique : les 16 à la suite** rejoue la boucle au tempo en un geste ; **Réinitialiser la découpe**, **Boucle au tempo**, découpes **une à la fois** (avec priorité) ou **ensemble** (avec groupes de coupure), **Nouveau tirage** ; la découpe qui joue s'allume.
+- **Pieuvre 8** a l'Orbitorium (une orbite = une piste interne, avec sa durée de note) ; **Cutsample** a un effet et des envois A et B par zone, et la rangée de pas.
+- **Séquenceur** : sur les samplers, les pas longs se voient et s'allongent au glisser.
+
+<p align="center"><b><a href="../../releases/tag/v1.8.0">Tout le détail et les téléchargements sur la page de la version 1.8.0</a></b></p>
+
+## Nouveautés de la 1.7.0 — Fièvre Rouge et Titane Noir
 
 <p align="center">
   <img src="docs/img/v170/pc-fievre.jpg" width="49%" alt="Fièvre Rouge : façade rouge, deux oscillateurs, deux filtres et saturation entre les filtres">

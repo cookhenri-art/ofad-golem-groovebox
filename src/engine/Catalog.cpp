@@ -106,7 +106,9 @@ namespace
             { [] { return &ob6::desc(); },     [] { return std::make_unique<Ob6Synth>(); } },
             { [] { return &fievre::desc(); },  [] { return std::make_unique<FievreRouge>(); } }, // 1.7
             { [] { return &titane::desc(); },  [] { return std::make_unique<TitaneNoir>(); } }, // 1.7
-            { [] { return &soleil::desc(); },  [] { return std::make_unique<SoleilNoir>(); } }, // 1.8
+#if GROOVEBOX_SOLEIL
+            { [] { return &soleil::desc(); },  [] { return std::make_unique<SoleilNoir>(); } }, // en attente (refait, choix B)
+#endif
             { [] { return &orbit::desc(); },   [] { return std::make_unique<OrbitSynth>(); } },
             { [] { return &fm6::desc(); },     [] { return std::make_unique<Fm6Synth>(); } },
             { [] { return &fm4::desc(); },     [] { return std::make_unique<Fm4Synth>(); } },

@@ -1992,6 +1992,14 @@ static void testCarteDecoupe()
         CHECK (autoE > 0.0 && shortE < autoE * 0.3, "dur\xC3\xA9" "e de la note : 1/32 plus court");
         CHECK (std::abs (quarter - autoE) < autoE * 0.2, "dur\xC3\xA9" "e de la note : 1/4 = coup suivant (un coup par temps)");
     }
+    // 17 déc. 2026 : Pieuvre 8, durée de la note par piste interne, avant l'Orbitorium
+    {
+        const ModuleDesc* od = nullptr;
+        for (const auto* x : instrumentCatalog()) if (x->type == "octa") od = x;
+        CHECK (od != nullptr && od->indexOf ("odur1") >= 0 && od->indexOf ("odur8") == od->indexOf ("odur1") + 7 && od->indexOf ("odur8") < od->indexOf ("orbion"),
+               "pieuvre : dur\xC3\xA9" "e de la note par piste");
+        CHECK (grv::instruments::orbi::noteLength (0, true, 1000.0, 4000.0) == 1000.0 && grv::instruments::orbi::noteLength (0, false, 1000.0, 4000.0) < 0.0, "dur\xC3\xA9" "e : Auto");
+    }
     // l'écran sait quelle découpe joue (case 33 de l'état)
     {
         auto inst = createInstrument ("sampler");
@@ -3666,7 +3674,8 @@ static void testPadPolys()
     }
 
     // 1.8 : Soleil Noir — harmoniques en orbite, essaim couplé, courbe tournante, kick interne, trajectoires
-    CHECK (descOf ("soleil") && descOf ("soleil")->family == "Monos", "Soleil Noir au catalogue (Monos)");
+    // 17 déc. 2026 : mis de côté (hors catalogue tant que GROOVEBOX_SOLEIL vaut 0)
+    CHECK (GROOVEBOX_SOLEIL ? (descOf ("soleil") && descOf ("soleil")->family == "Monos") : descOf ("soleil") == nullptr, "Soleil Noir : au catalogue seulement s'il est remis");
     if (descOf ("soleil"))
     {
         CHECK (at ("soleil", "energy") == soleil::energy && at ("soleil", "trajms") == soleil::trajMs && (int) descOf ("soleil")->params.size() >= soleil::numSlots, "Soleil Noir : positions");

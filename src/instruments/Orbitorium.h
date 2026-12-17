@@ -237,6 +237,23 @@ namespace grv::instruments::orbi
         }
     }
 
+    /** 17 déc. 2026 : durée d'un coup d'orbite (échantillons ; < 0 : jusqu'au bout). v : Auto, jusqu'au coup suivant,
+        moitié de l'écart, 1/32, 1/16, 1/8, 1/8 pointée, 1/4, 1/2, 1 mesure. held : le son a une fin à décider (porte,
+        boucle, « tant qu'appuyé ») ; Auto vaut alors « jusqu'au coup suivant », sinon « jusqu'au bout ». */
+    inline double noteLength (int v, bool held, double gapS, double beatS) noexcept
+    {
+        static constexpr double f[10] { 0.0, 0.0, 0.0, 0.125, 0.25, 0.5, 0.75, 1.0, 2.0, 4.0 };
+        if (v <= 0) return held ? gapS : -1.0;
+        if (v == 1) return gapS;
+        if (v == 2) return gapS * 0.5;
+        return v < 10 ? beatS * f[v] : -1.0;
+    }
+    inline const std::vector<std::string>& noteLengthNames()
+    {
+        static const std::vector<std::string> v { "Auto", "Jusqu'au coup suivant", "Moiti\xC3\xA9 de l'\xC3\xA9" "cart", "1/32", "1/16", "1/8",
+            "1/8 point\xC3\xA9" "e", "1/4", "1/2", "1 mesure" };
+        return v;
+    }
     inline double hash01 (std::uint64_t n) noexcept
     {
         n ^= n >> 33; n *= 0xff51afd7ed558ccdULL; n ^= n >> 33; n *= 0xc4ceb9fe1a85ec53ULL; n ^= n >> 33;

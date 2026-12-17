@@ -95,7 +95,7 @@ export function SliceCards({ channel, module: m }: { channel: number; module: Mo
   const c = (name: string, label: string, k?: Ctl["k"], tip?: string): Ctl => ({ id: zid(sel, name), label, k, tip });
   // 17 déc. 2026 : rangées de cinq colonnes (une liste = deux) ; le mode de la zone à côté de la durée de la note
   const card: Ctl[] = [
-    c("tune", "Hauteur"), c("start", "Début"), c("end", "Fin"), c("level", "Niveau"), c("pan", "Pan"),
+    c("tune", "Accord"), c("start", "Début"), c("end", "Fin"), c("level", "Niveau"), c("pan", "Pan"),
     c("mode", "Mode de la zone", "menu", "Coup unique : la découpe joue jusqu'au bout. Porte : elle sonne tant que le pad est tenu (à l'orbite : la durée de la note). Boucle : elle tourne en boucle pendant ce temps"), c("dur", "Durée de la note", "menu", "Combien de temps la découpe sonne à chaque coup d'orbite. Auto : en coup unique, jusqu'au bout de la découpe ; en porte ou en boucle, jusqu'au coup suivant. Ou une valeur de note : 1/16, 1/8, 1/4… La fin suit le fondu de sortie de la zone"), c("chance", "Chance", undefined, "Chance que la découpe joue quand elle est appelée"),
     c("dir", "Sens à chaque coup", "menu", "Comme la zone, un coup sur deux à l'envers (alterné), ou au hasard figé"), c("speed", "Vitesse", "menu", "×0,5 et ×0,75 : plus lent et plus grave ; ×2 : plus rapide et plus aigu ; Freinage : la découpe ralentit jusqu'au coup suivant"), c("sendA", "Envoi A"),
     c("ratchet", "Répétitions", "menu", "La découpe est rejouée 2, 3 ou 4 fois dans le temps du coup"), c("reverse", "Inversé", "menu"), c("sendB", "Envoi B"),

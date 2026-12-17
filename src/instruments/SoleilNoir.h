@@ -21,6 +21,11 @@
 */
 
 #pragma once
+// 17 déc. 2026 : Soleil Noir est mis de côté (Henrico 13/12 : sons « crades » ; choix B validé : un synthé refait
+// proprement, en attente). Hors du catalogue tant que GROOVEBOX_SOLEIL vaut 0 ; le code reste.
+#ifndef GROOVEBOX_SOLEIL
+ #define GROOVEBOX_SOLEIL 0
+#endif
 
 #include "../synth/SynthBase.h"
 #include "FactoryBanks.h"

@@ -255,6 +255,10 @@ namespace octa
             // (Engine::applyPreset) ; ici ils visent T1 (contrôles, outils hors moteur)
             // 13 déc. 2026 (Henrico : « l'Orbitorium partout ») : chaque orbite joue une piste interne (T1 à T8)
             // (réglages à la fin : projets plus anciens à l'arrêt, inchangés)
+            // 17 déc. 2026 (Henrico : « la durée de la note… sur tous les samplers ») : durée d'un coup d'orbite par
+            // piste interne (s'entend en « Tant qu'appuyé » ; Auto = jusqu'au coup suivant). Avant l'Orbitorium.
+            for (int k = 0; k < octa::numUnits; ++k)
+                m.params.push_back (C ("odur" + std::to_string (k + 1), "Dur\xC3\xA9" "e de la note T" + std::to_string (k + 1), orbi::noteLengthNames()));
             orbi::addDrumAll (m);
             m.presets = u.presets;
             for (auto& pr : m.presets) for (auto& v : pr.values) v.first = unitPrefix (0) + v.first;
@@ -1015,6 +1019,7 @@ public:
         bufL.assign (n, 0.0f); bufR.assign (n, 0.0f);
         chainL.assign (n, 0.0f); chainR.assign (n, 0.0f);
         orbiHost.bind (octa::desc());
+        odurBase = octa::desc().indexOf ("odur1");
         reset();
     }
     void setPosition (double ppq, bool playing) noexcept override { orbiHost.setPosition (ppq, playing); }
@@ -1096,11 +1101,14 @@ public:
         // 13 déc. 2026 : Orbitorium — une orbite lance une piste interne ; le coup tient une double croche
         for (int k = 0; k < octa::numUnits; ++k)
             if (orbiOff[(size_t) k] > 0 && (orbiOff[(size_t) k] -= n) <= 0) { orbiOff[(size_t) k] = 0; key (k, 0.0f, false); }
-        orbiHost.run (p, n, sr, orbiBpm, [this] (int pad, float v)
+        orbiHost.runK (p, n, sr, orbiBpm, [this, p] (int, int pad, float v, double gap)
         {
             const int k = pad % octa::numUnits;
             key (k, v, true);
-            orbiOff[(size_t) k] = std::max (1, (int) (sr * 15.0 / std::max (40.0, orbiBpm)));
+            // 17 déc. 2026 : la durée de la note de la piste (Auto : jusqu'au coup suivant) ; plus de double croche fixe
+            const auto beatS = sr * 60.0 / std::max (40.0, orbiBpm);
+            const auto len = orbi::noteLength (odurBase >= 0 ? (int) p[odurBase + k] : 0, true, std::max (0.01, gap) * sr, beatS);
+            orbiOff[(size_t) k] = std::max (1, (int) (len > 0.0 ? len : beatS / 4.0));
         });
         n = std::min (n, (int) bufL.size());
         renderPreview (L, R, n);
@@ -1268,6 +1276,7 @@ private:
     orbi::DrumHost orbiHost;   // 13 déc. 2026
     double orbiBpm = 120.0;
     std::array<int, octa::numUnits> orbiOff {};
+    int odurBase = -1;   // 17 déc. 2026 : durée de la note par piste interne
 };
 
 } // namespace grv::instruments

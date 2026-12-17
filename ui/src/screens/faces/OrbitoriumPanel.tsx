@@ -1453,6 +1453,13 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
           { id: `ob${s}slmode`, k: "menu", label: "Découpe jouée", tip: "Fixe : toujours la même découpe. Suite : 1, 2, 3… 16 dans l'ordre. Hasard figé : au hasard, le même à chaque tour. Ordre mélangé : les 16 une fois chacune, dans un ordre tiré au sort. Le son de chaque découpe se règle sur sa carte (ses réglages de zone)" },
           ...(has("orbislseed") ? [{ id: "orbislseed", k: "small", label: "Graine", tip: "Change le hasard figé et l'ordre mélangé" } as Ctl] : []),
         ] as Ctl[])}
+        {/* 17 déc. 2026 (Henrico : « la durée de la note sur tous les samplers ») : Pieuvre 8, la durée d'un coup sur la piste jouée */}
+        {!mel && has("odur1") && has(`ob${s}pad`) && (() => {
+          const T = (Math.round(get(`ob${s}pad`)) % 8) + 1;
+          return ctlGroup(`Durée de la note (piste T${T})`, [
+            { id: `odur${T}`, k: "menu", label: "Durée de la note", tip: "Combien de temps la piste sonne à chaque coup d'orbite. Auto : jusqu'au coup suivant. Ou une valeur de note : 1/16, 1/8, 1/4… Elle s'entend quand le Déclenchement de la piste est sur « Tant qu'appuyé » (page Ampli)" },
+          ] as Ctl[]);
+        })()}
         {!mel && has(`ob${s}slmode`) && !has("z01_speed") && ctlGroup("Jeux de découpe", [
           { id: `ob${s}slmode`, k: "menu", label: "Découpe jouée", tip: "Fixe : la découpe choisie pour l'orbite. Suite : la découpe suivante à chaque coup. Hasard figé : une découpe tirée au sort (toujours la même pour une même graine). Ordre mélangé : les découpes dans un ordre mélangé, figé par la graine" },
           { id: `ob${s}slrev`, k: "menu", label: "Sens", tip: "Normal, à l'envers, un coup sur deux à l'envers (alterné), ou au hasard figé" },

@@ -1447,6 +1447,41 @@ Rouge's 64 waves, computed by GOLEM.
 
 <figure><img src="img/v170/en/pc-titane.jpg" alt="Titane Noir: anthracite panel, oscillator 1 in hyper-saw mode, oscillators 2 and 3, mixer"><figcaption>Titane Noir: oscillator 1 in hyper-saw mode ("Titanium hyper-pad" sound)</figcaption></figure>
 
+### 27. The slice Orbitorium: samplers play in time (1.8)
+
+On **Cutsample** and **Poussière de Vinyle**, the **Orbitorium** page lets the orbits play the sample's slices.
+**Pieuvre 8** also has the Orbitorium: each orbit fires an inner track (T1 to T8).
+
+- **To start**: **Classic: all 16 in order**. The 16 slices become equal again with no effect, the sample is fitted to
+  one bar (**Loop to tempo**), the centre orbit plays 16 hits in order and the other orbits are muted (nothing is
+  erased; ↶ undoes). You hear the loop as it is, in time.
+- **The order** ("Slice played", for each orbit): **Fixed** (always the same one), **Sequence** (1, 2, 3… 16),
+  **Frozen random** (random, the same every loop) or **Shuffled order** (all 16, once each). The **Seed** changes the
+  draw.
+- **Each slice's card** (tap a star on the ring): the zone's own settings, the same as in the Sample tab (tune, start,
+  end, level, pan, reversed, mode, fades, effect, sends A and B). With the Orbitorium on, playing settings are added:
+  **note length**, speed (×0.5 to ×2, brake), direction on each hit, repeats, chance, random pitch and start, track
+  effects, choke group and lock. **Reset slice** restores a single card.
+- **Note length**: **Auto** (one shot plays to the end of the slice; gate or loop until the next hit), until the next
+  hit, half the gap, or a value from 1/32 to 1 bar. The end follows the zone's fade-out. On the Pieuvre, each track
+  has its own length (heard with "While pressed").
+- **Play**: **Independent** (several slices together, for a musical sample; slices in the same **group** cut each
+  other, like open and closed hi-hats) or **One at a time** (rhythmic sample), with the **Priority**: last played,
+  first played, lowest, highest.
+- **New roll** redeals the unlocked cards at random.
+- On the ring, **the playing star lights up**; warm colour = higher, cool = lower; rings around = repeats; faint star =
+  low chance to play; ↺ = reversed.
+- **Orbitorium off**, zones play their sample settings as they are.
+- **Safeguard**: a slice is never empty (start after end: swapped back; at least 30 ms).
+
+<figure><img src="img/v180/en/pc-cartes.jpg" alt="Cutsample, Orbitorium page: Classic and New roll buttons, ring of 16 slices, card of slice 6"><figcaption>Slice cards: the ring of 16 slices and the card of the chosen slice</figcaption></figure>
+
+**Sequencer**: on these samplers, a long step shows (it fills the cells it covers) and stretches by dragging its right
+edge. You hear it when the pad's **Mode** is **Gate** or **Loop**; in **One shot**, the slice always plays to the end (a
+reminder appears).
+
+<figure><img src="img/v180/en/pc-seq-duree.jpg" alt="Sequencer: step 1 of zone 3 stretched over eight cells"><figcaption>A step stretched over eight cells</figcaption></figure>
+
 ## MIDI controller
 
 ### Plugging in a controller: plug and play

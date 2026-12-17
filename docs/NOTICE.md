@@ -1479,6 +1479,42 @@ les 64 ondes de Fièvre Rouge, calculées par GOLEM.
 
 <figure><img src="img/v170/pc-titane-mod.jpg" alt="Titane Noir, page Modulations et effets : trois LFO, chorus, délai, réverbération, jeu"><figcaption>Page « Modulations et effets » : LFO vers les tables et le formant, chorus, délai, réverbération</figcaption></figure>
 
+### 27. L'Orbitorium des découpes : les samplers jouent en rythme (1.8)
+
+Sur **Cutsample** et **Poussière de Vinyle**, la page **Orbitorium** fait jouer les découpes de l'échantillon par les
+orbites. **Pieuvre 8** a aussi l'Orbitorium : chaque orbite lance une piste interne (T1 à T8).
+
+- **Pour commencer** : **Classique : les 16 à la suite**. Les 16 découpes redeviennent égales et sans effet,
+  l'échantillon est calé sur une mesure (**Boucle au tempo**), l'orbite du centre joue 16 coups dans l'ordre et les
+  autres orbites se taisent (rien n'est effacé ; ↶ annule). On entend la boucle telle quelle, au tempo.
+- **L'ordre** (« Découpe jouée », pour chaque orbite) : **Fixe** (toujours la même), **Suite** (1, 2, 3… 16),
+  **Hasard figé** (au hasard, le même à chaque tour) ou **Ordre mélangé** (les 16, une fois chacune). La **Graine**
+  change le tirage.
+- **La carte de chaque découpe** (touchez une étoile de l'anneau) : ce sont les réglages de la zone eux-mêmes, les
+  mêmes que dans l'onglet Échantillon (accord, début, fin, niveau, pan, inversé, mode, fondus, effet, envois A et B).
+  S'y ajoutent, l'Orbitorium allumé : **durée de la note**, vitesse (×0,5 à ×2, freinage), sens à chaque coup,
+  répétitions, chance, hauteur et début au hasard, effets de piste, groupe de coupure et cadenas.
+  **Réinitialiser la découpe** remet une seule carte d'origine.
+- **Durée de la note** : **Auto** (en coup unique, la découpe joue jusqu'au bout ; en porte ou en boucle, jusqu'au
+  coup suivant), jusqu'au coup suivant, moitié de l'écart, ou une valeur de 1/32 à 1 mesure. La fin passe par le fondu
+  de sortie de la zone. Sur la Pieuvre, chaque piste a sa durée (elle s'entend en « Tant qu'appuyé »).
+- **Jeu** : **Indépendants** (plusieurs découpes ensemble, pour un échantillon musical ; les découpes d'un même
+  **groupe** se coupent, comme un charley ouvert et un fermé) ou **Un à la fois** (échantillon rythmique), avec la
+  **Priorité** : dernière jouée, première jouée, la plus basse, la plus haute.
+- **Nouveau tirage** redistribue au hasard les cartes sans cadenas.
+- Sur l'anneau, **l'étoile qui joue s'allume** ; couleur chaude = plus aigu, froide = plus grave ; cercles autour =
+  répétitions ; étoile pâle = peu de chance de jouer ; ↺ = à l'envers.
+- **Orbitorium éteint**, les zones jouent leurs réglages d'échantillon, tels quels.
+- **Garde-fou** : une découpe n'est jamais vide (début après la fin : remis dans l'ordre ; au moins 30 ms).
+
+<figure><img src="img/v180/pc-cartes.jpg" alt="Cutsample, page Orbitorium : boutons Classique et Nouveau tirage, anneau des 16 découpes, carte de la découpe 6"><figcaption>Les cartes des découpes : l'anneau des 16 découpes et la carte de la découpe choisie</figcaption></figure>
+
+**Séquenceur** : sur ces samplers, un pas long se voit (il remplit les cases qu'il couvre) et s'allonge au glisser
+(tirer son bord droit). Il s'entend quand le **Mode** du pad est sur **Porte** ou **Boucle** ; en **Coup unique**, la
+découpe joue toujours jusqu'au bout (un rappel s'affiche).
+
+<figure><img src="img/v180/pc-seq-duree.jpg" alt="Séquenceur : le pas 1 de la zone 3 allongé sur huit cases"><figcaption>Un pas allongé sur huit cases</figcaption></figure>
+
 ## Contrôleur MIDI
 
 ### Brancher un contrôleur : prêt à jouer

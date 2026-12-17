@@ -56,8 +56,7 @@ namespace card
             m.params.push_back (P (zid (z, "startRnd"), "D\xC3\xA9" "but au hasard", "%", 0, 50, 0));
             // 17 déc. 2026 (Henrico : « la durée de la note… en porte ou en boucle on ne décide pas quand ça s'arrête ») :
             // durée de chaque coup d'orbite, en valeurs de notes (remplace la porte en %)
-            m.params.push_back (C (zid (z, "dur"), "Dur\xC3\xA9" "e de la note", { "Auto", "Jusqu'au coup suivant", "Moiti\xC3\xA9 de l'\xC3\xA9" "cart",
-                "1/32", "1/16", "1/8", "1/8 point\xC3\xA9" "e", "1/4", "1/2", "1 mesure" }));
+            m.params.push_back (C (zid (z, "dur"), "Dur\xC3\xA9" "e de la note", orbi::noteLengthNames()));
             m.params.push_back (C (zid (z, "trackFx"), "Effets de piste", { "Oui", "Non", "Hasard fig\xC3\xA9" }));
             m.params.push_back (C (zid (z, "group"), "Groupe de coupure", { "Aucun", "1", "2", "3", "4", "5", "6", "7", "8" }));
             m.params.push_back (C (zid (z, "lock"), "Cadenas", { "Non", "Oui" }));
@@ -91,23 +90,7 @@ namespace card
     inline double speedMul (int v) noexcept { static constexpr double m[5] { 1.0, 0.5, 0.75, 2.0, 1.0 }; return m[std::clamp (v, 0, 4)]; }
     /** Durée d'un coup d'orbite (échantillons ; < 0 : la découpe joue jusqu'au bout). mode : 0 coup unique, 1 porte,
         2 boucle. Auto : coup unique jusqu'au bout, porte et boucle jusqu'au coup suivant (jamais de boucle sans fin). */
-    inline double noteLength (int v, int mode, double gapS, double beatS) noexcept
-    {
-        switch (v)
-        {
-            case 0: return mode != 0 ? gapS : -1.0;
-            case 1: return gapS;
-            case 2: return gapS * 0.5;
-            case 3: return beatS / 8.0;
-            case 4: return beatS / 4.0;
-            case 5: return beatS / 2.0;
-            case 6: return beatS * 0.75;
-            case 7: return beatS;
-            case 8: return beatS * 2.0;
-            case 9: return beatS * 4.0;
-            default: return -1.0;
-        }
-    }
+    inline double noteLength (int v, int mode, double gapS, double beatS) noexcept { return orbi::noteLength (v, mode != 0, gapS, beatS); }
     /** Applique la carte c au coup : renvoie false si la chance dit « ne joue pas ».
         gapS : écart jusqu'au coup suivant (échantillons) ; beatS : un temps ; mode : mode de la zone ;
         hit : coup d'orbite (la durée ne s'applique qu'à eux : au pad, c'est le doigt ou le pas qui décide) ;
