@@ -3023,6 +3023,7 @@ namespace grv::instruments::orbi
     namespace slice
     {
         enum Field { mode = 0, rev, speed, tune, tuneRnd, gate, stutter, fx, numFields };
+        enum Field2 { startOfs = 0, startRnd, endOfs, endRnd, numFields2 };  // 12 déc. 2026, après-midi : début et fin de la découpe
         inline const std::vector<std::string>& modeNames() { static const std::vector<std::string> n { "Fixe", "Suite", "Hasard fig\xC3\xA9", "Ordre m\xC3\xA9lang\xC3\xA9" }; return n; }
         inline const std::vector<std::string>& revNames() { static const std::vector<std::string> n { "Normal", "\xC3\x80 l'envers", "Altern\xC3\xA9", "Hasard fig\xC3\xA9" }; return n; }
         inline const std::vector<std::string>& speedNames() { static const std::vector<std::string> n { "\xC3\x97" "1", "\xC3\x97" "0,5", "\xC3\x97" "0,75", "\xC3\x97" "2", "Freinage" }; return n; }
@@ -3046,6 +3047,18 @@ namespace grv::instruments::orbi
             m.params.push_back (P (id + "slgate", nm + "porte", "%", 5, 100, 100));
             m.params.push_back (C (id + "slstut", nm + "b\xC3\xA9gaiement", slice::stutterNames(), 0));
             m.params.push_back (C (id + "slfx", nm + "effets de piste", slice::fxNames(), 0));
+        }
+        // 12 déc. 2026, après-midi (Henrico) : début et fin de la découpe déplacés, fixes et au hasard figé (chaque
+        // coup et chaque répétition du bégaiement tirent les leurs ; à l'envers, la fin devient l'attaque). Ajoutés
+        // après les précédents (positions figées).
+        for (int k = 0; k < numOrbits; ++k)
+        {
+            const auto id = "ob" + std::to_string (k + 1);
+            const auto nm = k == 0 ? std::string ("Centre ") : "Orbite " + std::to_string (k) + " ";
+            m.params.push_back (P (id + "slofs", nm + "d\xC3\xA9" "but d\xC3\xA9" "plac\xC3\xA9", "%", 0, 90, 0));
+            m.params.push_back (P (id + "slorn", nm + "d\xC3\xA9" "but au hasard", "%", 0, 90, 0));
+            m.params.push_back (P (id + "slefs", nm + "fin d\xC3\xA9" "plac\xC3\xA9" "e", "%", 0, 90, 0));
+            m.params.push_back (P (id + "slern", nm + "fin au hasard", "%", 0, 90, 0));
         }
     }
 

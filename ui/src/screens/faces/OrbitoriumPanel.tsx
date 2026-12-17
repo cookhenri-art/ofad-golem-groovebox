@@ -1453,6 +1453,13 @@ export function OrbitoriumPanel({ channel, module: m }: { channel: number; modul
           { id: `ob${s}slgate`, label: "Porte", tip: "Part jouée de l'écart jusqu'au coup suivant : petite valeur = découpe hachée ; 100 % = la découpe joue entière" },
           { id: `ob${s}slstut`, k: "menu", label: "Bégaiement", tip: "La découpe est rejouée 2, 3 ou 4 fois dans l'écart jusqu'au coup suivant" },
           { id: `ob${s}slfx`, k: "menu", label: "Effets de piste", tip: "Oui : les coups de cette orbite passent dans les effets de la piste (insert 1 et 2 : Flingueur, delay, distorsion…). Non : ils passent à côté (les traînes continuent). Hasard figé : un coup sur deux environ. Tant que toutes les orbites sont sur Oui, les effets jouent comme d'habitude" },
+          // 12 déc. 2026, après-midi (Henrico) : début et fin de la découpe déplacés, fixes et au hasard
+          ...(has(`ob${s}slofs`) ? [
+            { id: `ob${s}slofs`, label: "Début", tip: "La découpe démarre plus loin (part de sa longueur) : on entend une autre partie du son, sans son attaque" } as Ctl,
+            { id: `ob${s}slorn`, label: "Début hasard", tip: "Plage tirée au sort pour le début à chaque coup — et à chaque répétition du bégaiement : chaque répétition repart d'ailleurs (hasard figé par la graine)" } as Ctl,
+            { id: `ob${s}slefs`, label: "Fin", tip: "La découpe s'arrête plus tôt (part de sa longueur). À l'envers, la fin devient l'attaque : déplacer la fin change le son du début" } as Ctl,
+            { id: `ob${s}slern`, label: "Fin hasard", tip: "Plage tirée au sort pour la fin à chaque coup et à chaque répétition (hasard figé par la graine). Il reste toujours au moins 10 % de la découpe" } as Ctl,
+          ] : []),
           ...(has("orbislseed") ? [{ id: "orbislseed", k: "small", label: "Graine", tip: "Change le hasard figé des découpes (hasard figé, ordre mélangé, sens et transposition au hasard) pour toutes les orbites" } as Ctl] : []),
         ] as Ctl[])}
         <div className="orbi-toggles">

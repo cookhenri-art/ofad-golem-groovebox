@@ -9114,5 +9114,19 @@
 "La découpe est rejouée 2, 3 ou 4 fois dans l'écart jusqu'au coup suivant": "The slice is replayed 2, 3 or 4 times within the gap to the next hit",
 "Oui : les coups de cette orbite passent dans les effets de la piste (insert 1 et 2 : Flingueur, delay, distorsion…). Non : ils passent à côté (les traînes continuent). Hasard figé : un coup sur deux environ. Tant que toutes les orbites sont sur Oui, les effets jouent comme d'habitude": "Yes: this orbit's hits go through the track effects (inserts 1 and 2: Flingueur, delay, distortion…). No: they bypass them (tails keep ringing). Frozen random: roughly one hit in two. As long as every orbit is on Yes, the effects play as usual",
 "Change le hasard figé des découpes (hasard figé, ordre mélangé, sens et transposition au hasard) pour toutes les orbites": "Changes the frozen random of the slices (frozen random, shuffled order, random direction and transpose) for all orbits",
-"Hasard (dt)": "Random (st)"
+"Hasard (dt)": "Random (st)",
+"Début hasard": "Random start",
+"Fin hasard": "Random end",
+"Orbite # début déplacé": "Orbit # start offset",
+"Orbite # début au hasard": "Orbit # random start",
+"Orbite # fin déplacée": "Orbit # end offset",
+"Orbite # fin au hasard": "Orbit # random end",
+"Centre début déplacé": "Centre start offset",
+"Centre début au hasard": "Centre random start",
+"Centre fin déplacée": "Centre end offset",
+"Centre fin au hasard": "Centre random end",
+"La découpe démarre plus loin (part de sa longueur) : on entend une autre partie du son, sans son attaque": "The slice starts further in (share of its length): you hear another part of the sound, without its attack",
+"Plage tirée au sort pour le début à chaque coup — et à chaque répétition du bégaiement : chaque répétition repart d'ailleurs (hasard figé par la graine)": "Range picked at random for the start on each hit — and on each stutter repeat: every repeat starts somewhere else (frozen by the seed)",
+"La découpe s'arrête plus tôt (part de sa longueur). À l'envers, la fin devient l'attaque : déplacer la fin change le son du début": "The slice stops earlier (share of its length). Reversed, the end becomes the attack: moving the end changes the sound of the start",
+"Plage tirée au sort pour la fin à chaque coup et à chaque répétition (hasard figé par la graine). Il reste toujours au moins 10 % de la découpe": "Range picked at random for the end on each hit and each repeat (frozen by the seed). At least 10% of the slice always remains"
 }

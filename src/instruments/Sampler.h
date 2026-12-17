@@ -103,6 +103,8 @@ struct SliceOv
     double rateMul = 1.0;       // vitesse (et hauteur) : ×0,5, ×2… et demi-tons
     double brake = 1.0;         // freinage : vitesse multipliée à chaque échantillon (< 1 : la lecture ralentit)
     double gateSamples = -1.0;  // porte : la découpe s'éteint après ce nombre d'échantillons (< 0 : entière)
+    double startShift = 0.0;    // début déplacé dans la découpe (part de sa longueur, 0 à 0,9)
+    double endShift = 0.0;      // fin avancée (part de la longueur) ; il reste toujours au moins 10 % de la découpe
 };
 
 class SlicerZone
@@ -125,6 +127,13 @@ public:
         SamplePlayer::Region r;
         r.start = z[slicer::zStart] / 100.0;
         r.end = z[slicer::zEnd] / 100.0;
+        if (ov.startShift > 0.0 || ov.endShift > 0.0)   // début et fin déplacés (à l'envers, la fin devient l'attaque)
+        {
+            const auto len = r.end - r.start;
+            auto a = std::clamp (ov.startShift, 0.0, 0.9), b = std::clamp (ov.endShift, 0.0, 0.9);
+            if (a + b > 0.9) { const auto k = 0.9 / (a + b); a *= k; b *= k; }
+            r.start += len * a; r.end -= len * b;
+        }
         r.loopStart = r.start; r.loopEnd = r.end;
         r.loop = (int) z[slicer::zMode] == 2 ? SamplePlayer::loopForward : SamplePlayer::noLoop;
         r.reverse = (z[slicer::zReverse] > 0.5f) != ov.flip;
@@ -211,6 +220,7 @@ public:
         orbiHost.bind (slicer::desc());
         slBase = slicer::desc().indexOf ("ob1slmode");
         slSeed = slicer::desc().indexOf ("orbislseed");
+        sl2Base = slicer::desc().indexOf ("ob1slofs");
         hitsBase = slicer::desc().indexOf ("ob1hits");
         orbiOn = slicer::desc().indexOf ("orbion");
     }
@@ -245,7 +255,7 @@ public:
         retrigLeft[(size_t) pad] = count - 1;
         retrigVel[(size_t) pad] = velocity;
         retrigWait[(size_t) pad] = retrigInterval (params);
-        retrigOv[(size_t) pad] = {}; retrigGap[(size_t) pad] = 0.0;
+        retrigOv[(size_t) pad] = {}; retrigGap[(size_t) pad] = 0.0; retrigStartRnd[(size_t) pad] = 0.0; retrigEndRnd[(size_t) pad] = 0.0;
     }
     void noteOff (int pad) noexcept override
     {
@@ -292,7 +302,13 @@ public:
                 if (retrigWait[(size_t) z] > 0.5) continue;
                 --retrigLeft[(size_t) z];
                 retrigWait[(size_t) z] += retrigGap[(size_t) z] > 0.0 ? retrigGap[(size_t) z] : retrigInterval (p);
-                zones[(size_t) z].trigger (retrigVel[(size_t) z], zoneP[(size_t) z].data(), p[slicer::gVelAmp] / 100.0, retrigOv[(size_t) z]);
+                auto ov = retrigOv[(size_t) z];
+                const auto rs = retrigSeed[(size_t) z] + (std::uint64_t) retrigLeft[(size_t) z] * 40503ULL;
+                if (retrigStartRnd[(size_t) z] > 0.0)   // chaque répétition tire son propre début et sa fin (hasard figé)
+                    ov.startShift = retrigStartOfs[(size_t) z] + retrigStartRnd[(size_t) z] * orbi::hash01 (rs);
+                if (retrigEndRnd[(size_t) z] > 0.0)
+                    ov.endShift = retrigEndOfs[(size_t) z] + retrigEndRnd[(size_t) z] * orbi::hash01 (rs + 7ULL);
+                zones[(size_t) z].trigger (retrigVel[(size_t) z], zoneP[(size_t) z].data(), p[slicer::gVelAmp] / 100.0, ov);
             }
         }
     }
@@ -352,6 +368,16 @@ private:
         const auto gapS = std::max (0.01, gapSec) * sr;
         if (spd == 4) ov.brake = std::exp (std::log (0.05) / gapS);                // freinage : presque arrêtée au coup suivant
         if (o[S::gate] < 99.5f) ov.gateSamples = gapS * o[S::gate] / 100.0;
+        // début déplacé : fixe + au hasard figé (le bégaiement retire un début à chaque répétition)
+        double ofs = 0.0, ornd = 0.0, eofs = 0.0, ernd = 0.0;
+        if (sl2Base >= 0)
+        {
+            const float* o2 = p + sl2Base + k * S::numFields2;
+            ofs = o2[S::startOfs] / 100.0; ornd = o2[S::startRnd] / 100.0;
+            eofs = o2[S::endOfs] / 100.0; ernd = o2[S::endRnd] / 100.0;
+        }
+        ov.startShift = std::min (0.9, ofs + ornd * rnd (67));
+        ov.endShift = std::min (0.9, eofs + ernd * rnd (74));
         // effets de piste : ce coup ouvre (Oui) ou ferme (Non) l'entrée des inserts
         const auto fxm = (int) o[S::fx];
         fxGate = fxm == 0 ? 1.0f : fxm == 1 ? 0.0f : (rnd (51) < 0.5 ? 1.0f : 0.0f);
@@ -363,6 +389,9 @@ private:
         const auto st = std::clamp ((int) o[S::stutter], 0, 3);
         retrigVel[(size_t) s] = vel;
         retrigOv[(size_t) s] = ov;
+        retrigStartOfs[(size_t) s] = ofs; retrigStartRnd[(size_t) s] = ornd;
+        retrigEndOfs[(size_t) s] = eofs; retrigEndRnd[(size_t) s] = ernd;
+        retrigSeed[(size_t) s] = (seed * 1000003ULL + (std::uint64_t) k * 7919ULL) * 2654435761ULL + cnt * 977ULL + 67ULL;
         if (st > 0)
         {
             const auto times = st + 1;                     // ×2, ×3, ×4 : coups répétés dans l'écart
@@ -411,7 +440,9 @@ private:
     std::array<SliceOv, slicer::numZones> retrigOv {};
     std::array<double, slicer::numZones> retrigGap {};       // écart du bégaiement (échantillons ; 0 : celui du réglage)
     std::array<std::uint64_t, orbi::numOrbits> hitCount {};  // coups de chaque orbite depuis le départ de la lecture
-    int slBase = -1, slSeed = -1, hitsBase = -1, orbiOn = -1;
+    int slBase = -1, slSeed = -1, hitsBase = -1, orbiOn = -1, sl2Base = -1;
+    std::array<double, slicer::numZones> retrigStartOfs {}, retrigStartRnd {}, retrigEndOfs {}, retrigEndRnd {}; // début et fin des répétitions
+    std::array<std::uint64_t, slicer::numZones> retrigSeed {};
     float fxGate = 1.0f;
     bool wasPlaying = false;
 };

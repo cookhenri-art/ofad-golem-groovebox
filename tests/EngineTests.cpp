@@ -193,8 +193,8 @@ static void testOrbitsKeptWithSounds()
             CHECK (flagged == expected);
             if (flagged) ++orbi;
         }
-        // 12 déc. 2026 : Cutsample a l'Orbitorium des découpes (celui des batteries, la graine, 8 jeux par orbite)
-        const auto want = std::string (type) == "sampler" ? 330 + 1 + 16 * 8 : (std::string (type).rfind ("drum", 0) == 0 || std::string (type) == "kickforge") ? 330 : 545; // 4 déc. 2026 : + note, octave et rythme de chaque ligne (8 × 3), valeur A de chaque étape (8 × 3) ; 3 déc. 2026 : + « Répond à » 2e à 4e (8 × 3) ; + enchaînement et valeur B (8 × 5), retour du motif (2) ; 2 déc. 2026 : + le cercle (3 globaux, 8 × 16) ; 30 nov. 2026 : 195 + 7 globaux et 4 × 8 réglages d'orbite (« Composition ») ; 1er déc. : fin de phrase (4 par orbite) et Mon motif A / B (2 × 17)
+        // 12 déc. 2026 : Cutsample a l'Orbitorium des découpes (celui des batteries, la graine, 8 jeux par orbite, puis début et fin : 4 par orbite)
+        const auto want = std::string (type) == "sampler" ? 330 + 1 + 16 * 8 + 16 * 4 : (std::string (type).rfind ("drum", 0) == 0 || std::string (type) == "kickforge") ? 330 : 545; // 4 déc. 2026 : + note, octave et rythme de chaque ligne (8 × 3), valeur A de chaque étape (8 × 3) ; 3 déc. 2026 : + « Répond à » 2e à 4e (8 × 3) ; + enchaînement et valeur B (8 × 5), retour du motif (2) ; 2 déc. 2026 : + le cercle (3 globaux, 8 × 16) ; 30 nov. 2026 : 195 + 7 globaux et 4 × 8 réglages d'orbite (« Composition ») ; 1er déc. : fin de phrase (4 par orbite) et Mon motif A / B (2 × 17)
         CHECK (orbi == want);
     }
     for (const auto* type : { "acid", "kickforge" })

@@ -1922,7 +1922,7 @@ static void testOrbitoriumToutesBatteries()
         const auto t = d.type;
         // 12 déc. 2026 : Cutsample (Orbitorium des découpes) : ses jeux de découpe suivent, à la fin
         const bool slices = d.indexOf ("orbislseed") >= 0;
-        CHECK (d.indexOf ("orbiensfpad") + 1 == d.indexOf ("ob1fper") && (slices ? (d.indexOf ("ob16fmot") + 1 == d.indexOf ("orbislseed") && d.indexOf ("ob16slfx") == (int) d.params.size() - 1 && d.params[(size_t) base].def == 0.0f) : (d.indexOf ("p01_sretrig") < 0 ? (d.indexOf ("ob16fmot") == (int) d.params.size() - 1 || (d.indexOf ("ob16fmot") + 1 == d.indexOf ("p01_out") && d.params.back().id.size() > 4 && d.params.back().id.compare (d.params.back().id.size() - 4, 4, "_out") == 0)) : d.indexOf ("ob16fmot") + 1 == d.indexOf ("p01_sretrig") && d.indexOf ("kitcut") + 1 == d.indexOf ("p01_out") && d.indexOf ("p16_out") == (int) d.params.size() - 1) && d.params[(size_t) base].def == 0.0f
+        CHECK (d.indexOf ("orbiensfpad") + 1 == d.indexOf ("ob1fper") && (slices ? (d.indexOf ("ob16fmot") + 1 == d.indexOf ("orbislseed") && d.indexOf ("ob16slern") == (int) d.params.size() - 1 && d.params[(size_t) base].def == 0.0f) : (d.indexOf ("p01_sretrig") < 0 ? (d.indexOf ("ob16fmot") == (int) d.params.size() - 1 || (d.indexOf ("ob16fmot") + 1 == d.indexOf ("p01_out") && d.params.back().id.size() > 4 && d.params.back().id.compare (d.params.back().id.size() - 4, 4, "_out") == 0)) : d.indexOf ("ob16fmot") + 1 == d.indexOf ("p01_sretrig") && d.indexOf ("kitcut") + 1 == d.indexOf ("p01_out") && d.indexOf ("p16_out") == (int) d.params.size() - 1) && d.params[(size_t) base].def == 0.0f
                && d.params[(size_t) d.indexOf ("ob1pad")].choices.size() >= 1), (t + " : r\xC3\xA9glages \xC3\xA0 la fin, \xC3\xA0 l'arr\xC3\xAAt").c_str());
         auto energy = [&] (bool on, int* stCount) {
             auto inst = createInstrument (t);
@@ -1959,7 +1959,8 @@ static void testOrbitoriumDecoupes()
     const std::string name = "orbitorium des d\xC3\xA9" "coupes (Cutsample)";
     const auto& d = *[] { for (const auto* x : instrumentCatalog()) if (x->type == "sampler") return x; return (const ModuleDesc*) nullptr; }();
     CHECK (d.indexOf ("orbion") > 0 && d.indexOf ("ob1slmode") > d.indexOf ("orbislseed") && d.indexOf ("ob2slmode") - d.indexOf ("ob1slmode") == grv::instruments::orbi::slice::numFields
-           && d.indexOf ("ob16slfx") == (int) d.params.size() - 1, "r\xC3\xA9glages des jeux de d\xC3\xA9" "coupe \xC3\xA0 la fin, dans l'ordre");
+           && d.indexOf ("ob16slfx") + 1 == d.indexOf ("ob1slofs") && d.indexOf ("ob2slofs") - d.indexOf ("ob1slofs") == grv::instruments::orbi::slice::numFields2
+           && d.indexOf ("ob16slern") == (int) d.params.size() - 1, "r\xC3\xA9glages des jeux de d\xC3\xA9" "coupe \xC3\xA0 la fin, dans l'ordre");
     struct Res { double e = 0.0, eLate = 0.0; int hits = 0; float gateMin = 2.0f, gateMax = -2.0f; std::uint64_t sig = 0; };
     auto run = [&] (std::vector<std::pair<const char*, float>> set) {
         auto inst = createInstrument ("sampler");
@@ -2012,6 +2013,13 @@ static void testOrbitoriumDecoupes()
     const auto fxr = run ({ { "ob1slfx", 2.0f } });
     CHECK (fxr.gateMin == 0.0f && fxr.gateMax == 1.0f, "Effets de piste Hasard : la porte s'ouvre et se ferme");
     CHECK (run ({ { "ob1sltune", 7.0f }, { "ob1slrnd", 5.0f } }).sig != base.sig, "transposition et transposition au hasard");
+    // 12 déc. 2026, après-midi : début et fin déplacés (fixes, au hasard figé, aussi à chaque répétition du bégaiement)
+    const auto ofs = run ({ { "ob1slofs", 50.0f } }), orn = run ({ { "ob1slorn", 80.0f } }), efs = run ({ { "ob1slefs", 60.0f }, { "ob1slrev", 1.0f } });
+    std::printf ("  d\xC3\xA9" "but d\xC3\xA9" "plac\xC3\xA9 50 %% : %.3g ; normal %.3g\n", ofs.e, base.e);
+    CHECK (ofs.e < base.e * 0.9 && ofs.e > 0.01 && orn.sig != base.sig && orn.sig != ofs.sig && efs.sig != rev.sig && efs.e > 0.01, "d\xC3\xA9" "but et fin d\xC3\xA9" "plac\xC3\xA9s");
+    CHECK (run ({ { "ob1slorn", 80.0f } }).sig == orn.sig, "d\xC3\xA9" "but au hasard : rejoue pareil");
+    const auto st1 = run ({ { "ob1slspd", 3.0f }, { "ob1slstut", 3.0f }, { "ob1slorn", 80.0f }, { "ob1slern", 50.0f } });
+    CHECK (st1.sig != stut.sig && st1.e > 0.01, "b\xC3\xA9gaiement : chaque r\xC3\xA9p\xC3\xA9tition tire son d\xC3\xA9" "but et sa fin");
 }
 
 static void testOrbitorium()
