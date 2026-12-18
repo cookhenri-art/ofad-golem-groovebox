@@ -1501,7 +1501,11 @@ orbites. **Pieuvre 8** a aussi l'Orbitorium : chaque orbite lance une piste inte
 - **Jeu** : **Indépendants** (plusieurs découpes ensemble, pour un échantillon musical ; les découpes d'un même
   **groupe** se coupent, comme un charley ouvert et un fermé) ou **Un à la fois** (échantillon rythmique), avec la
   **Priorité** : dernière jouée, première jouée, la plus basse, la plus haute.
-- **Nouveau tirage** redistribue au hasard les cartes sans cadenas.
+- **Nouveau tirage** redistribue au hasard, sur les cartes sans cadenas, seulement ce qui est allumé dans la rangée
+  **« Le tirage touche »** : hauteur, vitesse, sens, répétitions, chance, début au hasard, durée, mode, effets, ordre.
+  Par défaut, ni la chance, ni la durée, ni le mode, ni les effets (1.8.1).
+- **Pour les 16 découpes** : le **mode** (coup unique, porte, boucle) et la **durée de la note** se règlent d'un coup
+  pour toutes ; « (différents) » s'affiche quand elles ne sont pas pareilles (1.8.1).
 - Sur l'anneau, **l'étoile qui joue s'allume** ; couleur chaude = plus aigu, froide = plus grave ; cercles autour =
   répétitions ; étoile pâle = peu de chance de jouer ; ↺ = à l'envers.
 - **Orbitorium éteint**, les zones jouent leurs réglages d'échantillon, tels quels.

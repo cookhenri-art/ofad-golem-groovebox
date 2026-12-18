@@ -1468,7 +1468,11 @@ On **Cutsample** and **Poussière de Vinyle**, the **Orbitorium** page lets the 
 - **Play**: **Independent** (several slices together, for a musical sample; slices in the same **group** cut each
   other, like open and closed hi-hats) or **One at a time** (rhythmic sample), with the **Priority**: last played,
   first played, lowest, highest.
-- **New roll** redeals the unlocked cards at random.
+- **New roll** re-rolls, on unlocked cards, only what is lit in the **"The roll changes"** row: pitch, speed,
+  direction, repeats, chance, random start, length, mode, effects, order. By default, not chance, length, mode or
+  effects (1.8.1).
+- **For all 16 slices**: the **mode** (one shot, gate, loop) and the **note length** are set for all of them at once;
+  "(mixed)" shows when they differ (1.8.1).
 - On the ring, **the playing star lights up**; warm colour = higher, cool = lower; rings around = repeats; faint star =
   low chance to play; ↺ = reversed.
 - **Orbitorium off**, zones play their sample settings as they are.

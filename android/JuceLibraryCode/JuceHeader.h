@@ -44,7 +44,7 @@ namespace ProjectInfo
 {
     const char* const  projectName    = "Groovebox";
     const char* const  companyName    = "One For All Distribution";
-    const char* const  versionString  = "1.8.0";
-    const int          versionNumber  = 0x10800;
+    const char* const  versionString  = "1.8.1";
+    const int          versionNumber  = 0x10801;
 }
 #endif

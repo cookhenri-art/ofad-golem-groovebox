@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/⬇_Télécharger_1.8.0-Windows_·_Mac_·_Android_·_iPhone-F5A623?style=for-the-badge" alt="Télécharger la 1.8.0 pour Windows, Mac, Android et iPhone"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/⬇_Télécharger_1.8.1-Windows_·_Mac_·_Android_·_iPhone-F5A623?style=for-the-badge" alt="Télécharger la 1.8.1 pour Windows, Mac, Android et iPhone"></a>
   <a href="docs/NOTICE.pdf"><img src="https://img.shields.io/badge/📘_Notice-PDF-2B2F3A?style=for-the-badge" alt="Notice de prise en main (PDF)"></a>
   <a href="docs/NOTICE-EN.pdf"><img src="https://img.shields.io/badge/📘_Manual_(English)-PDF-2B2F3A?style=for-the-badge" alt="Manual in English (PDF)"></a>
   <a href="docs/CATALOGUE.pdf"><img src="https://img.shields.io/badge/🎹_Catalogue-PDF-2B2F3A?style=for-the-badge" alt="Catalogue des sons et effets (PDF)"></a>
@@ -37,7 +37,14 @@
 
 ---
 
-## 🆕 Nouveautés de la 1.8.0 — l'Orbitorium sur tous les samplers
+## 🆕 Nouveautés de la 1.8.1
+
+- **Nouveau tirage** : on choisit ce qu'il a le droit de changer (hauteur, vitesse, sens, répétitions, chance, début au hasard, durée, mode, effets, ordre) ; par défaut, ni la chance, ni la durée, ni le mode, ni les effets.
+- **Pour les 16 découpes** : le mode (coup unique, porte, boucle) et la durée de la note se règlent d'un coup pour toutes.
+
+<p align="center"><b><a href="../../releases/tag/v1.8.1">Les téléchargements sur la page de la version 1.8.1</a></b></p>
+
+## Nouveautés de la 1.8.0 — l'Orbitorium sur tous les samplers
 
 <p align="center">
   <img src="docs/img/v180/pc-cartes.jpg" width="49%" alt="Cutsample, page Orbitorium : l'anneau des 16 découpes et la carte de la découpe choisie">
